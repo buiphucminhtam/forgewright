@@ -567,8 +567,10 @@ UGA_Sprint::UGA_Sprint()
     CostGameplayEffectClass = SprintCostEffect;
     CooldownGameplayEffectClass = SprintCooldownEffect;
 
-    bIs inhibitable = true;  // Can be cancelled by stun
+    bIsCancelable = true;  // Can be cancelled by stun / interrupt tags
 }
+// For cosmetic ability VFX/audio, dispatch UGameplayCueNotify_Burst via ExecuteGameplayCue (never grant damage inside AnimNotify).
+// Pair with skills/unreal-technical-artist/SKILL.md, skills/game-asset-vfx/references/unreal.md, and skills/animation-engineer/SKILL.md (UAnimMontage + UAbilityTask_PlayMontageAndWait).
 
 void UGA_Sprint::ActivateAbility(
     const FGameplayAbilitySpecHandle Handle,

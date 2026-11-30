@@ -9,9 +9,9 @@ version: 1.0.0
 ## SOLVE Step 2: GROUND (Technical Artist Domain Slots)
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target assets and metadata schemas are in correct project folders | `find assets/ -name "*.meta" -o -name "*.json"` | ... | Observed command exit code & stdout confirming target assets and metadata schemas are in |
-| Active shader compiler or engine pipelines are available (e.g., glslangValidator, Node/Three) | `which glslangValidator \|\| Observed command exit code & stdout confirming active shader compiler or engine pipelines | ... | Observed command exit code & stdout confirming active shader compiler or engine pipelines |
-| Project-specific tech stack and render pipeline are onboarded | `cat .forgewright/project-profile.json` | ... | Verified `Project-specific tech stack and render` facts from inspected file/command output |
+| Target assets and metadata schemas are in correct project folders | `find assets/ -name "*.meta" -o -name "*.json"` | ... | Observed command exit code & stdout confirming target assets and metadata schemas |
+| Active shader validators or engine pipelines are available | `python3 scripts/art-direction/validate-shaders.py --check-tools` | ... | Observed tool inventory and exit code from shader validator |
+| Project-specific tech stack and render pipeline are onboarded | `cat .forgewright/project-profile.json` | ... | Verified project tech stack and render pipeline from inspected file |
 
 ## SOLVE Step 3: DECOMPOSE (Technical Artist Domain Slots)
 Format: `n. ACTION | TARGET | CHECK`
@@ -26,45 +26,21 @@ Format: `n. ACTION | TARGET | CHECK`
 - **Mismatched coordinate systems and vertex normals**: Importing raw assets without resetting pivots or transforming coordinate systems (e.g., Z-up to Y-up), causing offset placements or inverted backface culling.
 - **Unoptimized shader loops and branch instruction overhead**: Placing highly dynamic branches or loops in fragment shaders, causing GPU execution bottlenecks on target devices.
 - **Leaked material instances**: Instantiating materials programmatically in updates without proper memory tracking, leading to continuous WebGL or engine GPU leaks.
-- **Ignoring asset naming conventions**: Storing meshes or material files with uppercase letters or space separators instead of strictly lowercase kebab-case in asset directories.
+- **Ignoring project asset naming conventions**: Mixing ad-hoc prefixes or spaces instead of following the project's locked convention (engine-native `T_`/`M_`/`SM_`/`VFX_` prefixes for Unity/Unreal or lowercase kebab-case for web/Godot repositories).
 
 ### Step 1: Check shader validation tools and current project profile
 ```bash
-which glslangValidator || echo "Using Three.js pipeline"
+python3 scripts/art-direction/validate-shaders.py --check-tools
 cat .forgewright/project-profile.json
 ```
 
-### Step 2: Write an optimized PBR vertex/fragment shader pair under `assets/shaders/custom-pbr.frag`
+### Step 2: Author shaders using verified dialect & craft recipes
+- Use real view-dependent specular (`H = normalize(L + V)`, Schlick Fresnel `F0`) — never `pow(NdotL, ...)` fake specular.
+- Use [game-asset-vfx/references/procedural-shaders-and-flipbooks.md](../game-asset-vfx/references/procedural-shaders-and-flipbooks.md) and [SKILL.md](SKILL.md) for dissolve/erosion, SDF slash arcs, polar shockwaves, and flipbook sub-UV shaders across GLSL/WGSL/GDShader/HLSL.
+
+### Step 3: Run multi-engine shader static analysis and compiler checks
 ```bash
-cat << 'EOF' > assets/shaders/custom-pbr.frag
-precision highp float;
-
-varying vec3 vNormal;
-varying vec2 vUv;
-
-uniform vec3 uBaseColor;
-uniform float uRoughness;
-uniform float uMetalness;
-
-void main() {
-  // Simple optimized PBR estimation to avoid dynamic loop branch overhead
-  vec3 N = normalize(vNormal);
-  vec3 L = normalize(vec3(1.0, 1.0, 1.0)); // Fixed light direction
-  float NdotL = max(dot(N, L), 0.0);
-
-  vec3 diffuse = uBaseColor * NdotL * (1.0 - uMetalness);
-  vec3 specular = vec3(1.0) * pow(NdotL, mix(100.0, 1.0, uRoughness)) * uMetalness;
-
-  gl_FragColor = vec4(diffuse + specular, 1.0);
-}
-EOF
-```
-
-### Step 3: Run shader static analysis to verify compilation and performance limits
-```bash
-# Validate glsl shader code validity
-# For WebGL/Three, run the linter or mock bundler validation check
-node scripts/validate-shaders.js
+python3 scripts/art-direction/validate-shaders.py assets/shaders
 ```
 
 ## Web-game production handoff

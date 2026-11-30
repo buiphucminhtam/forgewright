@@ -72,12 +72,7 @@ if (FPlatformProperties::RequiresCookedData())
 }
 ```
 
-| Platform | Particle Budget | Draw Call Limit | Texture Memory |
-|----------|---------------|-----------------|---------------|
-| PC High | 50,000 | 4,000 | 4GB |
-| PC Medium | 25,000 | 2,500 | 2GB |
-| Console | 15,000 | 1,500 | 1GB |
-| Mobile | 5,000 | 500 | 512MB |
+> **Measured-Baseline Policy (Aligned with `technical-artist` & `game-asset-vfx`):** Do not treat generic platform particle or draw-call tables as hard universal limits. Derive budgets from measured target-hardware captures (`Stat Unit`, `Stat Niagara`, `Stat RHI`, Unreal Insights, RenderDoc, Shader Complexity view) and configure `UNiagaraEffectType` Scalability + `r.PSOPrecaching=1` for DX12/Vulkan hitch prevention.
 
 ### Material Editor Standards
 
@@ -103,12 +98,13 @@ float3 FresnelRim(float3 BaseColor, float3 ViewDir, float3 Normal, float Power, 
 
 ### Niagara VFX Standards
 
-| Rule | Threshold | Action if Exceeded |
-|------|-----------|-------------------|
-| GPU simulation | > 1000 particles | Switch from CPU to GPU emitter |
-| Concurrent systems | > 50 active | Cull distant systems |
-| Emitter lifetime | Always required | Add kill conditions |
-| Quality levels | Configure per platform | `fx.NiagaraQualityLevel` |
+| Rule | Guideline | Implementation |
+|------|-----------|----------------|
+| Sim target selection | Profile CPU vs GPU on actual target hardware | Small bursts (<150 particles) or mobile/low-end targets often favor **CPU emitters**; high-density GPU simulations require explicit **Fixed Bounds** (`bFixedBounds = true`) to avoid off-screen culling pops |
+| Scalability & admission caps | Bind every reusable system to a `UNiagaraEffectType` | Configure max instance count, distance culling, visibility culling, and `fx.NiagaraQualityLevel` overrides |
+| Pooling | Never spawn unpooled `NewObject<UNiagaraComponent>` per hit | Use `UNiagaraFunctionLibrary::SpawnSystemAtLocation(..., ENCPoolMethod::AutoRelease)` or GAS `GameplayCueNotify_Burst` |
+| Renderers & craft | Combine Sprite/SubUV, Ribbon (trails/slashes), Mesh (debris), and Decal/Light layers | Pair with `game-asset-vfx` 3-phase timeline (Anticipation → Impact → Erosion) and `game-motion-vfx-contract/v1` |
+| PSO precaching | Prevent first-hit DX12/Vulkan shader compile stutters | Enable `r.PSOPrecaching=1`, `r.ShaderPipelineCache.Enabled=1`, and warm critical combat Niagara systems during load |
 
 ```niagara
 // Niagara Module: Age-Based Scale
@@ -157,16 +153,16 @@ StaticMesh->NaniteSettings.bEnabled = true;
 StaticMesh->NaniteSettings.FallbackPercentTriangles = 0;  // Use full detail
 StaticMesh->NaniteSettings.FallbackRelativeError = 0.0f;
 
-// What works with Nanite:
+// What works with Nanite (UE 5.1–5.5+):
 // ✓ Hard-edged static meshes (architecture, hard-surface props)
-// ✓ Hero assets with detailed geometry
-// ✓ Terrain geometry (via Landscape with Nanite)
+// ✓ Hero assets, Landscapes, and Nanite Tessellation / Displacement (UE 5.3+)
+// ✓ Foliage with World Position Offset (UE 5.1+; keep WPO disable distance tight!)
+// ✓ Masked materials (UE 5.1+; profile overdraw carefully with Stat Nanite)
+// ✓ Skeletal meshes (experimental in UE 5.5+; verify target engine version before enabling)
 //
-// What doesn't work:
-// ✗ Foliage (requires vertex animation for wind)
-// ✗ Masked materials with complex operations
-// ✗ Translucency
-// ✗ Skeletal meshes
+// Still unsupported / fallback required:
+// ✗ Translucent & Additive materials (use standard rasterization / Niagara)
+// ✗ Custom non-Nanite material domains or low-end mobile targets lacking SM6/Nanite support
 ```
 
 ---
@@ -206,13 +202,13 @@ Content/
     │   ├── Metal/
     │   └── Organic/
     └── Parameters/                # Global parameter collections
-        └── MPC_Environment.uas
+        └── MPC_Environment.uasset
 ```
 
 ### Master Material Template
 
 ```hlsl
-// M_Master_Opaque - PBR with optional detail maps
+// M_Master_Opaque - PBR with optional detail maps (Unreal Coordinate System: Z-UP, left-handed, 1 unit = 1 cm)
 //
 // Parameter Groups:
 // [Vertex Animation] - Wind, vertex displacement
@@ -224,9 +220,7 @@ Content/
 Material Graph:
 // Base Color → (Texture Sample or Vertex Color)
 // Normal Map → (Texture Sample → NormalFromHeightmap)
-// Roughness → (Texture Sample or constant)
-// Metallic → (Texture Sample or constant)
-// AO → (Texture Sample → multiply with AO)
+// ORM Mask → R=AO, G=Roughness, B=Metallic (linear sRGB=false)
 
 Parameters:
 - Vector2 Material_Tiling (1, 1)
@@ -236,14 +230,14 @@ Parameters:
 - Scalar AO_Intensity (1.0)
 
 // Wind Parameters (from MaterialParameterCollection):
-- Vector WindDirection
+- Vector WindDirection (XY horizontal plane in Unreal Z-up!)
 - Scalar WindStrength
 - Scalar WindFrequency
 - Scalar WindNoise
 
-Vertex Animation:
-- WorldPositionOffset → sin(time * WindFrequency + worldpos.xz * WindNoise) * WindStrength
-- Apply only to Y axis (upward sway)
+Vertex Animation (Z-UP):
+- Phase uses horizontal plane: dot(WorldPosition.xy, WindDirection.xy) * WindNoise
+- Apply lateral sway primarily along WindDirection.xy (and optional small Z lift) scaled by vertex height mask
 ```
 
 ### Creating Material Instances
@@ -293,19 +287,22 @@ create_material_instance(
 // - Sample foliage texture's alpha for translucency
 // - Wind: WorldPositionOffset with vertex normal as anchor
 
-// Wind implementation:
-float3 WindOffset = float3(0, 0, 0);
-float VertexMask = tex2D(VertexColorSampler, UVs).r;  // Vertex paint wind mask
+// Wind implementation (Unreal Z-UP: X/Y = horizontal ground plane, Z = vertical up):
+float3 WindOffset = float3(0.0, 0.0, 0.0);
+float VertexMask = saturate(VertexColor.r);    // Red channel = tip flexibility mask
+float HeightFactor = saturate(VertexColor.g);  // Green channel = vertical height factor
 
-if (UseWind) {
-    float HeightFactor = saturate(VertexColor.G);  // Green channel = height influence
-    float WindPhase = worldpos.x * 0.1 + worldpos.z * 0.1;
+if (UseWind > 0.5)
+{
+    float WindPhase = dot(WorldPosition.xy, float2(0.01, 0.01)); // cm-scale horizontal phase
     float WindWave = sin(Time * WindSpeed + WindPhase) * 0.5 + 0.5;
-    
+    float2 HorizDir = normalize(WindDirection.xy + float2(1e-5, 0.0));
+    float Amp = WindWave * WindStrength * HeightFactor * VertexMask;
+
     WindOffset = float3(
-        WindDirection.x * WindWave * WindStrength * HeightFactor * VertexMask,
-        0,  // No vertical displacement
-        WindDirection.z * WindWave * WindStrength * HeightFactor * VertexMask
+        HorizDir.x * Amp,
+        HorizDir.y * Amp,
+        0.0 // Horizontal sway in XY; Z is vertical up in Unreal
     );
 }
 
@@ -363,92 +360,114 @@ Content/
 // - Sparks: 10-30 particles, high velocity, gravity
 // - Screen shake: Expose to Blueprint for camera shake
 
-Emitter: Dust Burst (GPU)
-├── Spawn Rate: 100 over 0.1s burst
-├── Lifetime: 1.5-2.5s
-├── Initial Size: 50-100
-├── Initial Velocity: Cone, 45°, 200-400 units/s
-├── Color Over Life: White → Gray → Transparent
-├── Size Over Life: Grow 1.0 → 3.0 → 0.0 (ease out)
-└── Material: M_VFX_Dust
+Emitter: Dust Burst (CPU — small burst <150 particles avoids GPU sync overhead on mobile)
+├── Spawn Burst: 24-40 particles (starting point; profile with overdraw view)
+├── Lifetime: 0.8-1.4s
+├── Initial Size: 40-80 cm
+├── Initial Velocity: Cone along ImpactNormal, 45°, 180-360 cm/s
+├── Color Over Life: Bright core → Muted smoke → Alpha erosion fade
+├── Size Over Life: Fast expand 0.5 → 2.2 (ease-out)
+└── Material: M_VFX_Dust_Erosion (alpha-blended + depth fade)
 
-Emitter: Sparks (GPU)
-├── Spawn Rate: 30 over 0.05s burst
-├── Lifetime: 0.5-1.0s
-├── Initial Velocity: Cone, 30°, 500-1000 units/s
-├── Gravity: -980 units/s²
-├── Bounce: 0.3 coefficient
-├── Color Over Life: Yellow → Orange → Red → Black
-└── Material: M_VFX_Spark
+Emitter: Sparks (CPU or GPU depending on concurrent density)
+├── Spawn Burst: 16-28 particles
+├── Lifetime: 0.25-0.6s
+├── Initial Velocity: Cone, 30°, 500-1000 cm/s
+├── Gravity: (0, 0, -980) cm/s² (Z-up!)
+├── Collision Bounce: 0.3 restitution
+├── Color Over Life: HDR White-Yellow → Orange → Red → Fade
+└── Material: M_VFX_Spark_Additive (velocity-aligned sprite)
 ```
 
-### Blueprint Integration
+### Pooled C++ / Blueprint & GAS GameplayCue Integration
 
 ```cpp
-// UFXComponent.h - Component to spawn Niagara effects
+// VFXComponent.h — Pooled Niagara spawning with explicit active admission cap
+#pragma once
+#include "CoreMinimal.h"
+#include "Components/SceneComponent.h"
+#include "NiagaraComponent.h"
+#include "NiagaraFunctionLibrary.h"
+#include "VFXComponent.generated.h"
+
 UCLASS(ClassGroup = "VFX", meta = (BlueprintSpawnableComponent))
-class UVFXComponent : public USceneComponent
+class YOURGAME_API UVFXComponent : public USceneComponent
 {
     GENERATED_BODY()
 
 public:
-    // Spawn a Niagara system at this component's location
-    UFUNCTION(BlueprintCallable, Category = "VFX")
-    void SpawnNiagaraSystem(UNiagaraSystem* System, FVector Offset = FVector::ZeroVector);
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "VFX")
+    int32 MaxConcurrentLocalEffects = 12;
 
-    // Spawn with parameter overrides
     UFUNCTION(BlueprintCallable, Category = "VFX")
-    void SpawnNiagaraWithParams(
+    UNiagaraComponent* SpawnPooledNiagara(
         UNiagaraSystem* System,
-        TMap<FString, FString> StringParams,
-        TMap<FString, float> FloatParams
+        FVector WorldOffset = FVector::ZeroVector,
+        FRotator WorldRotation = FRotator::ZeroRotator
     );
 
-    // Auto-destroy when effect completes
-    UPROPERTY(EditAnywhere, BlueprintReadWrite)
-    bool bAutoDestroy = true;
+    UFUNCTION(BlueprintCallable, Category = "VFX")
+    void SetFireParameters(UNiagaraComponent* NiagaraComp, float DamagePerSecond, float Intensity, FLinearColor Tint);
 
 private:
-    TArray<UNiagaraComponent*> ActiveEffects;
+    UFUNCTION()
+    void OnEffectFinished(UNiagaraComponent* FinishedSystem);
+
+    UPROPERTY(Transient)
+    TArray<TWeakObjectPtr<UNiagaraComponent>> ActiveEffects;
 };
 ```
 
 ```cpp
-// UFXComponent.cpp
-void UVFXComponent::SpawnNiagaraSystem(UNiagaraSystem* System, FVector Offset)
+// VFXComponent.cpp
+UNiagaraComponent* UVFXComponent::SpawnPooledNiagara(
+    UNiagaraSystem* System, FVector WorldOffset, FRotator WorldRotation)
 {
-    UNiagaraComponent* Niagara = NewObject<UNiagaraComponent>(this);
-    Niagara->SetAsset(System);
-    Niagara->SetWorldLocation(GetComponentLocation() + Offset);
-    Niagara->RegisterComponent();
+    if (!System || !GetWorld()) return nullptr;
+    ActiveEffects.RemoveAll([](const TWeakObjectPtr<UNiagaraComponent>& Ptr) { return !Ptr.IsValid(); });
+    if (ActiveEffects.Num() >= MaxConcurrentLocalEffects) return nullptr;
 
-    if (bAutoDestroy)
+    UNiagaraComponent* Comp = UNiagaraFunctionLibrary::SpawnSystemAtLocation(
+        GetWorld(),
+        System,
+        GetComponentLocation() + WorldOffset,
+        WorldRotation,
+        FVector::OneVector,
+        /*bAutoDestroy=*/true,
+        /*bAutoActivate=*/true,
+        ENCPoolMethod::AutoRelease,
+        /*bPreCullCheck=*/true
+    );
+    if (Comp)
     {
-        Niagara->OnSystemFinished.AddDynamic(this, &UVFXComponent::OnEffectFinished);
-        ActiveEffects.Add(Niagara);
+        Comp->OnSystemFinished.AddUniqueDynamic(this, &UVFXComponent::OnEffectFinished);
+        ActiveEffects.Add(Comp);
     }
+    return Comp;
 }
 
-void UVFXComponent::OnEffectFinished(UNiagaraComponent* System)
+void UVFXComponent::OnEffectFinished(UNiagaraComponent* FinishedSystem)
 {
-    ActiveEffects.Remove(System);
-    System->DestroyComponent();
+    if (FinishedSystem)
+    {
+        // Unbind before ENCPoolMethod::AutoRelease reuses this component
+        FinishedSystem->OnSystemFinished.RemoveDynamic(this, &UVFXComponent::OnEffectFinished);
+    }
+    ActiveEffects.RemoveAll([FinishedSystem](const TWeakObjectPtr<UNiagaraComponent>& Ptr) {
+        return !Ptr.IsValid() || Ptr.Get() == FinishedSystem;
+    });
+}
+
+void UVFXComponent::SetFireParameters(
+    UNiagaraComponent* NiagaraComp, float DamagePerSecond, float Intensity, FLinearColor Tint)
+{
+    if (!NiagaraComp) return;
+    NiagaraComp->SetVariableFloat(TEXT("User.DamagePerSecond"), DamagePerSecond);
+    NiagaraComp->SetVariableFloat(TEXT("User.FireIntensity"), Intensity);
+    NiagaraComp->SetVariableLinearColor(TEXT("User.ColorTint"), Tint);
 }
 ```
-
-### Niagara Parameter Binding
-
-```cpp
-// Blueprint: Bind game state to Niagara parameters
-
-// Get the Niagara component
-NiagaraComp = self.GetNiagaraComponentByAsset "/Game/VFX/Niagara/Effects/Ability/NV_Fire"
-
-// Set parameter from game state
-NiagaraComp.SetVariableFloat("User.DamagePerSecond", CurrentFireDamage)
-NiagaraComp.SetVariableFloat("User.FireIntensity", CurrentIntensity)
-NiagaraComp.SetVariableVec2("User.ColorTint", LinearColor(1.0, 0.3, 0.0, 1.0))
-```
+> **GAS Projects:** Prefer triggering combat VFX via `UGameplayCueNotify_Burst` / `AGameplayCueNotify_Actor` (`ExecuteGameplayCue`) so cosmetic effects replicate cleanly and never hold authoritative damage logic.
 
 ---
 
@@ -566,37 +585,27 @@ LocalExposure:
 ### Gameplay Screen Effects
 
 ```hlsl
-// Post-Process Material: Hit Feedback
-// Inputs:
-// - SceneTexture: Scene color
-// - Intensity: 0-1 damage amount
-// - Color: Damage type (red=physical, blue=magical, etc.)
+// Unreal Material Custom Node (Post-Process Domain: PP_HitFeedback)
+// Node Inputs:
+//   UV (float2: GetDefaultSceneTextureUV(Parameters, 14))
+//   DamageIntensity (float: scalar from MPC_Combat)
+//   DamageColor (float3: vector from MPC_Combat)
+//   bReducedMotion (float: 0 or 1 — disables chromatic aberration & flash pulse)
+// Note: SceneTextureId 14 = PPI_PostProcessInput0
 
-float3 CustomPostProcess(float2 UV, float3 SceneColor)
-{
-    float DamageIntensity = MaterialCollection.DamageIntensity;
-    float3 DamageColor = MaterialCollection.DamageColor;
-    
-    // Vignette based on damage
-    float2 Center = float2(0.5, 0.5);
-    float Dist = distance(UV, Center);
-    float Vignette = 1.0 - saturate(Dist * 1.5);
-    Vignette = pow(Vignette, 2.0);
-    
-    // Apply damage color with intensity
-    float3 DamagedColor = lerp(SceneColor, DamageColor * SceneColor, Vignette * DamageIntensity);
-    
-    // Chromatic aberration on heavy damage
-    float AberrationAmount = DamageIntensity * 0.01;
-    float2 UV_R = UV + (UV - Center) * AberrationAmount;
-    float2 UV_B = UV - (UV - Center) * AberrationAmount;
-    
-    float3 ColorR = SceneTextureSampler.Sample(SceneTextureSampler_TileRepeat, UV_R).rgb;
-    float3 ColorG = DamagedColor;
-    float3 ColorB = SceneTextureSampler.Sample(SceneTextureSampler_TileRepeat, UV_B).rgb;
-    
-    return float3(ColorR.r, ColorG.g, ColorB.b);
-}
+float2 Center = float2(0.5, 0.5);
+float Dist = distance(UV, Center);
+float Vignette = pow(saturate((Dist - 0.25) * 1.4), 2.0);
+
+float3 BaseCol = SceneTextureLookup(UV, 14, false).rgb;
+float3 Tinted = lerp(BaseCol, DamageColor, Vignette * saturate(DamageIntensity) * 0.65);
+
+float Aberration = (1.0 - step(0.5, bReducedMotion)) * saturate(DamageIntensity) * 0.008;
+float2 Offset = (UV - Center) * Aberration;
+float R = SceneTextureLookup(saturate(UV + Offset), 14, false).r;
+float B = SceneTextureLookup(saturate(UV - Offset), 14, false).b;
+
+return lerp(Tinted, float3(R, Tinted.g, B), step(0.0001, Aberration));
 ```
 
 ---
@@ -641,20 +650,20 @@ def batch_assign_materials(folder_path, material_path):
     )
     meshes = asset_registry.get_assets(filter)
     
-    for mesh in meshes:
-        with unreal.ScopedSlowTask(len(meshes), f"Assigning to {mesh.asset_name}") as task:
-            task.make_dialog_delayed()
-            
-            static_mesh = unreal.load_asset(mesh.package_path)
-            
-            # Assign to all material slots
-            for i in range(static_mesh.static_mesh.get_material_slot_count()):
-                static_mesh.set_material(i, material)
-            
-            static_mesh.post_edit_change()
-            
+    with unreal.ScopedSlowTask(len(meshes), f"Assigning material to {len(meshes)} meshes") as task:
+        task.make_dialog(True)
+        for mesh in meshes:
             if task.should_cancel():
                 break
+            task.enter_progress_frame(1, f"Assigning to {mesh.asset_name}")
+            static_mesh = mesh.get_asset()
+            if not isinstance(static_mesh, unreal.StaticMesh):
+                continue
+            slot_count = len(static_mesh.static_materials)
+            for i in range(slot_count):
+                static_mesh.set_material(i, material)
+            static_mesh.post_edit_change()
+            unreal.EditorAssetLibrary.save_loaded_asset(static_mesh)
 
 # Usage:
 batch_assign_materials(
@@ -721,12 +730,6 @@ batch_assign_materials(
 
 ---
 
-## Performance Budgets by Platform
+## Performance Measurement & Platform Profiles
 
-| Metric | PC High | PC Medium | PS5 | Xbox Series | Switch | Mobile |
-|--------|---------|-----------|-----|-------------|--------|--------|
-| Max Particles | 50,000 | 25,000 | 30,000 | 25,000 | 10,000 | 5,000 |
-| Max Lights | 64 | 32 | 64 | 64 | 16 | 8 |
-| Shadow Maps | 4096 | 2048 | 4096 | 4096 | 2048 | 1024 |
-| Texture Streaming | 4GB | 2GB | 2GB | 2GB | 1GB | 512MB |
-| Draw Calls | 4000 | 2000 | 3000 | 2500 | 1000 | 500 |
+Do not hardcode universal particle/light/draw-call caps across different genres or shaders. Establish budgets from target-hardware telemetry (`Stat Unit`, `Stat Niagara`, `Stat RHI`, Unreal Insights, Shader Complexity overdraw view) and enforce scalability via `UNiagaraEffectType`, `DeviceProfiles.ini`, `fx.NiagaraQualityLevel`, and `r.PSOPrecaching=1`. Pair VFX lifecycle and accessibility checks with `skills/game-asset-vfx/SKILL.md`.

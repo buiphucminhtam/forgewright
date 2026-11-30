@@ -1037,11 +1037,10 @@ func _ready() -> void:
     
     # Connect to pause toggle
     EventBus.game_paused.connect(_on_game_paused)
-    
-    # Handle pause input
-    func _input(event: InputEvent) -> void:
-        if event.is_action_pressed("pause"):
-            _toggle_pause()
+
+func _input(event: InputEvent) -> void:
+    if event.is_action_pressed("pause"):
+        _toggle_pause()
 
 func _toggle_pause() -> void:
     _is_paused = not _is_paused
@@ -1126,8 +1125,8 @@ void fragment() {
         return;
     }
     
-    // Sample neighboring pixels for outline
-    vec2 texel_size = 1.0 / vec2(texture_size(TEXTURE));
+    // Godot 4 canvas_item built-in reciprocal texel size (never texture_size())
+    vec2 texel_size = TEXTURE_PIXEL_SIZE;
     
     float alpha = 0.0;
     
@@ -1145,28 +1144,26 @@ void fragment() {
 }
 ```
 
-### Using Shaders in Code
+### Using Shaders, GPUParticles & AnimationTree in Code
 
 ```gdscript
-# Apply dissolve shader to a sprite
-func apply_dissolve_effect(sprite: Sprite2D, duration: float) -> void:
-    var shader_material := ShaderMaterial.new()
-    shader_material.shader = load("res://shaders/dissolve.gdshader")
-    
-    var noise_texture := load("res://assets/noise.png")
-    shader_material.set_shader_parameter("dissolve_noise", noise_texture)
-    shader_material.set_shader_parameter("dissolve_color", Color.ORANGE)
-    
-    sprite.material = shader_material
-    
-    # Animate dissolve
-    var tween := create_tween()
+# Reuse a preloaded ShaderMaterial template (or per-instance shader uniform) instead of allocating shaders repeatedly.
+const DISSOLVE_MATERIAL_RES := preload("res://materials/dissolve_base.tres")
+
+func apply_dissolve_effect(sprite: Sprite2D, duration: float) -> Tween:
+    var mat := DISSOLVE_MATERIAL_RES.duplicate() as ShaderMaterial
+    mat.set_shader_parameter("dissolve_amount", 0.0)
+    sprite.material = mat
+    var tween := sprite.create_tween()
     tween.tween_method(
-        func(value): shader_material.set_shader_parameter("dissolve_amount", value),
+        func(value: float) -> void: mat.set_shader_parameter("dissolve_amount", value),
         0.0, 1.0, duration
     )
-    tween.tween_callback(func(): sprite.queue_free())
+    tween.tween_callback(sprite.queue_free)
+    return tween
 ```
+
+> **Cross-Skill Handoff:** For real-time Godot 4 VFX (`GPUParticles2D/3D`, `ShaderMaterial`, `WorldEnvironment` Glow, trails, pooling, pre-warming, XAG 118), pair with [game-asset-vfx/references/godot.md](../game-asset-vfx/references/godot.md). For `AnimationTree` (`AnimationNodeStateMachine`, `BlendSpace2D`, `OneShot`), `Skeleton2D/3D`, `SkeletonIK3D`, smear frames, and combat frame data, pair with [animation-engineer](../animation-engineer/SKILL.md). Validate `.gdshader` files via `python3 scripts/art-direction/validate-shaders.py`.
 
 ---
 

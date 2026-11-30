@@ -3,14 +3,24 @@
 Read only after verifying the runtime/version. Keep the game's existing renderer.
 These are engineering choices to test, not a promise of faster mobile rendering.
 
-## Three.js / WebGL
+## Three.js / WebGL2 & WebGPU (TSL)
 
 Inspect current draw calls, passes, shader/material reuse and transparent screen
 coverage before choosing a representation. For compatible repeated geometry and
 material, [InstancedMesh](https://threejs.org/docs/pages/InstancedMesh.html) can
-reduce draw calls. Batch changes and mark modified instance attributes for
-update; keep bounds correct when transforms move. Instancing does not solve
-transparency ordering or fragment overdraw.
+reduce draw calls (use custom `InstancedBufferAttribute` for per-particle age,
+seed, flipbook frame, and color tint). Batch changes and mark modified instance
+attributes for update; keep bounds correct when transforms move. Instancing does
+not solve transparency ordering or fragment overdraw.
+
+- **WebGPU & TSL (`NodeMaterial`):** When the project already pins `WebGPURenderer`,
+  author procedural dissolves, polar shockwaves, and flipbook blending using Three.js
+  Shading Language (TSL) nodes so materials compile cleanly to both WGSL and WebGL2
+  fallback; otherwise use standard `ShaderMaterial` / `RawShaderMaterial` (GLSL) and
+  validate via `python3 scripts/art-direction/validate-shaders.py`.
+- **Slash Ribbons & Trails:** Build a preallocated `BufferGeometry` triangle-strip
+  ring buffer updated in place (`drawRange`) — reset head/tail indices on pool
+  recycle or teleport so ribbons never stretch across the screen.
 
 For small particles, inspect whether the project already uses points, quads or
 meshes. [BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html)
@@ -18,6 +28,24 @@ provides reusable attributes and draw ranges: preallocate capacity, update live
 regions and maintain bounds; fixed buffers alone do not prove object reuse.
 Choose point sprites only if device limits, size and art needs fit. Quads,
 flipbooks or ribbons may better represent a directional silhouette.
+
+## Phaser 4 & PixiJS v8 (2D WebGL / WebGPU)
+
+- **Phaser 4 (`phaser@4.2.1`):**
+  - Use pooled `ParticleEmitter` instances with explicit `maxParticles` AND an
+    independent `VfxAdmissionController` cap across emitters; call `stop()` and
+    clear listeners/timers on scene `SHUTDOWN`.
+  - For screen/object shaders (hit-flash, dissolve, distortion, outline), use
+    Phaser 4's Beam renderer **Filters / RenderNodes** verified against the pinned
+    package — never copy legacy Phaser 3 `PostFXPipeline` snippets blindly.
+- **PixiJS v8 (`pixi.js`):**
+  - Use `ParticleContainer` / `Particle` for high-throughput simple sprites sharing
+    one texture atlas, and `AnimatedSprite` (from `Spritesheet`) for authored
+    flipbook impacts/slashes.
+  - Author custom GLSL/WGSL `Filter` passes (hit-flash, shockwave ripple, dissolve)
+    only on bounded containers with explicit `filterArea` to prevent full-screen
+    offscreen render-target churn; destroy unused `RenderTexture`/`Filter` resources
+    explicitly on scene teardown.
 
 Use an atlas when UVs, sampler/filtering, material and blend state are compatible.
 Pad frame borders and inspect alpha fringes, premultiplication and minification

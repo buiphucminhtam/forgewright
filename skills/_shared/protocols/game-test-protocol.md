@@ -392,9 +392,10 @@ describe('Particle Budget', () => {
 
     it('should dispose all tweens on scene shutdown', () => {
         const tweensCreated = countActiveTweens();
+        expect(tweensCreated).toBeGreaterThan(0);
         scene.scene.stop();
-        // All tweens should self-destruct via onComplete callbacks
-        expect(countActiveTweens()).toBeLessThan(tweensCreated);
+        // Zero leaked tweens should survive scene shutdown
+        expect(countActiveTweens()).toBe(0);
     });
 });
 
@@ -730,15 +731,33 @@ test('inventory UI is accessible', async ({ page, ai, aiAssert }) => {
 │     specific tests)                                    │
 │  2. Balance Validation (economy, XP, difficulty)       │
 │  3. State Machine Validation (all transitions)          │
-│  4. Performance Validation (FPS, memory, load)         │
-│  5. Build Verification (compile, reference, platform)  │
-│  6. Integration Validation (cross-system)             │
-│  7. Platform Validation (per target platform)         │
-│  7b. Game UI Visual Regression (Midscene vision)        │
-│                                                       │
-│  ↓ All pass → Quality Gate → Merge/Deploy             │
-└──────────────────────────────────────────────────────┘
+│  4. Performance Validation (p95/p99 frame time, 1% lows,│
+│     overdraw, GC hitch, PSO/shader stutter, memory)     │
+│  5. Build Verification (compile, reference, platform)   │
+│  6. Integration Validation (cross-system)               │
+│  7. Platform Validation (per target platform)           │
+│  7b. Game UI Visual Regression (Midscene DOM vision)    │
+│  8. VFX & Shader Safety (validate-shaders.py, pools vs  │
+│     active admission cap, play-token cancel, VFX-off    │
+│     reward survival, XAG 118 overlap, temporal strip)   │
+│  9. Animation & Motion Integrity (sprite-anim-qc.py,    │
+│     glTF/atlas import, fixed-tick frame data, 30/60/120 │
+│     spring invariance, vision-review --type animation)  │
+│                                                         │
+│  ↓ All pass → Quality Gate → Merge/Deploy               │
+└─────────────────────────────────────────────────────────┘
 ```
+
+### Category 8: VFX & Shader Safety Gates
+- **Static & Native Shader Validation:** Run `python3 scripts/art-direction/validate-shaders.py <shader-dir>` (checks URP/Built-in mixing, `fixed` precision, Godot 4 `TEXTURE_PIXEL_SIZE`, Unreal Z-up axes, fragment loops, and invokes installed `glslangValidator`/`naga` compilers; reports `UNVERIFIED_TOOL_UNAVAILABLE` rather than fake PASS when a compiler binary is absent).
+- **Lifecycle & Admission Determinism:** Unit-test `VfxAdmissionController` (or engine equivalent) verifying that active concurrency caps stay independent of pool retention (`ObjectPool.maxSize`), stale play-tokens/scene generations drop late callbacks, background resume emits zero catch-up burst, and disabling/cancelling VFX never alters committed score/damage/rewards.
+- **Temporal VFX Readability & XAG 118 Overlap:** Capture ordered `Anticipation | Impact Peak | Peak Overlap | Dissipation | Grayscale Peak` strips (`sprite-anim-qc.py --mode vfx` or `capture-motion-strip.mjs`) and review via `vision-review.sh --type vfx` alongside reduced-motion/no-flash captures.
+
+### Category 9: Animation & Motion Integrity Gates
+- **2D Sprite / Flipbook Pixel QC:** Run `python3 scripts/art-direction/sprite-anim-qc.py <sheet-or-dir> --loop --contact-sheet <out.png> --temporal-strip <strip.png>` to verify zero border clipping, bounded foot/pivot drift, smooth loop seams, and clean alpha bleed margins.
+- **Asset Import & Rig Verification:** Validate multi-engine sprites, flipbooks, trimmed JSON atlases, and glTF 2.0 animation clips with `scripts/art-direction/game_asset_import.py`.
+- **Behavioral Timing & Framerate Invariance:** Unit-test fixed-tick combat frame data (`startup / active / recovery / cancel`, hitstop clock splits, interrupt cancellation) and verify procedural springs/cameras converge identically across `30 / 60 / 120 Hz`.
+- **Temporal Animation Review:** Run `vision-review.sh review <strip-or-dir> --type animation`; never certify animation quality from a single static frame.
 
 ### Parallel Execution
 

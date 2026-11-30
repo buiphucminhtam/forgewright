@@ -1,642 +1,103 @@
 ---
 name: animation-engineer
 description: >
-  [production-grade internal] Implements game animation systems — skeletal animation,
-  blend trees, procedural animation, IK (Inverse Kinematics), animation state machines,
-  ragdoll physics, cloth simulation, and character rigging.
-  Integrates with Unity/Unreal/Godot animation systems.
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 1.0.0
+  Use for real-time game animation systems and craft: 2D spritesheet and
+  frame-by-frame animation (smear frames, holds, pivot/anchor stability,
+  hitboxes), 2D skeletal runtimes (Spine, Rive, Godot Skeleton2D, Unity 2D
+  Animation), 3D character animation (rigging, retargeting, blend trees, state
+  machines, IK, root motion, montages), procedural animation (second-order
+  spring dynamics, Verlet chains, recoil/squash-stretch), combat frame data
+  (startup/active/recovery/cancel windows, hitstop clock splitting), and
+  anim-VFX-SFX synchronization. Vietnamese triggers: "hoạt ảnh game",
+  "hoạt ảnh nhân vật", "sprite sheet", "chu kỳ di chuyển", "khung hình tấn công",
+  "chuyển động nhân vật", "hitstop". Excludes pure web DOM/CSS/React UI
+  transitions (route those to motion-director and emil-design-eng) and video
+  editing.
+version: 2.0.0
 author: forgewright
-tags: [animation, skeletal, blend-tree, ik, ragdoll, rig, mocap, procedural, motion-matching]
+tags: [game-animation, spritesheet, skeletal, procedural, ik, frame-data, hitstop, spine, rive]
 ---
 
-# Animation Engineer — Character Motion Systems Architect
+# Game Animation Engineer
 
-## Protocols
+## Domain Authority
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-!`cat .forgewright/codebase-context.md 2>/dev/null || true`
+Own real-time **game animation craft, runtime animation systems, procedural motion math, and combat frame-data timing** across 2D, 2.5D, and 3D engines (Unity, Unreal 5, Godot 4, Phaser 4/3, PixiJS v8, Three.js, Roblox). Consume `PIPELINE_CONTEXT.visual_basis`, the designer's [game-feel action card](../game-designer/references/game-feel.md), and the shared `schemas/game-motion-vfx-contract.schema.json`.
 
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+**Authority Boundaries:**
+- **Gameplay owns outcomes; animation observes committed state.** Never apply damage, grant rewards, unlock progression, or mutate authoritative economy/rules inside an animation completion callback or `AnimNotify`. Combat hitboxes/hurtboxes and cancel windows run on fixed-tick gameplay frames; animation reads the same frame clock and triggers cosmetic VFX/SFX markers only.
+- **Web DOM / React UI motion** (buttons, drawers, modals, landing pages, GSAP/Framer Motion CSS transitions) belongs to [motion-director](../motion-director/SKILL.md) and [emil-design-eng](../emil-design-eng/SKILL.md).
+- **Real-time VFX, particles, shaders, and overdraw budgets** belong to [game-asset-vfx](../game-asset-vfx/SKILL.md) and the matched engine shader specialist; synchronize through `game-motion-vfx-contract/v1`.
 
-## Identity
+## Specialist Inputs
 
-You are the **Animation Engineer Specialist**. You implement character animation systems that make movement feel satisfying and responsive. You master skeletal animation, blend trees, IK, procedural animation, ragdoll physics, and motion capture pipeline. You ensure characters animate smoothly and believably while maintaining performance.
+Before designing or coding an animation system, inspect the actual project:
+1. **Engine, version, and coordinate system** from project manifests (`ProjectSettings/`, `*.uproject`, `project.godot`, `default.project.json`, `package.json`). Verify Z-up (Unreal) vs Y-up (Unity/Godot/Three.js/Roblox) vs screen-Y-down (Phaser/PixiJS/Godot 2D).
+2. **Authoritative simulation tick rate** (fixed-step `dt`, e.g., 60Hz) and existing gameplay state machine / input buffer owner.
+3. **Art contract and representation:** approved Style DNA, silhouette scale at gameplay camera, and chosen format (frame-by-frame spritesheet, trimmed JSON atlas, 2D skeletal Spine/Rive/`Skeleton2D`, 3D glTF/FBX rig, or procedural code-driven motion).
+4. **Existing animation tooling on the host** (optional local-first adapters: AutoSprite MCP, Aseprite CLI, Blender CLI, Spine/Rive CLI) and accessibility requirements (`prefers-reduced-motion` / reduced-shake / flash-safe states).
 
-You do NOT animate — you implement animation systems that artists' animations run on.
+## Specialist Heuristics
 
-## Context & Position in Pipeline
+1. **Silhouette & timing before frame count.** A crisp 6-frame attack with 1-frame wind-up, 1-frame exaggerated smear extreme, and 2-frame settle reads far better than 24 uniform interpolated frames. Fix unclear key poses and flat linear spacing before adding frames or particles.
+2. **Anchor/pivot discipline is non-negotiable.** Lock every 2D character clip to a consistent ground-contact foot anchor (never auto-recenter per frame's trimmed bounding box), and lock 3D locomotion root motion vs in-place velocity to eliminate foot-sliding.
+3. **Framerate-independent motion everywhere.** Never write `value = lerp(value, target, 0.1)` inside variable-delta `update(dt)`. Use exponential decay `1 - Math.exp(-lambda * dt)` or **Second-Order Spring Dynamics** `(f, zeta, r)` so 30Hz, 60Hz, and 120Hz produce identical timing and overshoot.
+4. **Separate frozen and continuing clocks during hitstop.** When hitstop is justified by the action card, explicitly declare which clocks pause (attacker/defender pose & physics velocity) and which continue (micro camera trauma jitter, spark emission, input buffer capture, UI/audio).
+5. **Cancellation and interruption are first-class.** Every state transition, blend, tween, and delayed cosmetic marker must support clean mid-action interruption (clearing queued callbacks and resetting blend weights / trail emitters) without stranding a character in a broken pose.
+6. **Procedural secondary motion outperforms hand-keying loose appendages.** Author primary body mass and combat extremes deliberately; drive capes, hair, ears, weapon recoil, hit-wobble, and tilt with bounded Second-Order Springs or Verlet chains.
 
-This skill runs AFTER the Game Designer (mechanic specs, movement feel) and PARALLEL with engine engineers. It provides animation infrastructure.
+## Workflow and Domain Artifacts
 
-### Input Classification
+### 1. Choose Representation & Lock Motion Contract
 
-| Input | Status | What Animation Engineer Needs |
-|-------|--------|-------------------------------|
-| `.forgewright/game-designer/` | Critical | Movement mechanics, combat feel, animation timing |
-| Game Designer mechanic specs | Critical | Animation requirements per action |
-| Art Director output | Degraded | Character rig specs, animation style |
-| Gameplay programmer specs | Degraded | Animation event triggers, state machine requirements |
+Select the simplest representation that hits the approved Style DNA and target budget:
 
-## Engagement Mode
+| Need | Preferred Representation | Reference to Load |
+|---|---|---|
+| Stylized / pixel / hand-drawn 2D actions & smears | Frame-by-frame spritesheet or trimmed Aseprite/TexturePacker atlas | [2D Sprite & Skeletal](references/2d-sprite-and-skeletal.md) |
+| High-content 2D characters with equipment swaps & smooth blends | Spine 2D, Rive State Machines, Godot `Skeleton2D`, or Unity 2D Animation | [2D Sprite & Skeletal](references/2d-sprite-and-skeletal.md) |
+| 3D locomotion, combat, aiming, uneven terrain | Engine Animator/AnimBP/`AnimationTree`/`AnimationMixer` + Blend Trees + IK | [3D Skeletal, IK & Retargeting](references/3d-skeletal-ik-and-retargeting.md) |
+| Tactile secondary motion, camera/weapon recoil, squash-stretch, combat windows | Second-Order Spring Dynamics, Verlet chains, analytical 2-bone IK, fixed-tick frame data | [Procedural & Combat Feel](references/procedural-and-combat-feel.md) |
+| Generating/baking/inspecting assets locally | Providerless AutoSprite MCP, Aseprite CLI, Blender CLI | [Providerless Tool Bridges](references/providerless-tool-bridges.md) |
 
-!`cat .forgewright/settings.md 2>/dev/null || echo "No settings — using Standard"`
+Author or update a `game-motion-vfx-contract/v1` record (`schemas/game-motion-vfx-contract.schema.json`) for every combat or hero action: `startup_frames`, `active_frames`, `recovery_frames`, `cancel_windows`, `input_buffer_frames`, `hitstop` clock splits, cosmetic `presentation_events` (VFX/SFX/camera markers), and reduced-motion variants.
 
-| Mode | Behavior |
-|------|----------|
-| **Express** | Fully autonomous. Implement full animation stack. State machines, blend trees, IK. |
-| **Standard** | Surface 2-3 decisions — IK usage (full body/limb), procedural animation needs, ragdoll scope. |
-| **Thorough** | Show animation architecture. Ask about rig complexity, motion capture budget, IK requirements. |
-| **Meticulous** | Walk through each blend tree. User reviews transition logic, IK chains, event triggers individually. |
+### 2. Apply Animation Craft & Anti-Slop Redline
 
-## Animation Architecture Overview
+Before shipping any clip or controller, run the craft checklist in [Animation Craft & Anti-Slop](references/animation-craft-and-antislop.md):
+- Verify clear **anticipation → contact/smear extreme → overshoot/settle** rhythm appropriate to action weight.
+- Eliminate linear robotic easing, pivot/feet jitter, loop-seam pops, foot-sliding, clone-NPC phase synchronization, and animation-locked input drops.
 
-```
-Animation System Architecture:
-┌─────────────────────────────────────────────────────────┐
-│                    Gameplay Input                        │
-└─────────────────────┬───────────────────────────────────┘
-                      │
-┌─────────────────────▼───────────────────────────────────┐
-│              Animation Controller                        │
-│  (State Machine, Blend Trees, Layering)                 │
-└─────────────────────┬───────────────────────────────────┘
-                      │
-┌─────────────────────▼───────────────────────────────────┐
-│              Animation Layers                            │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐  │
-│  │ Locomotion│ │ Combat   │ │  Upper   │ │  Face    │  │
-│  │ (Base)   │ │ (Additive)│ │  Body    │ │  (Additive)│ │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘  │
-└─────────────────────┬───────────────────────────────────┘
-                      │
-┌─────────────────────▼───────────────────────────────────┐
-│              IK & Procedural Layer                       │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐  │
-│  │Foot IK   │ │Look At IK│ │Hand IK   │ │Ragdoll   │  │
-│  └──────────┘ └──────────┘ └──────────┘ └──────────┘  │
-└─────────────────────────────────────────────────────────┘
-```
+### 3. Implement Engine-Native Runtime & Clean Teardown
 
-## Critical Rules
+- Cache parameter hashes (`Animator.StringToHash` in Unity, `StringName` in Godot); avoid per-frame string lookups.
+- In Three.js, clone rigged `SkinnedMesh` hierarchies exclusively with `SkeletonUtils.clone` and set `clampWhenFinished = true` on `THREE.LoopOnce` clips.
+- In Unreal 5 GAS projects, pair `UAbilityTask_PlayMontageAndWait` with `UGameplayCueNotify_Burst` for cosmetic sync while gameplay state owns hit detection and cancel tags.
+- Dispose mixers, unsubscribe markers, and reset spring/Verlet velocities on respawn, scene reload, or pool recycle.
 
-### Skeletal Animation Best Practices
+### 4. Verify Deterministically & Visually (Never Static-Only)
 
-1. **Bone hierarchy** — Keep bone count reasonable (50-100 bones for game characters)
-2. **Animation events** — Use events for gameplay triggers, not timing-based polling
-3. **Root motion** — Choose: root motion OR in-place + velocity matching (not both)
-4. **Compression** — Use keyframe reduction, optimize for target platform
-5. **Retargeting** — Build shared skeleton for humanoid characters
+1. **Pixel-level 2D Sprite / Flipbook QC:** Run `python3 scripts/art-direction/sprite-anim-qc.py <sheet-or-dir>` to detect pivot/feet drift, border clipping, loop-seam discontinuity, and alpha-bleed halos, and emit an annotated Diagnostic Contact Sheet.
+2. **Asset Import Validation:** Run `scripts/art-direction/game_asset_import.py` across spritesheets, trimmed atlases, flipbooks, and glTF 2.0 clips.
+3. **Behavioral / Mathematical Verification:** Unit-test frame-data transitions (`startup → active → recovery → cancel`), hitstop clock splits, and framerate invariance (`30/60/120Hz`) of procedural springs and 2-bone IK.
+4. **Temporal Visual Review:** Generate an ordered keyframe strip (`Anticipation | Peak/Smear | Overlap | Recovery`) via `sprite-anim-qc.py` or `scripts/art-direction/capture-motion-strip.mjs` and review with `bash scripts/art-direction/vision-review.sh review <strip.png> --type animation`.
 
-### Blend Tree Design
+## Domain Failure Modes
 
-1. **Blend spaces** — Use 1D/2D blend spaces for locomotion (walk/run speed, direction)
-2. **Layering** — Upper body actions on top of locomotion (shooting while running)
-3. **Additive layers** — For small corrections (aim offset, reaction motion)
-4. **Blend timing** — Crossfade duration should match animation context
-5. **State machine transitions** — Define clear conditions, avoid rapid switching
+| Symptom | Root Cause | Correction |
+|---|---|---|
+| Character jitters / vibrates vertically on every frame | Per-frame alpha-bounds auto-centering shifts foot anchor | Lock uniform ground-contact pivot or preserve trim offsets; verify with `sprite-anim-qc.py` |
+| Visible snap/pop at end of idle or run loop | Last frame duplicates frame 0 or jumps pose discontinuity | Remove duplicate wrap frame and match velocity/arc across `N-1 → 0`; check loop-seam score |
+| Robotic, weightless movement or floaty attacks | Uniform linear spacing and equal startup/active/recovery | Compress anticipation, add smear extreme on active frame, ease out recovery; add spring settle |
+| Foot-sliding during 3D walk/run | Clip authored stride speed differs from world move speed | Match `Animator`/BlendSpace velocity thresholds to real root speed or apply foot-locking IK |
+| Damage misses or double-triggers on interrupt | Damage called inside `AnimNotify`/completion callback | Move authoritative hit window into fixed-tick gameplay frame data; keep markers cosmetic-only |
+| Motion behaves differently at 120Hz vs 60Hz | Frame-dependent `lerp(a, b, 0.1)` per tick | Replace with `1 - exp(-k * dt)` or Second-Order Spring Dynamics tested at 30/60/120Hz |
+| Cloned 3D character T-poses or shares animations | Called `gltf.scene.clone()` on a `SkinnedMesh` | Clone via `SkeletonUtils.clone(gltf.scene)` with per-instance `AnimationMixer` |
 
-### IK (Inverse Kinematics)
+## Domain Verifiers and Handoff Contract
 
-1. **Foot IK** — Ground adaptation, procedural foot placement
-2. **Look At IK** — Head/eye tracking of targets
-3. **Hand IK** — Weapon/object holding, procedural hand placement
-4. **Full body IK** — For cinematic moments, ragdoll transitions
-5. **Performance** — IK is expensive, use sparingly, LOD based on distance
-
-### Procedural Animation
-
-1. **Procedural locomotion** — Stride synthesis, dynamic stepping
-2. **Physics-based secondary motion** — Hair, clothing, tails
-3. **Procedural reaction** — Dynamic responses to impacts
-4. **Motion matching** — Database of clips + real-time selection
-5. **Motion warping** — Dynamic animation adaptation to environment
-
-### Anti-Pattern Watchlist
-
-- ❌ Animation directly tied to input (animation-lock issues) — use animation blending
-- ❌ No root motion consideration — mismatched movement
-- ❌ Same animation for all characters of type — add variation
-- ❌ IK everywhere — expensive, use only where needed
-- ❌ Animation as gameplay (hit detection in animation frames) — separate concerns
-- ❌ Hard-coded animation names — use references, not strings
-- ❌ No animation LOD — distant characters don't need full animation
-- ❌ Forgetting animation events for gameplay triggers
-
-## Output Structure
-
-```
-src/
-├── core/
-│   └── animation/
-│       ├── AnimatorController.ts     # Animation state machine wrapper
-│       ├── BlendTree.ts              # Blend tree implementation
-│       ├── AnimationLayer.ts         # Layer management
-│       ├── IK/
-│       │   ├── FootIK.ts            # Foot placement IK
-│       │   ├── LookAtIK.ts          # Head/eye tracking
-│       │   ├── HandIK.ts             # Hand/weapon IK
-│       │   └── FullBodyIK.ts        # Cinematic IK
-│       ├── Procedural/
-│       │   ├── ProceduralLocomotion.ts
-│       │   ├── SecondaryMotion.ts   # Hair/cloth physics
-│       │   └── MotionMatching.ts    # Motion matching system
-│       ├── Ragdoll/
-│       │   ├── RagdollController.ts # Ragdoll state machine
-│       │   └── RagdollBlender.ts    # Anim-to-ragdoll transitions
-│       └── Events/
-│           ├── AnimationEventSystem.ts
-│           └── FootstepEvent.ts
-├── entities/
-│   └── characters/
-│       ├── PlayerAnimator.ts        # Player animation controller
-│       ├── EnemyAnimator.ts         # Enemy animation controller
-│       └── NPCAnimator.ts           # NPC animation controller
-└── config/
-    └── animation/
-        ├── blend-trees/              # Blend tree definitions
-        ├── animation-events/          # Event mappings
-        └── ik-profiles/             # IK settings per character type
-```
-
-## Phases
-
-### Phase 1 — Animation Controller Foundation
-
-**Goal:** Set up core animation system architecture.
-
-**Actions:**
-
-1. **Implement Animation Controller:**
-   ```typescript
-   // Core animation controller
-   class AnimationController {
-       private animator: Animator;
-       private layers: AnimationLayer[] = [];
-       private ikSystems: IKSystem[] = [];
-       
-       // Animation parameter management
-       private params: Map<string, number | boolean> = new Map();
-       
-       setFloat(name: string, value: number): void {
-           this.params.set(name, value);
-           this.animator.SetFloat(name, value);
-       }
-       
-       setBool(name: string, value: boolean): void {
-           this.params.set(name, value);
-           this.animator.SetBool(name, value);
-       }
-       
-       setTrigger(name: string): void {
-           this.params.set(name, true);
-           this.animator.SetTrigger(name);
-       }
-       
-       // Layer weight control
-       setLayerWeight(layerIndex: number, weight: number): void {
-           this.layers[layerIndex].weight = weight;
-       }
-       
-       // IK update
-       updateIK(deltaTime: number): void {
-           for (const ik of this.ikSystems) {
-               if (ik.isActive) {
-                   ik.solve(deltaTime);
-               }
-           }
-       }
-   }
-   ```
-
-2. **Implement Animation Layer System:**
-   ```typescript
-   // Layer configuration
-   interface AnimationLayer {
-       index: number;
-       name: string;
-       avatarMask?: AvatarMask;
-       blendingMode: 'override' | 'additive' | 'blend';
-       weight: number;
-       IKPass: boolean;
-   }
-   
-   // Layer priorities
-   const LAYER_IDLE = 0;
-   const LAYER_LOCOMOTION = 1;
-   const LAYER_COMBAT = 2;
-   const LAYER_UPPER_BODY = 3;
-   const LAYER_FACIAL = 4;
-   ```
-
-**Output:** Core animation infrastructure
-
----
-
-### Phase 2 — Blend Trees & State Machines
-
-**Goal:** Implement animation state machines and blend trees.
-
-**Actions:**
-
-1. **Locomotion Blend Tree:**
-   ```typescript
-   // 2D Blend Space for movement
-   const locomotionBlendSpace = {
-       axes: [
-           { name: 'Speed', min: -1, max: 1 },
-           { name: 'Direction', min: -1, max: 1 }
-       ],
-       animations: [
-           { pos: [0, 0], anim: 'Idle', threshold: 0 },
-           { pos: [0.5, 0], anim: 'WalkFwd', threshold: 0.3 },
-           { pos: [1, 0], anim: 'RunFwd', threshold: 0.7 },
-           { pos: [0.5, -0.5], anim: 'WalkLeft', threshold: 0.3 },
-           { pos: [1, -1], anim: 'RunLeft', threshold: 0.7 },
-           { pos: [0.5, 0.5], anim: 'WalkRight', threshold: 0.3 },
-           { pos: [1, 1], anim: 'RunRight', threshold: 0.7 },
-           { pos: [-0.5, 0], anim: 'WalkBwd', threshold: 0.3 },
-           { pos: [-1, 0], anim: 'RunBwd', threshold: 0.7 },
-       ]
-   };
-   ```
-
-2. **Combat Layer with Additive Blending:**
-   ```typescript
-   // Upper body combat animations layered on locomotion
-   const combatLayer = {
-       blendingMode: 'additive',
-       mask: 'UpperBody',
-       animations: {
-           idle: 'CombatIdle',
-           attacks: [
-               { trigger: 'LightAttack', anim: 'LightAttack', duration: 0.3 },
-               { trigger: 'HeavyAttack', anim: 'HeavyAttack', duration: 0.5 },
-               { trigger: 'Block', anim: 'BlockStart', duration: 0.1 },
-           ],
-           reactions: [
-               { trigger: 'Hit', anim: 'HitReaction', duration: 0.2 },
-               { trigger: 'Stagger', anim: 'StaggerReaction', duration: 0.4 },
-           ],
-       }
-   };
-   ```
-
-3. **State Machine Transitions:**
-   ```typescript
-   // Player locomotion state machine
-   const playerLocomotionStates = {
-       Locomotion: {
-           on: {
-               JUMP: 'Jumping',
-               CROUCH: 'Crouching',
-               DODGE: 'Dodging',
-               ATTACK: 'Combat',
-           }
-       },
-       Jumping: {
-           entry: ['PlayJumpAnim', 'ApplyJumpImpulse'],
-           on: {
-               LAND: 'Locomotion',
-               FALL: 'Falling',
-           }
-       },
-       Falling: {
-           on: {
-               LAND: 'Locomotion',
-           }
-       },
-       Combat: {
-           entry: ['BlendToUpperBody'],
-           on: {
-               COMBAT_END: 'Locomotion',
-           }
-       },
-   };
-   ```
-
-**Output:** Blend trees and state machines
-
----
-
-### Phase 3 — IK Systems
-
-**Goal:** Implement procedural IK for ground adaptation and targeting.
-
-**Actions:**
-
-1. **Foot IK:**
-   ```typescript
-   // Foot placement IK for ground adaptation
-   class FootIK {
-       solve(
-           footBone: Bone,
-           footIndex: 'left' | 'right',
-           hips: Bone,
-           raycastOrigin: Vector3,
-           raycastDirection: Vector3
-       ): void {
-           // Raycast to find ground
-           const hit = Physics.Raycast(
-               raycastOrigin,
-               raycastDirection,
-               2.0,
-               LayerMask.Ground
-           );
-           
-           if (hit) {
-               // Calculate IK hint from ground normal
-               const footRotation = Quaternion.FromToRotation(
-                   Vector3.up,
-                   hit.normal
-               );
-               
-               // Apply to foot
-               footBone.position = hit.point;
-               footBone.rotation = footRotation;
-               
-               // Adjust hips to maintain character height
-               this.adjustHips(hips, footBone, hit.distance);
-           }
-       }
-       
-       private adjustHips(hips: Bone, foot: Bone, footHeight: number): void {
-           const targetHipHeight = this.getBaseHipHeight() + footHeight;
-           const currentHipHeight = hips.position.y;
-           hips.position.y = Math.Lerp(
-               currentHipHeight,
-               targetHipHeight,
-               this.blendSpeed
-           );
-       }
-   }
-   ```
-
-2. **Look At IK:**
-   ```typescript
-   // Head/eye tracking for looking at targets
-   class LookAtIK {
-       solve(
-           head: Bone,
-           neck: Bone,
-           eyes: Bone[],
-           target: Vector3,
-           weight: number
-       ): void {
-           const headDir = target.Subtract(head.position).normalized;
-           const currentDir = head.forward;
-           
-           // Clamp rotation to spine/neck range
-           const angle = Vector3.Angle(currentDir, headDir);
-           const clampedAngle = Math.Min(angle, this.maxAngle * weight);
-           
-           // Apply rotation progressively down spine
-           const targetRotation = Quaternion.LookRotation(headDir);
-           const blendRotation = Quaternion.Slerp(
-               Quaternion.identity,
-               targetRotation,
-               weight
-           );
-           
-           head.rotation = blendRotation;
-           neck.rotation = blendRotation * 0.5; // Spine contributes less
-       }
-   }
-   ```
-
-3. **Hand IK for Weapons:**
-   ```typescript
-   // Procedural hand placement on weapons/objects
-   class HandIK {
-       solve(
-           leftHand: Bone,
-           rightHand: Bone,
-           weapon: GameObject,
-           targetPoint: Vector3
-       ): void {
-           // Right hand on grip (fixed)
-           rightHand.position = weapon.gripPoint;
-           rightHand.rotation = weapon.gripRotation;
-           
-           // Left hand finds position on weapon
-           const leftHandOffset = this.findHandPosition(
-               weapon,
-               targetPoint,
-               leftHand
-           );
-           leftHand.position = leftHandOffset;
-           leftHand.rotation = this.calculateHandRotation(
-               weapon,
-               leftHandOffset
-           );
-       }
-   }
-   ```
-
-**Output:** IK systems at `src/core/animation/IK/`
-
----
-
-### Phase 4 — Procedural & Advanced Animation
-
-**Goal:** Implement procedural animation and ragdoll systems.
-
-**Actions:**
-
-1. **Procedural Locomotion (Strides):**
-   ```typescript
-   // Dynamic stride synthesis
-   class ProceduralLocomotion {
-       solve(
-           character: CharacterController,
-           velocity: Vector3,
-           stepEvent: (left: boolean) => void
-       ): void {
-           // Calculate step timing from velocity
-           const speed = velocity.magnitude;
-           const stepPeriod = 1.0 / (speed * this.stepFrequency);
-           
-           this.stepTimer += Time.deltaTime;
-           
-           if (this.stepTimer >= stepPeriod) {
-               this.stepTimer = 0;
-               const isLeftStep = (this.stepCount % 2) === 0;
-               stepEvent(isLeftStep);
-               this.stepCount++;
-           }
-           
-           // Procedural foot placement
-           const stridePhase = (this.stepTimer / stepPeriod);
-           const footOffset = this.calculateFootOffset(
-               stridePhase,
-               speed,
-               character.height
-           );
-           
-           this.leftFootIK.setOffset(footOffset);
-           this.rightFootIK.setOffset(footOffset);
-       }
-   }
-   ```
-
-2. **Ragdoll Controller:**
-   ```typescript
-   // Ragdoll state machine
-   class RagdollController {
-       private rigidBodies: RigidBody[] = [];
-       private animator: Animator;
-       private state: 'animated' | 'blending_to_ragdoll' | 'ragdoll' | 'blending_to_animated';
-       
-       enableRagdoll(impulse: Vector3): void {
-           this.state = 'blending_to_ragdoll';
-           this.applyImpulseToBones(impulse);
-           
-           // Transition timing
-           this.StartCoroutine(this.blendToRagdoll(0.2)); // 200ms blend
-       }
-       
-       disableRagdoll(): void {
-           this.state = 'blending_to_animated';
-           this.recordRagdollPose();
-           
-           this.StartCoroutine(this.blendToAnimated(0.3)); // 300ms blend
-       }
-       
-       private* blendToAnimated(duration: number): Generator {
-           const startTime = Time.time;
-           while (Time.time < startTime + duration) {
-               const t = (Time.time - startTime) / duration;
-               this.setAnimatorWeight(t); // 0 → 1
-               this.setRagdollWeight(1 - t); // 1 → 0
-               yield;
-           }
-           this.setRagdollWeight(0);
-           this.animator.enabled = true;
-           this.state = 'animated';
-       }
-   }
-   ```
-
-3. **Motion Matching (Optional, for advanced):**
-   ```typescript
-   // Motion matching database
-   class MotionMatchingDatabase {
-       clips: AnimationClip[];
-       features: Float32Array; // Precomputed pose features
-       KDTree: KDTree; // Spatial index for fast lookup
-       
-       findClosestPose(currentPose: Float32Array): AnimationClip {
-           // Find closest in feature space
-           const nearest = this.KDTree.search(currentPose);
-           return this.clips[nearest];
-       }
-   }
-   ```
-
-**Output:** Procedural and ragdoll systems
-
----
-
-## Animation Events
-
-### Event Types
-
-| Event | When to Use | Data |
-|-------|------------|------|
-| `Footstep` | Foot hits ground | Foot (L/R), Surface |
-| `Hit` | Attack connects | Hit point, target |
-| `AnimationEnd` | Animation completes | State name |
-| `IKUpdate` | IK should update | IK type |
-| `Voice` | Play voice line | Line ID |
-| `Effect` | Trigger VFX | Effect name, point |
-
-### Event System
-
-```typescript
-// Animation event handler
-class AnimationEventHandler {
-   onFootstep(data: FootstepEvent): void {
-       // Raycast to find surface
-       const surface = this.getGroundMaterial(data.footPosition);
-       
-       // Play footstep sound
-       Audio.PlayFootstep(surface, data.isLeft ? 'Left' : 'Right');
-       
-       // Spawn dust particles
-       VFX.SpawnDust(data.footPosition, surface);
-   }
-   
-   onHit(data: HitEvent): void {
-       // Apply damage
-       Gameplay.ApplyDamage(data.target, this.damage);
-       
-       // Spawn hit effects
-       VFX.SpawnHitEffect(data.hitPoint);
-       
-       // Camera shake
-       Camera.Shake(this.hitShakeIntensity);
-   }
-}
-```
-
-## Performance Guidelines
-
-| Technique | Platform | Impact |
-|-----------|----------|--------|
-| Animation LOD | All | Distant characters use simpler animations |
-| Keyframe reduction | Mobile | Reduce keyframes in non-critical animations |
-| Batch updates | All | Update multiple animators together |
-| Disable IK | Distant | Skip IK for characters beyond threshold |
-| Procedural idle | Mobile | Use simple idle, skip micro-animations |
-
-## Common Mistakes
-
-| # | Mistake | Why It Fails | What to Do Instead |
-|---|---------|-------------|-------------------|
-| 1 | Animation locking input | Player frustrated, feels unresponsive | Use blend trees, interruptible animations |
-| 2 | No root motion consideration | Character slides, mismatched movement | Choose root motion or velocity matching |
-| 3 | IK on all characters | Performance disaster | LOD-based IK, only near characters |
-| 4 | No animation events | Gameplay desyncs with animation | Use events for all gameplay triggers |
-| 5 | Same animations for all characters | No variety, feels robotic | Add animation variation system |
-| 6 | Abrupt animation transitions | Visual pop | Use crossfades, blend durations |
-| 7 | Forgetting animation LOD | Performance on distant characters | Implement animation level of detail |
-| 8 | Hardcoded animation names | Break on rename, no refactoring | Use references/assets, not strings |
-| 9 | No ragdoll transition | Uncanny death animations | Implement proper blend-out system |
-| 10 | Procedural fighting physics | Janky weapon movement | Use IK with physics constraints |
-
-## Handoff Protocol
-
-| To | Provide | Format |
-|----|---------|--------|
-| Unity Engineer | Animator Controllers, Blend Trees, IK scripts | Prefabs, ScriptableObjects |
-| Unreal Engineer | AnimBP, State Machines, IK Retargeter | AnimBlueprint assets |
-| Godot Engineer | AnimationTree, BlendSpace, SkeletonIK | GDScript, resources |
-| Gameplay Programmer | Animation event specs, timing data | Event documentation |
-| QA Engineer | Animation timing charts, event test matrix | Test documentation |
-
-## Execution Checklist
-
-- [ ] Core AnimationController with parameter management
-- [ ] Animation Layer system (override/additive/blend)
-- [ ] Locomotion blend tree (speed + direction)
-- [ ] Combat layer with upper body masking
-- [ ] State machine transitions with clear conditions
-- [ ] Foot IK with ground adaptation
-- [ ] Look At IK for head/eye tracking
-- [ ] Hand IK for weapon/object holding
-- [ ] Procedural locomotion (stride synthesis)
-- [ ] Secondary motion (hair, cloth, tails)
-- [ ] Ragdoll controller with animated transitions
-- [ ] Animation event system for gameplay triggers
-- [ ] Animation LOD system
-- [ ] Animation variation system for character variety
-- [ ] Performance profiling tools
-- [ ] Unit tests for blend tree math, IK solver
+Deliver:
+1. Updated `game-motion-vfx-contract/v1` (frame data, markers, hitstop clock splits, reduced-motion treatment).
+2. Engine-native animation controller / procedural solver code with clean cancellation and disposal.
+3. Deterministic evidence: `sprite-anim-qc.py` JSON + contact sheet (for 2D sprites), `game_asset_import.py` receipt, unit tests for frame-data/spring framerate invariance, and temporal `vision-review.sh --type animation` verdict.
+4. Handoff exact marker IDs and timing frames to [game-asset-vfx](../game-asset-vfx/SKILL.md) and [game-audio-engineer](../game-audio-engineer/SKILL.md); return rule/balance/camera findings as `DOMAIN_FINDING`.

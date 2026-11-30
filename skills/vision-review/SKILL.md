@@ -190,21 +190,29 @@ Inspect material response, lighting/camera consistency, scale, silhouette,
 geometry/texture artifacts, depth/readability and target-engine constraints.
 Do not assume a universal PBR, lighting or perspective recipe.
 
-### Motion / VFX
+### Motion / Animation / VFX
 
-Require video/runtime evidence. Inspect first-read timing, impact hierarchy,
-directional flow, secondary motion/particles, dissipation, overlap readability,
-reduced-motion needs and performance context against the approved motion/VFX
-contract.
+Require temporal evidence (an ordered keyframe strip, diagnostic contact sheet,
+frame folder, or video/GIF capture — never infer animation or VFX quality from
+a single static frame). Run deterministic pixel/shader checks first:
+
+- `python3 scripts/art-direction/sprite-anim-qc.py <sheet-or-dir> --contact-sheet <out.png> --temporal-strip <strip.png>`
+- `python3 scripts/art-direction/validate-shaders.py <shader-dir>`
+- `node scripts/art-direction/capture-motion-strip.mjs --url <local-url> --out-dir <frames> --strip-out <strip.png>` (for live web games)
+
+Inspect first-read timing, anticipation → smear/peak → erosion/dissipation
+progression, pivot/foot stability, loop continuity, grayscale value separation
+at peak overlap, reduced-motion/no-flash variants, and performance context
+against the approved `game-art-contract/v2` and `game-motion-vfx-contract/v1`.
 
 ## Provider-Neutral Execution
 
 Canonical script:
 
 ```bash
-scripts/art-direction/vision-review.sh review <image-path> \
+scripts/art-direction/vision-review.sh review <image-or-frames-dir-or-video> \
   --style-guide .forgewright/art-direction/game-art-contract.json \
-  --type <ui|game-2d|game-3d>
+  --type <ui|game-2d|game-3d|animation|vfx>
 ```
 
 The script requires the same validated Visual Basis and evidence-card library

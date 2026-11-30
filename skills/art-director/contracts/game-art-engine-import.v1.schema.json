@@ -25,6 +25,8 @@
     "godot",
     "phaser",
     "threejs",
+    "pixijs",
+    "roblox",
     "generic"
   ],
   "handoff_rule": "Never overwrite a target whose content hash differs from the manifest."

@@ -1,83 +1,38 @@
 ---
 name: animation-engineer
-description: "Orchestrates interactive visual transitions, keyframe animation sequences, CSS/JS tween timelines, and sprite sheet behaviors. Use when the user requests UI motion design, hardware-accelerated web animations, GSAP/Framer Motion setups, canvas state rendering, or prefers-reduced-motion accessibility adjustments."
-version: 1.0.0
+description: "Game animation systems and craft: 2D spritesheets, smear frames, pivot stability, Spine/Rive/Skeleton2D, 3D rigs/blend trees/IK/montages, second-order spring procedural motion, combat frame data, hitstop, and anim-VFX-SFX sync. Excludes pure web DOM UI transitions (use motion-director / emil-design-eng)."
+version: 2.0.0
 ---
 
-# Animation Engineer (LITE)
+# Game Animation Engineer (LITE)
 
-## SOLVE Step 2: GROUND (Animation Engineer Domain Slots)
-| Assumption | Check command / file read | Result | Script-produced evidence |
-|---|---|---|---|
-| Target animation and transition libraries (GSAP, Framer Motion, Anime.js) are installed | `cat package.json \| jq '.dependencies["gsap"] // .dependencies["framer-motion"]'` | ... | Verified `Target animation and transition libraries` facts from inspected file/command output |
-| Existing animation stylesheets, assets, or motion configs are located | `find src/ -name "*anim*" -o -name "*motion*" -o -name "*tween*"` | ... | Observed command exit code & stdout confirming existing animation stylesheets, assets, or |
+## Domain Grounding
 
-## SOLVE Step 3: DECOMPOSE (Animation Engineer Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+- Verify actual engine, coordinate axes (Unreal Z-up vs Unity/Godot/Three Y-up vs 2D Y-down), fixed tick rate, and existing animation assets before editing.
+- Consume `PIPELINE_CONTEXT.visual_basis` and the designer's [game-feel action card](../game-designer/references/game-feel.md).
+- Gameplay owns hitboxes, damage, cancels, and rewards; animation observes committed state and emits cosmetic VFX/SFX markers only.
+- Route pure web DOM/CSS/React UI transitions to `motion-director` and `emil-design-eng`.
 
-1. AUDIT | Profile DOM paint/composite cycles and layout thrashing risks | Verify that motion paths use composition-only transforms (`transform`, `opacity`) instead of trigger-reflow properties (`left`, `top`).
-2. ORCHESTRATE | Establish timeline tween engines and frame-rate handlers | Ensure animations support pause/resume events and recycle active objects via object pools to prevent GC lag.
-3. ADAPT | Enforce responsive accessibility overrides for motion limits | Verify that `prefers-reduced-motion: reduce` configurations successfully disable high-stakes visual flashing or complex parallax scenes.
+## Domain Actions
 
-## Common Mistakes Checklist
-- **Triggering DOM Reflows**: Animating geometry-altering properties (e.g., animating `width`, `height`, `margin`, `top`, or `left`) which forces continuous browser recalculations instead of utilizing hardware-accelerated `translate3d` or `scale`.
-- **Ignoring WCAG Reduced Motion**: Forgetting to implement media-query overrides for users requesting reduced motion, causing nausea or triggering accessibility auditing failures.
-- **Tween Instance Accumulation**: Creating timeline tweens or event loops on every click or update without calling `.kill()` on previous active animations, leading to progressive GPU/CPU leaks.
-- **Non-Compliant File Names**: Storing animation guides or test specifications under `docs/` using CamelCase, spaces, or uppercase letters instead of strictly lowercase kebab-case (e.g., `ui-motion-guide.md`).
+1. SPECIFY | Author `game-motion-vfx-contract/v1` (`startup/active/recovery/cancel` fixed ticks, hitstop clock split, cosmetic markers, reduced-motion variant) | Verify gameplay authority stays outside animation callbacks.
+2. AUTHOR | Select 2D spritesheet/atlas, 2D skeletal (Spine/Rive/`Skeleton2D`), 3D Animator/AnimBP/`AnimationTree`/`AnimationMixer`, or procedural Second-Order Springs/Verlet/2-bone IK | Enforce consistent foot/root anchor, clean blend interruption, and framerate-independent `dt` math.
+3. DE-SLOP | Eliminate pivot jitter, loop-seam pops, linear robotic timing, foot-sliding, unhashed parameter strings, and `SkinnedMesh` clone bugs | Confirm clear anticipation → smear/contact extreme → settle silhouette progression.
+4. VERIFY | Run `python3 scripts/art-direction/sprite-anim-qc.py` (2D), unit-test frame-data/spring invariance (30/60/120Hz), and review an ordered temporal strip via `vision-review.sh --type animation` | Never infer motion quality from a single static frame.
 
-### Step 1: Verify the project environment and animation libraries
-```bash
-cat .forgewright/project-profile.json
-cat package.json | grep -E "(gsap|framer-motion)"
-```
-```json
-    "gsap": "^3.12.5"
-```
+## Load References Only as Needed
 
-### Step 2: Implement a leak-safe, hardware-accelerated GSAP controller inside `src/animations/interactive-card.ts`
-```typescript
-import { gsap } from 'gsap';
+Read [SKILL.md](SKILL.md), then load only the relevant slice:
+- [Craft & Anti-Slop](references/animation-craft-and-antislop.md)
+- [2D Sprite & Skeletal](references/2d-sprite-and-skeletal.md)
+- [3D Skeletal, IK & Retargeting](references/3d-skeletal-ik-and-retargeting.md)
+- [Procedural & Combat Feel](references/procedural-and-combat-feel.md)
+- [Providerless Tool Bridges](references/providerless-tool-bridges.md)
 
-export class InteractiveCardAnimation {
-  private timeline: gsap.core.Timeline;
+## Common Mistakes
 
-  constructor(element: HTMLElement) {
-    // Ground check: check if user prefers reduced motion
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    this.timeline = gsap.timeline({ paused: true });
-
-    if (prefersReducedMotion) {
-      // Accessibility fallback: bypass intensive motion, perform instant opacity transition
-      this.timeline.to(element, {
-        opacity: 0.9,
-        duration: 0.1
-      });
-      console.log('Motion: Reduced motion enabled. Running accessible static fallback.');
-    } else {
-      // Standard hardware-accelerated composition transforms
-      this.timeline.to(element, {
-        transform: 'translate3d(0, -10px, 0) scale(1.05)',
-        opacity: 1,
-        duration: 0.4,
-        ease: 'power2.out',
-        force3D: true // Enforces GPU layer promotion
-      });
-    }
-  }
-
-  public play() {
-    this.timeline.play();
-  }
-
-  public reverse() {
-    this.timeline.reverse();
-  }
-
-  // Explicit disposal prevents timeline allocation leaks
-  public destroy() {
-    this.timeline.kill();
-    console.log('Motion: GSAP timeline instance killed and cleared.');
-  }
-}
-```
+- Auto-centering trimmed sprite frames (causes foot jitter); missing 1–2px bleed padding (causes edge halos).
+- Applying damage/rewards in `AnimNotify` or tween `onComplete`; locking input during entire recovery with no cancel/buffer window.
+- Using `lerp(a, b, 0.1)` per frame instead of `1 - exp(-k * dt)` or Second-Order Spring Dynamics.
+- Calling `gltf.scene.clone()` on a Three.js `SkinnedMesh` instead of `SkeletonUtils.clone`, or forgetting `clampWhenFinished = true` on `LoopOnce`.
+- Approving animation quality from a build pass or single static screenshot without temporal strip / QC evidence.

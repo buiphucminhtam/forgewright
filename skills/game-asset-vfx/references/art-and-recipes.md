@@ -69,6 +69,17 @@ Do not loop celebration until the user acts. Environmental animation can be
 absent when the board or UI needs calm contrast. No recipe mandates Three.js,
 GPU simulation, post-processing, audio, screen shake or a particular art style.
 
+## Action, combat & 3D recipe families (non-puzzle games)
+
+All counts and timings below are **proposed starting points to playtest**, never universal standards. Sync every combat layer to fixed-tick `game-motion-vfx-contract/v1` events so presentation observes committed gameplay state.
+
+| Family | 3-Phase Layered Anatomy | Lifecycle, Readability & Overload Policy |
+|---|---|---|
+| **Melee Slash & Hit Impact** | *Anticipation:* weapon glint/gather (1–3f) → *Apex:* tapered SDF/ribbon slash arc + 1–2f hit-flash on target + directional spark burst (alpha-backed dark smoke + additive core) → *Settle:* embers erode + optional ground scuff decal | Bind to `AttackCommitted`/`HitConfirmed` play tokens; call trail `Clear()` on cancel/interrupt; during AoE multi-hit, coalesce per-target hit-sparks and cap hitstop/camera trauma so rapid hits never blind the frame. |
+| **Projectile (Muzzle → Travel → Impact)** | *Launch:* compact directional muzzle flash → *Travel:* readable core silhouette + short velocity-aligned ribbon/trail → *Impact:* expanding SDF shockwave ring matching actual AoE radius + eroded smoke + pooled scorch decal | Pre-allocate projectile & impact pools with explicit active cap; **reset trail ring buffer on pool reuse** before moving to new spawn position; align visual blast edge tightly to authoritative AoE radius. |
+| **Boss Telegraph & Hazard AoE** | *Telegraph:* crisp ground decal / SDF outline filling from inner core to outer hitbox rim (color + shape/pattern coded for color-blind clarity) → *Detonation:* upward pillar/shockwave + subtle camera impulse → *Aftermath:* fast dissipation so next boss tell stays legible | Telegraph duration MUST match authoritative attack startup frames; never obscure the hazard border with opaque smoke before detonation; provide non-flashing high-contrast outline under XAG 118 / reduced-motion. |
+| **Status Aura / Buff / Shield** | Persistent low-luminance Fresnel rim or subtle orbiting glyph/icon that leaves character silhouette readable; distinct state pulse only on apply/refresh/expire | Enforce strict luminance ceiling so persistent auras never compete with active combat hits; reuse per-instance shader uniforms (`MaterialPropertyBlock` / `instance uniform` / `CustomPrimitiveData`), never clone materials per entity. |
+
 ## Choose a representation by its job
 
 - **Atlas sprites:** reuse a texture and shared state for related silhouettes;

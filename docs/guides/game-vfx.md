@@ -1,17 +1,20 @@
 ---
-title: Game VFX skill selection
+title: Game VFX & Animation skill selection
 status: active
 owner: Game skill maintainers
-scope: Real-time game VFX discovery, invocation and evidence limits
-last_reviewed: 2026-10-06
+scope: Real-time game VFX, game animation, engine-companion routing, and deterministic QC evidence
+last_reviewed: 2026-11-29
 canonical: false
 ---
 
-# Game VFX skill selection
+# Game VFX & Animation skill selection
 
-Audience: users improving real-time game feedback. The canonical workflow is
-`skills/game-asset-vfx/SKILL.md`, with a
-`skills/game-asset-vfx/LITE.md` overlay and on-demand engine references.
+Audience: users building or upgrading real-time game feedback, VFX, and character/combat animation. Canonical workflows:
+
+- **Real-time VFX, shaders, particles, flipbooks & juice:** `skills/game-asset-vfx/SKILL.md` (v5.0) + `LITE.md` + craft/shader/engine references (`web-rendering.md` for Three.js/Phaser 4/PixiJS/Canvas, `unity.md`, `godot.md`, `unreal.md`, `roblox.md`).
+- **2D/3D/procedural game animation & combat frame data:** `skills/animation-engineer/SKILL.md` (v2.0) + `LITE.md` + 5 specialized references (`animation-craft-and-antislop.md`, `2d-sprite-and-skeletal.md`, `3d-skeletal-ik-and-retargeting.md`, `procedural-and-combat-feel.md`, `providerless-tool-bridges.md`).
+- **Shared event & frame-data sync contract:** `schemas/game-motion-vfx-contract.schema.json`.
+- **Deterministic QC & temporal visual gates:** `scripts/art-direction/sprite-anim-qc.py`, `scripts/art-direction/validate-shaders.py`, `scripts/art-direction/capture-motion-strip.mjs`, and `scripts/art-direction/vision-review.sh --type animation|vfx`.
 
 ## When it is called / Khi nào skill được gọi
 
@@ -37,17 +40,21 @@ tra engine thực tế trước; game Canvas hoặc Capacitor không phải đ�
 ## Local runtime and installation
 
 The existing local mode classifier selects modes, not individual semantic skills.
-The `game-build` preset contains `game-asset-vfx`; its VFX-only boundary filter
-omits that auto overlay for explicit video/image-editing intent even when a prompt
-contains “game”. For an explicit VFX intent inside a selected preset, this overlay
-is prioritized after Art Director so unrelated engine overlays do not consume its
-context budget first. The same caps and enablement controls still apply; the mode
-map, default classifier and relative order of other roles are unchanged. Ambiguous or
-multi-family requests (for example “optimize game VFX”) can abstain as before;
-a controller can explicitly select the contextual game preset:
+The `game-build` preset includes `game-asset-vfx`, `animation-engineer`, and
+`vision-review` alongside engine-aware selection (`unity`, `unreal`, `godot`,
+`roblox`, `phaser4`, `phaser3`, `threejs`, `pixijs`) plus matched shader
+companions (`unity-shader-artist` for Unity, `unreal-technical-artist` for
+Unreal). Its VFX-only boundary filter omits auto-loaded game VFX/animation
+overlays for explicit video/image-editing intent even when a prompt contains
+“game”. For explicit VFX or animation intent inside a selected preset,
+`game-asset-vfx` and `animation-engineer` are hoisted after `art-director` so
+unrelated engine overlays do not consume the context budget first. The same caps
+and enablement controls still apply. Ambiguous or multi-family requests can
+abstain as before; a controller can explicitly select the contextual game preset:
 
 ```bash
 python3 scripts/runtime/skill_routing.py --mode game-build --prompt 'Tối ưu VFX cho game Capacitor'
+python3 scripts/runtime/skill_routing.py --prompt 'Build a Godot 4 GPUParticles slash VFX and AnimationTree'
 ```
 
 This resolves file paths; it does not execute effects or certify semantic host

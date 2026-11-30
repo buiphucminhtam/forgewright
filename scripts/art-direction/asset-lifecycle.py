@@ -483,6 +483,8 @@ def engine_uri(engine: str, relative: PurePosixPath) -> str:
         "unreal": "/Game/Art/",
         "phaser": "assets/art/",
         "threejs": "assets/art/",
+        "pixijs": "assets/art/",
+        "roblox": "ReplicatedStorage/Art/",
         "generic": "art/",
     }
     return prefixes[engine] + relative_text.removeprefix("art/")

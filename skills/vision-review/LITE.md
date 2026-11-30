@@ -19,7 +19,7 @@ Evaluate rendered output against `PIPELINE_CONTEXT.visual_basis`, validated Visu
 | Visual basis | `visual-basis/v1`, `status=GROUNDED`, `model_prior.used_as_evidence=false` | basis id + decision/card bindings |
 | Evidence cards | current project/user authority or validated card library | source tier, context, observed mechanisms, causality limit |
 | Render context | actual viewport/camera/scale/state/platform | inspected render/media refs |
-| Deterministic constraints | layout/contrast/alpha/dimensions/import/state checks + `scripts/art-direction/ui-dom-probe.mjs` (`375..1920` + `--sweep`) for live web/HTML surfaces | project-owned tool/check output |
+| Deterministic constraints | layout/contrast/alpha/dimensions/import/state checks + `ui-dom-probe.mjs` (live web UI) + `sprite-anim-qc.py` / `validate-shaders.py` (game animation/VFX) | project-owned tool/check output |
 
 ## Review
 

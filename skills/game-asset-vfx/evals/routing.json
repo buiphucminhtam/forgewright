@@ -80,6 +80,31 @@
       "id": "combo-natural",
       "prompt": "Improve a Canvas puzzle's combo and win effects",
       "auto_game_mode": false
+    },
+    {
+      "id": "combat-slash-godot",
+      "prompt": "Create a melee slash ribbon and GPUParticles hit spark VFX with dissolve shader in Godot 4",
+      "auto_game_mode": true
+    },
+    {
+      "id": "niagara-shockwave-unreal",
+      "prompt": "Build a Niagara shockwave and boss telegraph decal VFX in Unreal Engine 5",
+      "auto_game_mode": true
+    },
+    {
+      "id": "pixijs-flipbook-vfx",
+      "prompt": "Add flipbook explosion particles and shockwave filter VFX in our PixiJS game",
+      "auto_game_mode": true
+    },
+    {
+      "id": "roblox-trail-vfx",
+      "prompt": "Build a Roblox weapon trail and hit flash VFX with PartCache pooling",
+      "auto_game_mode": true
+    },
+    {
+      "id": "combat-vfx-vi",
+      "prompt": "Làm hiệu ứng chiêu thức chém kiếm và shader tan biến cho game Unity",
+      "auto_game_mode": true
     }
   ],
   "negative": [

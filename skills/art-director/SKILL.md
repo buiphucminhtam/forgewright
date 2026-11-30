@@ -172,15 +172,18 @@ For versioned game-art production, use the repository contracts and scripts:
 ```bash
 python3 scripts/art-direction/style-contract.py validate .forgewright/art-direction/game-art-contract.json
 python3 scripts/art-direction/asset-lifecycle.py --help
+python3 scripts/art-direction/sprite-anim-qc.py --help
+python3 scripts/art-direction/validate-shaders.py --help
 bash scripts/art-direction/art-pipeline.sh --help
 bash scripts/art-direction/vision-review.sh --help
 ```
 
 Relevant schemas:
 
-- `contracts/game-art-contract.v2.schema.json`
+- `contracts/game-art-contract.v2.schema.json` (including optional `style.vfx` & `style.motion` fields)
 - `contracts/game-art-inventory.v1.schema.json`
 - `contracts/game-art-engine-import.v1.schema.json`
+- `schemas/game-motion-vfx-contract.schema.json` (shared fixed-tick frame data, animation markers, VFX/SFX sync, and hitstop clock splits)
 
 Treat script output as mechanical evidence, not an aesthetic verdict.
 

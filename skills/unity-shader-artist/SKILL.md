@@ -417,237 +417,219 @@ struct SurfaceData
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Mesh Surface Spawn
+### Pooled VFX Graph & Shuriken Surface Spawn (Real Unity API)
 
 ```csharp
-// VFX_MeshSurfaceSpawn.cs
-// Component to spawn VFX on mesh surface
-
+// VFX_PooledSurfaceSpawn.cs
+// Pooled VFX Graph / Shuriken surface burst with explicit active admission cap.
+using System.Collections.Generic;
 using UnityEngine;
-using Unity.VFXToolbox;
+using UnityEngine.Pool;
+using UnityEngine.VFX;
 
-public class VFX_MeshSurfaceSpawn : MonoBehaviour
+public sealed class VFX_PooledSurfaceSpawn : MonoBehaviour
 {
-    [Header("References")]
-    [SerializeField] private Transform spawnOrigin;
-    [SerializeField] private GameObject effectPrefab;
-    
-    [Header("Settings")]
-    [SerializeField] private float spawnRadius = 0.5f;
-    [SerializeField] private int spawnCount = 10;
+    [SerializeField] private VisualEffect vfxPrefab;
+    [SerializeField] private int maxActiveInstances = 16;
+    [SerializeField] private int poolMaxSize = 24;
     [SerializeField] private LayerMask spawnSurface;
-    
-    public void SpawnEffectOnSurface(Vector3 hitPoint, Vector3 hitNormal)
+
+    private static readonly int HitPosId = Shader.PropertyToID("HitPosition");
+    private static readonly int HitNormalId = Shader.PropertyToID("HitNormal");
+    private static readonly int OnBurstId = Shader.PropertyToID("OnBurst");
+
+    private ObjectPool<VisualEffect> _pool;
+    private readonly HashSet<VisualEffect> _active = new();
+
+    private void Awake()
     {
-        // Get mesh info at hit point
-        RaycastHit hit;
-        if (Physics.Raycast(hitPoint + hitNormal * 0.1f, -hitNormal, out hit, 1f, spawnSurface))
-        {
-            var mesh = hit.collider.GetComponent<MeshFilter>()?.sharedMesh;
-            if (mesh == null) return;
-            
-            // Sample random point on mesh surface
-            var randomUV = new Vector2(Random.value, Random.value);
-            
-            // Instantiate and configure VFX
-            var effect = Instantiate(effectPrefab, hit.point, Quaternion.LookRotation(hitNormal));
-            var vfx = effect.GetComponent<VFXParticleSystem>();
-            
-            if (vfx != null)
-            {
-                // Set spawn UV for mesh-bound effects
-                vfx.SetSpawnUV(randomUV);
-            }
-        }
+        _pool = new ObjectPool<VisualEffect>(
+            createFunc: () => Instantiate(vfxPrefab, transform),
+            actionOnGet: fx => { fx.gameObject.SetActive(true); },
+            actionOnRelease: fx => { fx.Stop(); fx.Reinit(); fx.gameObject.SetActive(false); },
+            actionOnDestroy: fx => { if (fx != null) Destroy(fx.gameObject); },
+            collectionCheck: true,
+            defaultCapacity: 8,
+            maxSize: poolMaxSize
+        );
+    }
+
+    public bool TrySpawnOnSurface(Vector3 hitPoint, Vector3 hitNormal)
+    {
+        // Note: ObjectPool.maxSize caps retained idle instances, NOT concurrent active VFX.
+        if (_active.Count >= maxActiveInstances) return false;
+        if (!Physics.Raycast(hitPoint + hitNormal * 0.1f, -hitNormal, out var hit, 1f, spawnSurface))
+            return false;
+
+        var fx = _pool.Get();
+        _active.Add(fx);
+        fx.transform.SetPositionAndRotation(hit.point, Quaternion.LookRotation(hit.normal));
+        fx.SetVector3(HitPosId, hit.point);
+        fx.SetVector3(HitNormalId, hit.normal);
+        fx.SendEvent(OnBurstId);
+        return true;
+    }
+
+    public void ReleaseEffect(VisualEffect fx)
+    {
+        if (fx != null && _active.Remove(fx))
+            _pool.Release(fx);
     }
 }
 ```
 
-## Phase 4 — Post-Processing
+> **Mobile / WebGL / Low-End Note:** Unity VFX Graph requires Compute Shader support and may regress fill-rate or fail on WebGL / older mobile GPUs. For cross-platform 2D/mobile games, prefer pooled **Shuriken `ParticleSystem`** with **Custom Vertex Streams** (`UV2`, `Custom1.xyzw` for per-particle dissolve/age/random seed) and `TrailRenderer.Clear()` on pool release. Always pair with `game-asset-vfx` lifecycle and profiling contracts.
 
-### Hit Vignette Effect
+## Phase 4 — Post-Processing (URP RenderGraph & O(1) HLSL)
 
-```hlsl
-// HitVignette.cs (Volume Component)
+### Hit Vignette Effect (Unity 6 URP RenderGraph Pattern)
+
+```csharp
+// HitVignette.cs (Volume Component — state is read-only inside render passes)
+using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-[System.Serializable, VolumeComponentMenuForRenderPipeline(
-    "Post-Processing/Custom/Hit Vignette", typeof(UniversalRenderPipeline))]
-public class HitVignette : VolumeComponent, IPostProcessComponent
+[System.Serializable, VolumeComponentMenu("Post-Processing/Custom/Hit Vignette")]
+public sealed class HitVignette : VolumeComponent, IPostProcessComponent
 {
-    [Header("Base Vignette")]
-    public FloatParameter intensity = new FloatParameter(0f);
-    public ColorParameter color = new ColorParameter(Color.black);
-    
-    [Header("Hit Effect")]
-    public FloatParameter hitIntensity = new FloatParameter(0f);
-    public ColorParameter hitColor = new ColorParameter(new Color(1f, 0f, 0f, 1f));
-    public FloatParameter hitDuration = new FloatParameter(0.3f);
-    
-    [HideInInspector] public FloatParameter hitTimer = new FloatParameter(0f);
-    
+    public ClampedFloatParameter intensity = new(0f, 0f, 1f);
+    public ColorParameter color = new(Color.black);
+    public ClampedFloatParameter hitIntensity = new(0f, 0f, 1f);
+    public ColorParameter hitColor = new(new Color(0.85f, 0.1f, 0.1f, 1f));
+
     public bool IsActive() => intensity.value > 0f || hitIntensity.value > 0f;
-    public bool IsTileCompatible() => false;
-    
-    public void TriggerHit()
-    {
-        hitTimer.value = hitDuration.value;
-    }
 }
 
-// HitVignettePass.cs (Render Pass)
+// HitVignettePass.cs (Unity 6 URP RenderGraph — drive hitIntensity decay from gameplay MonoBehaviour Update, never inside the render pass)
+using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.RenderGraphModule;
+using UnityEngine.Rendering.RenderGraphModule.Util;
 using UnityEngine.Rendering.Universal;
 
-public class HitVignettePass : ScriptableRenderPass
+public sealed class HitVignettePass : ScriptableRenderPass
 {
-    private HitVignette _settings;
-    private Material _material;
-    
+    private static readonly int IntensityId = Shader.PropertyToID("_Intensity");
+    private static readonly int ColorId = Shader.PropertyToID("_Color");
+    private static readonly int HitIntensityId = Shader.PropertyToID("_HitIntensity");
+    private static readonly int HitColorId = Shader.PropertyToID("_HitColor");
+
+    private readonly Material _material;
+
     public HitVignettePass(Material material)
     {
         _material = material;
+        renderPassEvent = RenderPassEvent.BeforeRenderingPostProcessing;
     }
-    
-    public void Setup(HitVignette settings)
+
+    public override void RecordRenderGraph(RenderGraph renderGraph, ContextContainer frameData)
     {
-        _settings = settings;
-    }
-    
-    public override void Execute(ScriptableRenderContext context, 
-                                  ref RenderingData renderingData)
-    {
-        if (_settings == null) return;
-        
-        // Update timer
-        if (_settings.hitTimer.value > 0f)
-        {
-            _settings.hitTimer.value -= Time.deltaTime;
-        }
-        
-        float currentHitIntensity = Mathf.Clamp01(_settings.hitTimer.value / _settings.hitDuration.value)
-                                    * _settings.hitIntensity.value;
-        
-        if (_settings.intensity.value <= 0f && currentHitIntensity <= 0f)
-            return;
-        
-        // Set shader properties
-        _material.SetFloat("_Intensity", _settings.intensity.value);
-        _material.SetColor("_Color", _settings.color.value);
-        _material.SetFloat("_HitIntensity", currentHitIntensity);
-        _material.SetColor("_HitColor", _settings.hitColor.value);
-        
-        // Blit
-        CommandBuffer cmd = CommandBufferPool.Get("HitVignette");
-        cmd.Blit(source, destination, _material);
-        context.ExecuteCommandBuffer(cmd);
-        CommandBufferPool.Release(cmd);
+        if (_material == null) return;
+        var volume = VolumeManager.instance.stack.GetComponent<HitVignette>();
+        if (volume == null || !volume.IsActive()) return;
+
+        var resourceData = frameData.Get<UniversalResourceData>();
+        if (resourceData.isActiveTargetBackBuffer) return;
+
+        _material.SetFloat(IntensityId, volume.intensity.value);
+        _material.SetColor(ColorId, volume.color.value);
+        _material.SetFloat(HitIntensityId, volume.hitIntensity.value);
+        _material.SetColor(HitColorId, volume.hitColor.value);
+
+        var source = resourceData.activeColorTexture;
+        var desc = renderGraph.GetTextureDesc(source);
+        desc.name = "_HitVignetteTemp";
+        desc.clearBuffer = false;
+        var destination = renderGraph.CreateTexture(desc);
+
+        var blitParams = new RenderGraphUtils.BlitMaterialParameters(source, destination, _material, 0);
+        renderGraph.AddBlitPass(blitParams, passName: "HitVignettePass");
+        resourceData.cameraColor = destination;
     }
 }
 ```
+> *Unity 2022 LTS (URP 14) fallback:* Use `RTHandle` + `Blitter.BlitCameraTexture(cmd, source, tempRT, _material, 0)` inside `Execute`; never call legacy `cmd.Blit` with undefined `source`/`destination` or mutate `VolumeComponent` timers inside `Execute`.
 
-### Speed Lines Effect
+### O(1) Polar Speed Lines Effect (URP HLSL — Zero Fragment Loops)
 
 ```hlsl
-// SpeedLinesEffect.cs
-using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
-
-[System.Serializable]
-[VolumeComponentMenuForRenderPipeline(
-    "Post-Processing/Custom/Speed Lines", typeof(UniversalRenderPipeline))]
-public class SpeedLinesEffect : VolumeComponent, IPostProcessComponent
-{
-    public FloatParameter intensity = new FloatParameter(0f);
-    public FloatParameter lineCount = new FloatParameter(100f);
-    public FloatParameter lineLength = new FloatParameter(0.5f);
-    public FloatParameter speed = new FloatParameter(1f);
-    public ColorParameter color = new ColorParameter(Color.white);
-    
-    public BoolParameter vignette = new BoolParameter(true);
-    public FloatParameter vignetteIntensity = new FloatParameter(0.5f);
-    
-    public bool IsActive() => intensity.value > 0f;
-    public bool IsTileCompatible() => false;
-}
-
-// SpeedLines.shader
-Shader "Hidden/SpeedLines"
+// SpeedLines.shader (URP Fullscreen Shader — O(1) polar atan2, no fragment for-loop)
+Shader "Hidden/Custom/URPSpeedLines"
 {
     Properties
     {
-        _MainTex ("Texture", 2D) = "white" {}
-        _Intensity ("Intensity", Float) = 0
-        _LineCount ("Line Count", Float) = 100
-        _LineLength ("Line Length", Float) = 0.5
-        _Speed ("Speed", Float) = 1
-        _Color ("Color", Color) = (1,1,1,1)
+        _Intensity ("Intensity", Range(0, 1)) = 0
+        _LineCount ("Angular Sectors", Range(16, 160)) = 64
+        _InnerRadius ("Inner Safe Radius", Range(0.1, 0.9)) = 0.35
+        _Speed ("Scroll Speed", Float) = 6.0
+        [HDR] _Color ("Color", Color) = (1, 1, 1, 1)
     }
-    
+
     SubShader
     {
+        Tags { "RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" }
+        ZWrite Off Cull Off ZTest Always
+
         Pass
         {
-            CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment frag
-            #include "UnityCG.cginc"
-            
-            sampler2D _MainTex;
-            float4 _MainTex_TexelSize;
-            float _Intensity;
-            float _LineCount;
-            float _LineLength;
-            float _Speed;
-            float4 _Color;
-            
-            float rand(float2 co)
+            Name "SpeedLines"
+            HLSLPROGRAM
+            #pragma vertex Vert
+            #pragma fragment Frag
+
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+            #include "Packages/com.unity.render-pipelines.core/Runtime/Utilities/Blit.hlsl"
+
+            CBUFFER_START(UnityPerMaterial)
+                half _Intensity;
+                half _LineCount;
+                half _InnerRadius;
+                half _Speed;
+                half4 _Color;
+            CBUFFER_END
+
+            float Hash11(float p)
             {
-                return frac(sin(dot(co.xy, float2(12.9898, 78.233))) * 43758.5453);
+                p = frac(p * 0.1031);
+                p *= p + 33.33;
+                p *= p + p;
+                return frac(p);
             }
-            
-            float line(float2 uv, float2 p1, float2 p2)
+
+            half4 Frag(Varyings input) : SV_Target
             {
-                float d = distance(p1, p2);
-                float duv = distance(p1, uv);
-                float t = clamp(duv / d, 0, 1);
-                float2 pos = lerp(p1, p2, t);
-                return 1 - smoothstep(0.001, 0.005, distance(uv, pos));
+                half4 baseCol = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_LinearClamp, input.texcoord);
+                if (_Intensity <= 0.001h) return baseCol;
+
+                float2 centered = input.texcoord * 2.0 - 1.0;
+                float radius = length(centered);
+                float angleNorm = atan2(centered.y, centered.x) / (2.0 * PI) + 0.5;
+
+                // O(1) angular sector quantization + per-sector jitter (float hash avoids FP16 time decay)
+                float sector = floor(angleNorm * _LineCount);
+                float sectorFrac = frac(angleNorm * _LineCount);
+                float randOffset = Hash11(sector);
+                float timeStep = fmod(floor(_Time.y * _Speed + randOffset * 8.0), 1024.0);
+                float pulse = Hash11(sector + timeStep);
+
+                half lineThickness = lerp(0.08h, 0.25h, pulse);
+                half angularMask = 1.0h - smoothstep(lineThickness * 0.5h, lineThickness, abs(sectorFrac - 0.5));
+                half radialMask = smoothstep(_InnerRadius + randOffset * 0.2, 1.0, radius);
+
+                half mask = saturate(angularMask * radialMask * step(0.45, pulse) * _Intensity);
+                return half4(lerp(baseCol.rgb, _Color.rgb, mask), baseCol.a);
             }
-            
-            fragOutput frag(v2f i) : SV_Target
-            {
-                float4 col = tex2D(_MainTex, i.uv);
-                float2 center = float2(0.5, 0.5);
-                
-                // Radial lines from center
-                float lines = 0;
-                for (float a = 0; a < 6.28; a += 6.28 / _LineCount)
-                {
-                    float2 dir = float2(cos(a), sin(a));
-                    float2 end = center + dir * _LineLength;
-                    
-                    // Animated
-                    end += dir * sin(_Time.y * _Speed + a * 10) * 0.05;
-                    
-                    lines += line(i.uv, center, end);
-                }
-                
-                // Vignette (optional)
-                float dist = distance(i.uv, center);
-                float vign = 1 - smoothstep(0.2, 0.8, dist);
-                
-                // Combine
-                float effect = lines * _Intensity * vign;
-                return lerp(col, _Color, effect);
-            }
-            ENDCG
+            ENDHLSL
         }
     }
 }
 ```
+
+### Shader Variant Stripping & Warm-Up
+- Implement `IPreprocessShaders` in an Editor build script to strip unused fog/lightmap/debug keywords that bloat build times and memory.
+- Record & warm critical combat VFX/material shaders in a `ShaderVariantCollection` (or `GraphicsStateCollection` in Unity 6) during loading screens to prevent first-hit shader compilation hitches.
+- Check shader anti-slop rules locally with `python3 scripts/art-direction/validate-shaders.py Assets/Shaders`.
 
 ## Output Structure
 
@@ -806,8 +788,8 @@ screenshot-scene-view(output_path="Assets/_Project/Screenshots/dissolve_test.png
 - [ ] Screen-space outlines for interaction
 
 ### Quality Gates
-- [ ] All shaders under instruction budget per platform (mobile: 100 ALU, desktop: 300 ALU)
-- [ ] Shader variants configured for quality levels (Low/Med/High)
-- [ ] Materials render correctly in Scene + Game view
-- [ ] Visual consistency across all materials (lighting response)
-- [ ] VFX performance: 60fps with N particles on target platform
+- [ ] All shaders profiled on target GPU (frame p95/p99, overdraw view, GPU pass time — never guess universal ALU numbers)
+- [ ] Shader variants stripped (`IPreprocessShaders`) and critical combat shaders warmed (`ShaderVariantCollection` / `GraphicsStateCollection`)
+- [ ] Static shader check clean (`python3 scripts/art-direction/validate-shaders.py`) — zero Built-in `CGPROGRAM` / `fixed` leaks in URP
+- [ ] Materials render consistently in Scene + Game view across approved lighting and grayscale readability checks
+- [ ] VFX performance verified under peak overlap with explicit active admission caps and reduced-motion/XAG 118 compliance (`game-asset-vfx`)

@@ -33,13 +33,20 @@ GAME_ENGINES = {
     "phaser4": "phaser4-engineer",
     "threejs": "threejs-engineer",
     "phaser3": "phaser3-engineer",
+    "unity": "unity-engineer",
+    "unreal": "unreal-engineer",
+    "godot": "godot-engineer",
+    "roblox": "roblox-engineer",
+    "pixijs": "game-engineer",
 }
-ENGINE_SKILLS = set(GAME_ENGINES.values()) | {
-    "unity-engineer",
-    "unreal-engineer",
-    "godot-engineer",
-    "roblox-engineer",
+ENGINE_COMPANION_SKILLS = {
+    "unity": ("unity-shader-artist",),
+    "unreal": ("unreal-technical-artist",),
 }
+ALL_COMPANION_SKILLS = {
+    name for companions in ENGINE_COMPANION_SKILLS.values() for name in companions
+}
+ENGINE_SKILLS = set(GAME_ENGINES.values()) - {"game-engineer"}
 
 
 def excludes_game_vfx(prompt: str) -> bool:
@@ -111,6 +118,26 @@ def requests_game_vfx(prompt: str) -> bool:
         "vfx",
         "particle",
         "particles",
+        "shader",
+        "shaders",
+        "gdshader",
+        "hlsl",
+        "wgsl",
+        "flipbook",
+        "niagara",
+        "vfx graph",
+        "gpuparticles",
+        "shuriken",
+        "slash arc",
+        "weapon trail",
+        "ribbon trail",
+        "shockwave",
+        "dissolve",
+        "hit flash",
+        "screen shake",
+        "overdraw",
+        "bloom",
+        "decal",
         "game feel",
         "game juice",
         "combo effect",
@@ -125,10 +152,68 @@ def requests_game_vfx(prompt: str) -> bool:
         "sprite quality",
         "game assets",
         "hieu ung game",
+        "hieu ung vfx",
+        "hieu ung chieu thuc",
+        "hieu ung chem",
+        "hieu ung no",
         "cam giac thao tac",
         "hieu ung combo",
         "an mung thang man",
         "hoat anh moi truong",
+    )
+    return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in terms)
+
+
+def requests_game_animation(prompt: str) -> bool:
+    """Prioritize Game Animation Engineer inside an already selected game skill list."""
+    if excludes_game_vfx(prompt):
+        return False
+    text = unicodedata.normalize("NFD", prompt[:8192].casefold())
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    text = re.sub(r"[^\w]+", " ", text.replace("đ", "d")).strip()
+    terms = (
+        "game animation",
+        "character animation",
+        "sprite animation",
+        "spritesheet",
+        "sprite sheet",
+        "smear frame",
+        "smear frames",
+        "hitstop",
+        "hit freeze",
+        "frame data",
+        "cancel window",
+        "blend tree",
+        "blend space",
+        "inverse kinematics",
+        "foot ik",
+        "skeletal animation",
+        "skeleton2d",
+        "skeleton3d",
+        "animationtree",
+        "animationplayer",
+        "animmontage",
+        "animnotify",
+        "root motion",
+        "retarget",
+        "retargeting",
+        "ragdoll",
+        "walk cycle",
+        "run cycle",
+        "attack animation",
+        "idle animation",
+        "animation state machine",
+        "procedural animation",
+        "second order dynamics",
+        "verlet",
+        "spine 2d",
+        "spine animation",
+        "autosprite",
+        "hoat anh game",
+        "hoat anh nhan vat",
+        "chu ky di chuyen",
+        "chuyen dong nhan vat",
+        "khung hinh tan cong",
     )
     return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in terms)
 
@@ -617,28 +702,54 @@ def _allowed_modes(document: dict, mode_map: dict, allowed_modes) -> list[str]:
 
 
 def infer_game_engine(prompt: str, project_root: Path) -> str | None:
-    """Conservative web-game choice for explicitly opted-in configurations."""
+    """Conservative engine choice across native and web game engines."""
     text = prompt[:8192].casefold()
-    if re.search(r"\b(unity|unreal|godot|roblox)\b", text):
-        return None
-    hints = set()
+    native_hints = set()
+    # Guard bare English collocations ('visual unity', 'unreal visuals') from hijacking engine selection
+    non_engine_unity = r"(?:visual|artistic|design|thematic|color|colour|compositional)\s+unity"
+    non_engine_unreal = r"(?:looks?|feels?|seems?)\s+unreal|unreal\s+(?:visuals?|graphics|lighting|style)"
+    cleaned_native = re.sub(non_engine_unity, " ", text)
+    cleaned_native = re.sub(non_engine_unreal, " ", cleaned_native)
+    if re.search(r"\bunity\b", cleaned_native):
+        native_hints.add("unity")
+    if re.search(r"\bunreal(?:\s+engine|\s*5)?\b|\bniagara\b", cleaned_native):
+        native_hints.add("unreal")
+    if re.search(r"\bgodot(?:\s*4)?\b|\bgdshader\b", cleaned_native):
+        native_hints.add("godot")
+    if re.search(r"\broblox\b", cleaned_native):
+        native_hints.add("roblox")
+
+    web_hints = set()
     if re.search(r"\bphaser\s*4\b", text):
-        hints.add("phaser4")
+        web_hints.add("phaser4")
     if re.search(r"\bphaser\s*3\b", text):
-        hints.add("phaser3")
+        web_hints.add("phaser3")
     if re.search(r"\bthree(?:\.js|js| js)\b", text):
-        hints.add("threejs")
-    if len(hints) > 1:
+        web_hints.add("threejs")
+    if re.search(r"\bpixi(?:\.js|js| js)?\b", text):
+        web_hints.add("pixijs")
+
+    if len(web_hints) > 1:
         raise ValueError(
             "multiple web engines requested; select one scoped game engine"
         )
-    if hints:
-        return hints.pop()
-    if not re.search(r"\b(phaser|2d|3d)\b", text):
+    all_hints = native_hints | web_hints
+    if len(all_hints) == 1:
+        return all_hints.pop()
+    if len(all_hints) > 1:
         return None
-    if (project_root / "project.godot").is_file() or (
-        project_root / "ProjectSettings"
-    ).is_dir():
+
+    # Workspace-grounded native engine detection (only when prompt has no explicit engine).
+    if (project_root / "project.godot").is_file():
+        return "godot"
+    if (project_root / "ProjectSettings").is_dir():
+        return "unity"
+    if any(project_root.glob("*.uproject")):
+        return "unreal"
+    if (project_root / "default.project.json").is_file():
+        return "roblox"
+
+    if not re.search(r"\b(phaser|pixi|2d|3d)\b", text):
         return None
     package = project_root / "package.json"
     dependencies = set()
@@ -669,7 +780,8 @@ def infer_game_engine(prompt: str, project_root: Path) -> str | None:
                         "ground other ranges/tags/URLs before engine selection"
                     )
                 phaser_versions.append(match.group(1))
-    if "phaser" in dependencies and "three" in dependencies:
+    web_deps = dependencies.intersection({"phaser", "three", "pixi.js"})
+    if len(web_deps) > 1:
         raise ValueError("hybrid game project needs an explicit engine selector")
     if "phaser" in dependencies:
         if len(set(phaser_versions)) != 1:
@@ -679,6 +791,8 @@ def infer_game_engine(prompt: str, project_root: Path) -> str | None:
         return "phaser" + phaser_versions[0]
     if "three" in dependencies:
         return "threejs"
+    if "pixi.js" in dependencies:
+        return "pixijs"
     return "threejs" if re.search(r"\b3d\b", text) else "phaser4"
 
 
@@ -845,6 +959,7 @@ def _apply_game_engine_selection(
     settings: dict[str, Any],
     selected_names: list[str],
     game_engine: str | None,
+    skills_root: Path,
 ) -> tuple[list[str], str | None]:
     engine_auto = document.get("auto_detect_rules", {}).get(
         "game_engine_routing", False
@@ -868,11 +983,13 @@ def _apply_game_engine_selection(
     specialist = GAME_ENGINES[game_engine]
     if _enabled_value(settings.get(specialist, {}), specialist) == "false":
         return selected_names, f"selected game specialist is disabled: {specialist}"
+    matching_companions = ENGINE_COMPANION_SKILLS.get(game_engine, ())
     ordered = [
         name
         for name in selected_names
-        if name not in ENGINE_SKILLS
+        if (name not in ENGINE_SKILLS and name not in ALL_COMPANION_SKILLS)
         or name == specialist
+        or name in matching_companions
         or _enabled_value(settings.get(name, {}), name) == "true"
     ]
     if specialist not in ordered:
@@ -883,12 +1000,26 @@ def _apply_game_engine_selection(
     )
     ordered.insert(art_index + 1 if art_index >= 0 else len(ordered), specialist)
     insertion = ordered.index(specialist) + 1
+    for companion in matching_companions:
+        if _enabled_value(settings.get(companion, {}), companion) == "false":
+            continue
+        if not (
+            (skills_root / companion / "SKILL.md").is_file()
+            and (skills_root / companion / "LITE.md").is_file()
+        ):
+            continue
+        if companion in ordered:
+            ordered.remove(companion)
+        ordered.insert(insertion, companion)
+        insertion += 1
     common_order = (
         ("ui-designer", "game-engineer")
         if game_engine == "threejs"
         else ("game-engineer", "ui-designer")
     )
     for common in common_order:
+        if common == specialist:
+            continue
         if common in ordered:
             ordered.remove(common)
             ordered.insert(insertion, common)
@@ -952,6 +1083,30 @@ def _verify_and_order_skills(
                 -1,
             )
             verified.insert(art_index + 1, vfx)
+    if auto_detect and requests_game_animation(prompt):
+        anim = next(
+            (skill for skill in verified if skill["name"] == "animation-engineer"), None
+        )
+        if anim is not None:
+            verified.remove(anim)
+            anchor = next(
+                (
+                    i
+                    for i, skill in enumerate(verified)
+                    if skill["name"] == "game-asset-vfx"
+                ),
+                None,
+            )
+            if anchor is None or not requests_game_vfx(prompt):
+                anchor = next(
+                    (
+                        i
+                        for i, skill in enumerate(verified)
+                        if skill["name"] == "art-director"
+                    ),
+                    -1,
+                )
+            verified.insert(anchor + 1, anim)
     return verified
 
 
@@ -1063,6 +1218,7 @@ def route_skills(
         settings=inputs["settings"],
         selected_names=selected_names,
         game_engine=game_engine,
+        skills_root=inputs["skills_root"],
     )
     if engine_error is not None:
         return _result(

@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "game-motion-vfx-contract/v1",
+  "title": "Forgewright Game Motion, Frame-Data & VFX Sync Contract v1",
+  "description": "Shared deterministic handoff contract connecting Gameplay Authoritative Events, Fixed-Tick Frame Data, Animation Markers, VFX Layers, Audio Cues, and Hitstop Clock Splits.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "action_id",
+    "engine",
+    "tick_rate_hz",
+    "authority",
+    "frame_data",
+    "presentation_events",
+    "accessibility"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "game-motion-vfx-contract/v1"
+    },
+    "action_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "engine": {
+      "type": "string",
+      "enum": [
+        "unity",
+        "unreal",
+        "godot",
+        "phaser",
+        "threejs",
+        "pixijs",
+        "roblox",
+        "generic"
+      ]
+    },
+    "tick_rate_hz": {
+      "type": "integer",
+      "minimum": 15,
+      "maximum": 240
+    },
+    "visual_basis_id": {
+      "type": "string"
+    },
+    "authority": {
+      "type": "object",
+      "required": [
+        "gameplay_owner",
+        "committed_event_kind",
+        "presentation_grants_gameplay_outcome"
+      ],
+      "properties": {
+        "gameplay_owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "committed_event_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "presentation_grants_gameplay_outcome": {
+          "const": false
+        },
+        "play_token_required": {
+          "type": "boolean"
+        }
+      }
+    },
+    "frame_data": {
+      "type": "object",
+      "required": [
+        "startup_frames",
+        "active_frames",
+        "recovery_frames"
+      ],
+      "properties": {
+        "startup_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recovery_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cancel_windows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "target_action",
+              "start_frame",
+              "end_frame",
+              "condition"
+            ],
+            "properties": {
+              "target_action": { "type": "string", "minLength": 1 },
+              "start_frame": { "type": "integer", "minimum": 0 },
+              "end_frame": { "type": "integer", "minimum": 0 },
+              "condition": {
+                "type": "string",
+                "enum": ["always", "on_hit", "on_block", "on_whiff", "on_commit"]
+              }
+            }
+          }
+        },
+        "input_buffer_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hitstop": {
+          "type": "object",
+          "required": [
+            "frames",
+            "frozen_clocks",
+            "continuing_clocks"
+          ],
+          "properties": {
+            "frames": { "type": "integer", "minimum": 0 },
+            "frozen_clocks": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "continuing_clocks": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "animation": {
+      "type": "object",
+      "properties": {
+        "clip_id": { "type": "string" },
+        "representation": {
+          "type": "string",
+          "enum": ["spritesheet", "skeletal_2d", "skeletal_3d", "procedural_spring", "hybrid"]
+        },
+        "loop": { "type": "boolean" },
+        "root_motion": { "type": "boolean" },
+        "blend_in_ms": { "type": "number", "minimum": 0 },
+        "blend_out_ms": { "type": "number", "minimum": 0 },
+        "smear_frames": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 }
+        },
+        "pivot_anchor": {
+          "type": "array",
+          "items": { "type": "number" },
+          "minItems": 2,
+          "maxItems": 3
+        }
+      }
+    },
+    "presentation_events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["marker_id", "frame", "channel", "asset_ref", "cancel_on_interrupt"],
+        "properties": {
+          "marker_id": { "type": "string", "minLength": 1 },
+          "frame": { "type": "integer", "minimum": 0 },
+          "channel": {
+            "type": "string",
+            "enum": ["vfx", "sfx", "camera", "haptic", "decal", "trail", "shader"]
+          },
+          "asset_ref": { "type": "string", "minLength": 1 },
+          "priority": {
+            "type": "string",
+            "enum": ["essential", "secondary", "ambient"]
+          },
+          "cancel_on_interrupt": { "type": "boolean" },
+          "pool_cap": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "accessibility": {
+      "type": "object",
+      "required": ["reduced_motion_variant", "no_flash_variant", "color_independent_cue"],
+      "properties": {
+        "reduced_motion_variant": { "type": "string", "minLength": 1 },
+        "no_flash_variant": { "type": "string", "minLength": 1 },
+        "color_independent_cue": { "type": "string", "minLength": 1 },
+        "xag_118_overlap_checked": { "type": "boolean" }
+      }
+    }
+  }
+}

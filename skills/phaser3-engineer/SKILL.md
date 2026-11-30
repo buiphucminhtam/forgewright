@@ -65,15 +65,14 @@ You are the **Phaser 3 Web Game Engineer Specialist** — a game developer who b
 ### Object Pooling
 
 - **MANDATORY** for frequently instantiated objects (bullets, enemies, particles)
-- Use `this.add.pool()` or custom pool manager — never `new`/`destroy` in hot paths
+- Use `this.add.group({ maxSize, runChildUpdate })` or a dedicated typed `PoolManager` — never allocate/destroy in hot paths (`this.add.pool()` does not exist in Phaser)
 - Pre-warm pools during scene `create()` — never create objects during `update()`
 
-### Shared Libraries Integration
+### Project Helpers & Cross-Skill Integration
 
-- Use `@shared/lib/vfx-helpers.js` for all VFX
-- Use `@shared/lib/ui-helpers.js` for UI components and design tokens
-- Use `@shared/lib/audio-manager.js` for music and SFX
-- **Never** build UI, VFX, or audio from scratch
+- Reuse project-owned VFX/UI/audio services when they already exist; never invent nonexistent `@shared/lib/*` helper imports (aligns with `game-asset-vfx`)
+- For Phaser 3.60+ native `this.add.particles(...)`, `preFX`/`postFX`, pooling caps, and reduced-motion variants, pair with [game-asset-vfx](../game-asset-vfx/SKILL.md)
+- For 2D spritesheet animation (`this.anims.create`, trimmed JSON/Aseprite atlases, smear frames, combat frame data), pair with [animation-engineer](../animation-engineer/SKILL.md)
 
 ### Anti-Pattern Watchlist
 
@@ -513,7 +512,7 @@ export class PoolManager<T extends Phaser.GameObjects.GameObject> {
 ```typescript
 // src/scenes/Boot.ts
 import { Scene } from 'phaser';
-import { UI, VFX, THEME } from '@shared/lib/ui-helpers.js';
+import { UI, VFX, THEME } from '../services/ui-helpers';
 import { SceneKeys } from '../constants/SceneKeys';
 
 export class Boot extends Scene {
@@ -619,8 +618,8 @@ export class Boot extends Scene {
 ```typescript
 // src/scenes/Menu.ts
 import { Scene } from 'phaser';
-import { UI, VFX, THEME } from '@shared/lib/ui-helpers.js';
-import { AudioManager } from '@shared/lib/audio-manager.js';
+import { UI, VFX, THEME } from '../services/ui-helpers';
+import { AudioManager } from '../services/audio-manager';
 import { SceneKeys } from '../constants/SceneKeys';
 import { SaveService } from '../services/SaveService';
 
@@ -706,8 +705,8 @@ export class Menu extends Scene {
 ```typescript
 // src/scenes/Gameplay.ts
 import { Scene } from 'phaser';
-import { UI, VFX, THEME } from '@shared/lib/ui-helpers.js';
-import { AudioManager } from '@shared/lib/audio-manager.js';
+import { UI, VFX, THEME } from '../services/ui-helpers';
+import { AudioManager } from '../services/audio-manager';
 import { SceneKeys } from '../constants/SceneKeys';
 import { GameEvents, GameEventTypes } from '../core/GameEvents';
 import { Player } from '../gameplay/player/Player';
@@ -821,8 +820,8 @@ export class Gameplay extends Scene {
 ```typescript
 // src/scenes/GameOver.ts
 import { Scene } from 'phaser';
-import { UI, VFX, THEME } from '@shared/lib/ui-helpers.js';
-import { AudioManager } from '@shared/lib/audio-manager.js';
+import { UI, VFX, THEME } from '../services/ui-helpers';
+import { AudioManager } from '../services/audio-manager';
 import { SceneKeys } from '../constants/SceneKeys';
 import { SaveService } from '../services/SaveService';
 
@@ -1345,7 +1344,7 @@ export class LevelManager {
 ```typescript
 // src/ui/HUD.ts
 import { Container, Text, Graphics } from 'phaser';
-import { UI, THEME } from '@shared/lib/ui-helpers.js';
+import { UI, THEME } from '../services/ui-helpers';
 import { GameEvents, GameEventTypes } from '../core/GameEvents';
 
 export class HUD extends Container {
@@ -1487,7 +1486,7 @@ export class SaveService {
 ```typescript
 // src/services/VFXService.ts
 import { Scene } from 'phaser';
-import { VFX, THEME } from '@shared/lib/ui-helpers.js';
+import { VFX, THEME } from '../services/ui-helpers';
 
 export class VFXService {
     constructor(private scene: Scene) {}

@@ -785,23 +785,33 @@ export class AnimationManager {
         });
     }
 
-    public play(name: string, loop = true): void {
+    public play(name: string, loop = true, fadeDuration = 0.15): void {
         const action = this.actions.get(name);
         if (!action) return;
 
         action.reset();
-        action.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
-        action.play();
+        action.setLoop(
+            loop ? THREE.LoopRepeat : THREE.LoopOnce,
+            loop ? Infinity : 1,
+        );
+        action.clampWhenFinished = !loop;
+        action.fadeIn(fadeDuration).play();
     }
 
-    public crossFade(from: string, to: string, duration = 0.3): void {
+    public crossFade(from: string, to: string, duration = 0.3, loopTo = true): void {
         const fromAction = this.actions.get(from);
         const toAction = this.actions.get(to);
 
         if (!fromAction || !toAction) return;
 
-        fromAction.crossFadeTo(toAction, duration, true);
+        toAction.reset();
+        toAction.setLoop(
+            loopTo ? THREE.LoopRepeat : THREE.LoopOnce,
+            loopTo ? Infinity : 1,
+        );
+        toAction.clampWhenFinished = !loopTo;
         toAction.play();
+        fromAction.crossFadeTo(toAction, duration, true);
     }
 
     public update(delta: number): void {
@@ -814,51 +824,13 @@ export class AnimationManager {
     }
 }
 ```
+> **Cloning Skinned Meshes:** Never call `gltf.scene.clone()` on a rigged `SkinnedMesh` — cloned meshes share the original skeleton bones and corrupt playback. Import `SkeletonUtils.clone` from `three/addons/utils/SkeletonUtils.js`.
 
-### Step 6.3: GSAP Integration
+### Step 6.3: Framerate-Independent Procedural Motion & VFX Handoff
 
-```typescript
-import gsap from 'gsap';
+Prefer zero-dependency framerate-independent damping (`THREE.MathUtils.damp`) or Second-Order Spring Dynamics (see [animation-engineer/references/procedural-and-combat-feel.md](../animation-engineer/references/procedural-and-combat-feel.md)) over adding unrequested tween libraries like GSAP. Respect `prefers-reduced-motion` and cancel active motion tokens on entity reset or scene teardown.
 
-// Animate object position
-gsap.to(mesh.position, {
-    x: 10,
-    y: 5,
-    z: -5,
-    duration: 1,
-    ease: 'power2.out',
-    onComplete: () => console.log('Animation complete'),
-});
-
-// Animate scale (punch effect)
-gsap.to(mesh.scale, {
-    x: 1.2,
-    y: 1.2,
-    z: 1.2,
-    duration: 0.1,
-    ease: 'power2.out',
-    yoyo: true,
-    repeat: 1,
-});
-
-// Camera fly-through
-gsap.to(camera.position, {
-    x: targetPosition.x,
-    y: targetPosition.y,
-    z: targetPosition.z,
-    duration: 2,
-    ease: 'power3.inOut',
-    onUpdate: () => camera.lookAt(lookAtTarget),
-});
-
-// Rotation
-gsap.to(mesh.rotation, {
-    y: Math.PI * 2,
-    duration: 2,
-    ease: 'none',
-    repeat: -1,
-});
-```
+For real-time Three.js VFX (WebGL2 `ShaderMaterial`, WebGPU `WebGPURenderer`/TSL `NodeMaterial`, instanced billboard particles, slash ribbons, flipbook UVs, depth-fade, and pooling caps), pair with [game-asset-vfx/references/web-rendering.md](../game-asset-vfx/references/web-rendering.md). Validate custom GLSL/WGSL shaders with `python3 scripts/art-direction/validate-shaders.py`.
 
 ## Common Mistakes
 

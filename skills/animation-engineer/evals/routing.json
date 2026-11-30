@@ -1,0 +1,54 @@
+{
+  "skill": "animation-engineer",
+  "positive": [
+    {
+      "id": "en-spritesheet-smear",
+      "prompt": "Build a 2D melee attack sprite sheet with smear frames and locked foot pivot for our Godot game",
+      "auto_game_mode": true
+    },
+    {
+      "id": "en-3d-blend-tree-ik",
+      "prompt": "Set up a 3D locomotion blend tree, upper-body avatar mask, and foot IK in Unity",
+      "auto_game_mode": true
+    },
+    {
+      "id": "en-procedural-spring",
+      "prompt": "Build second order dynamics procedural animation for weapon recoil and cape Verlet physics in Three.js",
+      "auto_game_mode": true
+    },
+    {
+      "id": "en-combat-framedata-hitstop",
+      "prompt": "Add fixed-tick combat frame data with startup active recovery cancel windows and hitstop in Phaser 4",
+      "auto_game_mode": true
+    },
+    {
+      "id": "en-spine-autosprite",
+      "prompt": "Integrate AutoSprite character walk cycle and Spine animation state mixing into our PixiJS game",
+      "auto_game_mode": true
+    },
+    {
+      "id": "vi-character-animation",
+      "prompt": "Làm hoạt ảnh nhân vật chém kiếm kèm hitstop và khung hình tấn công cho game Godot",
+      "auto_game_mode": true
+    },
+    {
+      "id": "vi-walk-cycle",
+      "prompt": "Tạo sprite sheet chu kỳ di chuyển mượt ổn định trục chân cho nhân vật game 2D",
+      "auto_game_mode": true
+    }
+  ],
+  "negative": [
+    {
+      "id": "neg-web-drawer-css",
+      "prompt": "Add a smooth CSS transition and Framer Motion spring to the marketing site navigation drawer"
+    },
+    {
+      "id": "neg-video-trailer",
+      "prompt": "Edit a gameplay trailer video with title animations in Premiere"
+    },
+    {
+      "id": "neg-photo-retouch",
+      "prompt": "Retouch product photos for our landing page hero"
+    }
+  ]
+}

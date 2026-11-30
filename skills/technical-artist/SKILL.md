@@ -113,9 +113,9 @@ essential cues that survive, thermal workload and repeatable acceptance.
 |------|----------------|----------|-----------|--------|-------|
 | Albedo | 2048×2048 | 1024×1024 | 512×512 | BC7 (PC), ASTC (mobile) | No embedded alpha |
 | Normal | 2048×2048 | 1024×1024 | 512×512 | BC5 (PC), ASTC (mobile) | Linear color space |
-| Mask (MRAO) | 1024×1024 | 512×512 | 256×256 | BC4/BC7 | R=Metallic, G=Roughness, A=AO |
-| Emissive | 1024×1024 | 512×512 | 256×256 | BC7 | HDR values allowed |
-| Diffuse | 1024×1024 | 512×512 | 256×256 | BC1/BC7 | Mobile: DXT1 |
+| Mask (ORM / Unity Mask Map) | 1024×1024 | 512×512 | 256×256 | BC7 (PC), ASTC 4×4/6×6 (mobile) | Unreal ORM: R=AO, G=Roughness, B=Metallic; Unity Mask Map: R=Metallic, G=AO, B=Detail, A=Smoothness |
+| Emissive | 1024×1024 | 512×512 | 256×256 | BC7 (PC), ASTC (mobile) | HDR values allowed; calibrate against Bloom threshold |
+| Diffuse / Unlit | 1024×1024 | 512×512 | 256×256 | BC1/BC7 (PC), ASTC/ETC2 (mobile) | Never ship desktop DXT1/BC1 on mobile GPUs |
 
 ## Mesh Standards
 | Category | LOD0 Tris | LOD Count | Distance Thresholds |
@@ -237,21 +237,22 @@ Content/
 | _EdgeWidth | Float | 0.01-0.1 | 0.03 | Edge glow thickness |
 | _NoiseTexture | Texture2D | — | Perlin noise | Dissolve pattern |
 
-**HLSL Core Logic:**
+**HLSL Core Logic (URP/Generic — verified edge band before clip):**
 ```hlsl
-// Dissolve with HDR edge glow
-float noise = tex2D(_NoiseTexture, uv).r;
-float dissolve = step(noise, _DissolveAmount);
-float edge = smoothstep(_DissolveAmount, _DissolveAmount + _EdgeWidth, noise);
+// Dissolve with HDR edge burn: _DissolveAmount 0 = fully solid, 1 = fully dissolved
+half noise = SAMPLE_TEXTURE2D(_NoiseTexture, sampler_NoiseTexture, uv).r;
+half clipVal = noise - _DissolveAmount;
+clip(clipVal); // Discard pixels where noise < _DissolveAmount
 
-float3 color = lerp(_EdgeColor * 5.0, baseColor, dissolve);
-float alpha = dissolve;
-
-clip(alpha - 0.5); // Discard solid parts
+// Edge band sits strictly inside the surviving pixels [0, _EdgeWidth]
+half edgeMask = 1.0h - smoothstep(0.0h, max(_EdgeWidth, 0.0001h), clipVal);
+half edgeActive = step(0.001h, _DissolveAmount) * step(_DissolveAmount, 0.999h);
+half3 color = lerp(baseColor.rgb, _EdgeColor.rgb, edgeMask * edgeActive);
 ```
 
-**Performance:** ~20 ALU instructions, 1 texture sample
-**Priority:** P1 — Required for all enemies
+**Validation:** Run `python3 scripts/art-direction/validate-shaders.py` to check static anti-slop rules and invoke installed compilers (`glslangValidator`, `naga`, `godot --headless`).
+**Performance:** Profile on target GPU (instruction count + texture bandwidth + alpha-test early-Z impact vary by GPU architecture; avoid universal ALU guesses).
+**Priority:** P1 — Core VFX & death/spawn dissolve shader
 
 ---
 

@@ -83,7 +83,12 @@
     "style.outline.color": ["darker_variant", "black", "white", "none", "complementary", "unresolved"],
     "style.camera": ["orthographic", "isometric", "top_down", "three_quarter", "close_up", "eye_level", "unresolved"],
     "style.canvas.orientation": ["portrait", "landscape", "square", "unresolved"],
-    "engine.name": ["unity", "unreal", "godot", "phaser", "threejs", "generic", "unresolved"]
+    "style.vfx.blend_discipline": ["alpha_first", "premultiplied", "additive_accents", "stylized_opaque", "mixed", "unresolved"],
+    "style.vfx.value_hierarchy": ["high_contrast_focal", "soft_ambient", "neon_emissive", "inked_cel", "unresolved"],
+    "style.vfx.erosion_style": ["noise_dissolve", "hard_step_cel", "radial_fade", "frame_flipbook", "mixed", "unresolved"],
+    "style.motion.cadence_mode": ["stepped_2d", "smooth_60fps", "mixed_smear_2d", "procedural_spring", "skeletal_blended", "unresolved"],
+    "style.motion.hitstop_policy": ["none", "subtle", "snappy_combat", "heavy_impact", "unresolved"],
+    "engine.name": ["unity", "unreal", "godot", "phaser", "threejs", "pixijs", "roblox", "generic", "unresolved"]
   },
   "list_string_paths": [
     "project.genre",
@@ -92,7 +97,10 @@
     "references.target",
     "references.character",
     "style.mood",
-    "style.negative"
+    "style.negative",
+    "style.vfx.protected_regions",
+    "style.vfx.prohibited_drift",
+    "style.motion.prohibited_drift"
   ],
   "hex_map_paths": ["style.palette", "style.color_map"],
   "generation_requirements": {
@@ -103,17 +111,24 @@
     "model_prior_used_as_evidence": false
   },
   "compiler_asset_types": [
+    "animation",
     "background",
     "button",
     "character",
+    "decal",
     "environment",
+    "flipbook",
     "icon",
     "object",
     "panel",
     "prop",
+    "rig",
     "screen",
     "sprite",
+    "spritesheet",
     "tile",
-    "ui-kit"
+    "trail",
+    "ui-kit",
+    "vfx"
   ]
 }

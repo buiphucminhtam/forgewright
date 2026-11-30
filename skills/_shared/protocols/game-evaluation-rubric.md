@@ -6,8 +6,8 @@ status: active
 version: 1.0.0
 owners: [core, game]
 triggers: [game build, game review, milestone review, playtest, game polish]
-used_by: [game-designer, game-engineer, art-director, ui-designer, qa-engineer, ux-researcher, performance-engineer, game-accessibility-engineer, production-grade]
-related: [game-studio-pipeline, game-test-protocol, mobile-monetization, qa-test-protocol, verification]
+used_by: [game-designer, game-engineer, art-director, game-asset-vfx, animation-engineer, technical-artist, vision-review, ui-designer, qa-engineer, ux-researcher, performance-engineer, game-accessibility-engineer, production-grade]
+related: [game-studio-pipeline, game-test-protocol, mobile-monetization, qa-test-protocol, verification, visual-grounding]
 supersedes: []
 superseded_by: null
 ---
@@ -26,12 +26,12 @@ Use this protocol as the recurring evaluation backbone inside `skills/_shared/pr
 |---|---|---|---|---|
 | **1** | **Core Design & Cohesion** | **MDA** (Hunicke/LeBlanc/Zubek) · **Elemental Tetrad** (Schell: Mechanics, Story, Aesthetics, Technology) | `game-designer` | Mechanics produce intended Dynamics & Aesthetics; 4 Tetrad pillars reinforce one promise; zero degenerate/dominant strategies. |
 | **2** | **Player Experience & Motivation** | **PENS / SDT** (Competence, Autonomy, Relatedness) · **PXI / miniPXI** (Vanden Abeele et al., 10 constructs) | `ux-researcher` + `game-designer` | Functional (Control, Progress Feedback, Audiovisual Appeal, Clarity of Goals/Rules, Challenge) + Psychosocial (Mastery, Autonomy, Immersion, Curiosity, Meaning). |
-| **3** | **Game Feel & Kinesthetics** | **Swink Game Feel** (Real-Time Control, Simulated Space, Polish/Juice, Metaphor) · **Nintendo Toy-first** | `game-designer` + engine specialist | Action/contact/recovery clarity, weight/momentum fit, input buffering/coyote timing where intended, zero juice-without-information. |
+| **3** | **Game Feel & Kinesthetics** | **Swink Game Feel** (Real-Time Control, Simulated Space, Polish/Juice, Metaphor) · **Nintendo Toy-first** · `game-feel.md` Action Card | `game-designer` + `animation-engineer` + engine specialist | Action/contact/recovery frame-data clarity, anticipation/smear/hitstop weight, input buffering/coyote/cancel windows, framerate-independent springs, zero animation-locked controls or juice-without-information. |
 | **4** | **Usability, FTUE & Onboarding** | **Celia Hodent (*Gamer's Brain*)** (Usability + Engage-ability) · **PLAY / HEP** (Desurvire) | `ux-researcher` + `ui-designer` | Blind 10-minute FTUE without verbal coaching; learn-by-doing pacing; minimal cognitive overload; clear failure & recovery loops. |
 | **5** | **Mobile / Portable Playability** *(when applicable)* | **Korhonen & Koivisto Mobility Model** | `mobile-engineer` + `ui-designer` | Quick Start (minimal boot-to-play delay), Interruptibility (instant pause/save/resume), thumb ergonomics, playable muted & in bright lighting. |
-| **6** | **Art, Audio & UI Readability** | **Squint & Grayscale Test** · **Silhouette & Figure–Ground Separation** · **Unslop UI Craft** | `art-director` + `unslop` + `game-audio-engineer` | Key actors, hazards, projectiles, and goals read instantly in grayscale & thumbnail; audio/visual/haptic cue hierarchy without HUD clutter or AI slop. |
-| **7** | **Accessibility & Inclusivity** | **Xbox Accessibility Guidelines (XAG)** · **Game Accessibility Guidelines (GAG)** | `game-accessibility-engineer` | Color-independent state coding + readable contrast; subtitles & visual audio cues; input remapping/toggle options; reduced-motion/flash-safe controls. |
-| **8** | **Technical, Economy & Ethics** | **Frame Pacing (1%/0.1% Lows) & Latency** · **Faucets/Sinks** · **Supercell Retention** · **Ethical Monetization** | `performance-engineer` + `product-manager` + `qa-engineer` | Stable 99th-percentile frame times (<=16.67ms @ 60fps), responsive end-to-end input latency (<50ms competitive / 50–80ms standard), zero RAM/thermal collapse over sustained play; faucet/sink balance; transparent, non-P2W monetization. |
+| **6** | **Art, Audio, VFX & Motion Readability** | **Squint & Grayscale Test** · **Temporal Strip Review (`vision-review.sh --type animation\|vfx`)** · **Sprite/Shader QC** · **Unslop Craft** | `art-director` + `game-asset-vfx` + `animation-engineer` + `vision-review` + `unslop` + `game-audio-engineer` | Key actors, telegraphs, projectiles, and goals read instantly in color, grayscale peak overlap, and temporal strips; clean pivot stability/loop seams (`sprite-anim-qc.py`); VFX erosion/value hierarchy without bloom blowout or AI slop. |
+| **7** | **Accessibility & Inclusivity** | **Xbox Accessibility Guidelines (XAG 103/117/118)** · **Game Accessibility Guidelines (GAG)** | `game-accessibility-engineer` + `game-asset-vfx` | Color-independent state/telegraph coding + readable contrast; subtitles & visual audio cues; input remapping/toggle options; reduced-motion & XAG 118 combined-overlap flash-safe variants preserving essential meaning. |
+| **8** | **Technical, Economy & Ethics** | **Frame Pacing (p95/p99, 1%/0.1% Lows, Overdraw, PSO/Shader Stutter) & Latency** · `profiling-and-acceptance.md` · **Faucets/Sinks** · **Ethical Monetization** | `performance-engineer` + `technical-artist` + `product-manager` + `qa-engineer` | Stable 99th-percentile frame times (<=16.67ms @ 60fps), zero cold-shader/PSO compile hitches or transparent VFX overdraw collapse, bounded animation/IK CPU & GC cost, responsive input latency, faucet/sink balance, non-P2W monetization. |
 
 ---
 

@@ -1,19 +1,22 @@
 ---
 name: game-asset-vfx
 description: >
-  Use for real-time game assets and VFX: particles, game feel/juice, action or
-  combo feedback, level-win celebration, environment animation and VFX
-  optimization. Vietnamese triggers: "hiệu ứng game", "hạt particle",
-  "cảm giác thao tác", "hiệu ứng combo", "ăn mừng thắng màn",
-  "hoạt ảnh môi trường", "tối ưu VFX". English triggers: "game particles",
-  "game feel", "combo effects", "level-win celebration", "environment animation
-  in a game", "optimize game VFX", "sprite quality". Applies to the actual game
-  engine, including Three.js/WebGL, Canvas, Capacitor web games, Phaser, Unity,
-  Unreal, Godot and Roblox. Excludes video editing, video advertisements,
-  trailers, footage compositing and standalone photo/image editing.
-version: 4.0.0
+  Use for real-time game assets and VFX: particles, procedural VFX shaders,
+  flipbooks, slash ribbons/trails, decals, combat impacts, game feel/juice,
+  action or combo feedback, level-win celebration, environment animation and
+  VFX optimization. Vietnamese triggers: "hiệu ứng game", "hiệu ứng VFX",
+  "hiệu ứng chiêu thức", "hạt particle", "cảm giác thao tác", "hiệu ứng combo",
+  "ăn mừng thắng màn", "hoạt ảnh môi trường", "tối ưu VFX". English triggers:
+  "game particles", "game VFX", "combat VFX", "VFX shader", "flipbook",
+  "slash trail", "game feel", "combo effects", "level-win celebration",
+  "environment animation in a game", "optimize game VFX", "sprite quality".
+  Applies to the actual game engine, including Three.js/WebGL/WebGPU, Canvas,
+  Capacitor web games, Phaser 4/3, PixiJS, Unity, Unreal, Godot and Roblox.
+  Excludes video editing, video advertisements, trailers, footage compositing
+  and standalone photo/image editing.
+version: 5.0.0
 author: forgewright
-tags: [game-assets, vfx, particles, game-feel, combo, celebration, mobile, accessibility]
+tags: [game-assets, vfx, particles, shaders, flipbook, game-feel, combo, celebration, mobile, accessibility]
 ---
 
 # Game Asset & VFX
@@ -102,18 +105,31 @@ in the project's existing design/task format (do not create a second framework):
 | Lifecycle | cancellation/restart/background, stale callback guards, accessibility variants |
 | Evidence | rendered readability review, event/lifecycle checks, device baseline and profiling plan |
 
-Read [art and puzzle recipes](references/art-and-recipes.md) for an original
-worked spec. Its counts and milliseconds are **proposed starting points, not
-benchmarks or universal quality standards**. Obtain playtest/art review before
+Read [VFX craft & anti-slop](references/vfx-craft-and-antislop.md) for the
+Shape → Timing → Value → Color craft grammar, 6-layer onion anatomy, blend-mode
+stacking discipline (dark alpha-backed layers under bright additive accents),
+VFX anti-slop redline, and the strict `VfxAdmissionController` pattern. Read
+[procedural shaders & flipbooks](references/procedural-shaders-and-flipbooks.md)
+for portable SDF slash arcs, polar shockwaves, noise erosion/dissolve, flipbook
+sub-UV blending, soft-particle depth fade, and zero-allocation hit-flash recipes.
+Read [art, puzzle & combat recipes](references/art-and-recipes.md) for original
+worked specs (counts and milliseconds are **proposed starting points, not
+benchmarks or universal quality standards**). Obtain playtest/art review before
 calling a treatment accepted; do not claim improved retention or “best” visuals.
+
+Sync combat VFX markers, fixed-tick timing, and hitstop clocks with
+[animation-engineer](../animation-engineer/SKILL.md) using
+`schemas/game-motion-vfx-contract.schema.json`.
 
 ### 2. Select only the relevant engine reference
 
 | Observed runtime | Load on demand |
 |---|---|
-| Three.js/WebGL, Canvas, Capacitor web game | [Web rendering](references/web-rendering.md) |
-| Unity, with its actual render pipeline/version | [Unity](references/unity.md) |
-| Phaser, Unreal, Godot, Roblox or another engine | Use installed engine tools and the corresponding Forgewright engine specialist; apply this spec/lifecycle contract, verify native APIs |
+| Three.js (WebGL2/WebGPU TSL), Phaser 4, PixiJS v8, Canvas, Capacitor | [Web rendering](references/web-rendering.md) |
+| Unity (URP/HDRP/Built-in, Shuriken & VFX Graph) | [Unity](references/unity.md) + [Unity Shader Artist](../unity-shader-artist/SKILL.md) |
+| Godot 4 (`GPUParticles2D/3D`, `GDShader`, Glow) | [Godot](references/godot.md) |
+| Unreal Engine 5 (Niagara, GAS `GameplayCue`, PSOs) | [Unreal](references/unreal.md) + [Unreal Technical Artist](../unreal-technical-artist/SKILL.md) |
+| Roblox (`ParticleEmitter`, `Beam`, `Trail`, `PartCache`) | [Roblox](references/roblox.md) |
 | Engine not yet identified | Inspect runtime first; do not invent file paths, helper imports or dependencies |
 
 There is no assumed `@shared` VFX library. Reuse project helpers only when present
@@ -126,13 +142,21 @@ Trace commit → presentation, with a token per play invocation rather than only
 scene check. Test delayed work after cancellation and instance reuse. Reward
 idempotency belongs to the gameplay transaction layer, not the particle pool.
 
-### 4. Review and profile
+### 4. Review, validate shaders/flipbooks and profile
 
-Review the effect inside actual play, including overlap, rather than just in a
-showcase. Use [mobile profiling and acceptance](references/profiling-and-acceptance.md)
-to separate CPU/GPU time, frame p95/p99, thermal behavior and overdraw. Structural
-checks prove integration; they do not prove beauty, phone performance or
-photosensitivity safety. Report the untested device/art/accessibility limits.
+1. **Deterministic Shader & Flipbook Checks:** Run
+   `python3 scripts/art-direction/validate-shaders.py` on custom VFX shaders and
+   `python3 scripts/art-direction/sprite-anim-qc.py` on authored VFX flipbooks
+   (border clipping, pivot drift, alpha bleed, luminance flash telemetry).
+2. **Temporal Visual Review:** Capture an ordered keyframe strip
+   (`Anticipation | Impact Peak | Peak Overlap | Dissipation | Grayscale Peak`)
+   and review with `bash scripts/art-direction/vision-review.sh review <strip.png> --type vfx`.
+3. **Profile Real Overlap:** Review the effect inside actual play, including
+   overlap, rather than just in a showcase. Use
+   [mobile profiling and acceptance](references/profiling-and-acceptance.md)
+   to separate CPU/GPU time, frame p95/p99, thermal behavior and overdraw.
+   Structural checks prove integration; they do not prove beauty, phone
+   performance or photosensitivity safety. Report untested limits explicitly.
 
 ## Domain Failure Modes
 

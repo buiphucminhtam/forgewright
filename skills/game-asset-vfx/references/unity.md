@@ -8,8 +8,20 @@ GPU, Built-In/URP/HDRP and installed packages; verify API and shader compatibili
 Reuse the current Particle System, sprite animation, trail/line or mesh setup.
 An atlas/Texture Sheet Animation can provide authored temporal shapes; measure
 memory/overdraw as well as simulation work. Ribbons and meshes can communicate
-flow/silhouette without many particles. Bound trail history and reset it on
-teleport, restart and pool reuse.
+flow/silhouette without many particles. Bound trail history and **always call
+`TrailRenderer.Clear()`** on teleport, restart and pool reuse to prevent
+screen-spanning streaks.
+
+- **Shuriken Custom Vertex Streams:** Pass per-particle `AgePercent`, `Random`,
+  and custom curves (`Custom1.xyzw`) into particle shaders for erosion/dissolve
+  and UV scroll without allocating per-particle materials.
+- **Zero-Allocation Hit-Flash & Decals:** Drive per-target hit-flash/dissolve
+  via `MaterialPropertyBlock` (never `renderer.material.SetFloat(...)` which
+  clones materials); use pooled URP `DecalProjector` instances with fade-out
+  lifetimes for ground scorches and AoE indicators.
+- **Companion Shaders & Variant Warm-Up:** Pair custom URP HLSL, RenderGraph
+  passes, `IPreprocessShaders`, and `ShaderVariantCollection` warm-up with
+  [unity-shader-artist](../../unity-shader-artist/SKILL.md).
 
 Particle System GPU instancing is a rendering optimization with pipeline,
 shader and mesh requirements. It is not equivalent to GPU particle simulation.

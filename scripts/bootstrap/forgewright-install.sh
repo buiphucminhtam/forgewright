@@ -96,6 +96,7 @@ FULL_SKILLS=(
     "vision-review"
     "game-audio-engineer"
     "game-asset-vfx"
+    "animation-engineer"
     "level-designer"
     "narrative-designer"
     "technical-artist"

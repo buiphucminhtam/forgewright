@@ -32,20 +32,18 @@ find . -maxdepth 2 -name "*.uproject"
 cat .forgewright/project-profile.json
 ```
 
-### Step 2: Write an optimized, custom HLSL wind deformation shader function in `Shaders/WindDeformation.ush`
+### Step 2: Write a Z-up Unreal HLSL wind deformation function in `Shaders/WindDeformation.ush`
 ```hlsl
-// Secure, high-integrity vertex wave deformation shader
-// Grounded: Framerate-independent animation using Unreal Time parameters
-float3 CalculateWindDeformation(float3 InPosition, float WindSpeed, float WindStrength, float GlobalTime)
+// Unreal Engine Coordinate System: Z-UP (XY = horizontal ground plane, Z = vertical up, 1 unit = 1 cm)
+float3 CalculateWindDeformation(float3 InWorldPos, float2 WindDirXY, float WindSpeed, float WindStrength, float GlobalTime, float HeightMask)
 {
-    float wave = sin(GlobalTime * WindSpeed + InPosition.x * 0.05) * WindStrength;
-    float3 offset = float3(wave, 0.0, wave * 0.2);
-    return InPosition + offset;
+    float2 dir = normalize(WindDirXY + float2(1e-5, 0.0));
+    float wave = sin(GlobalTime * WindSpeed + dot(InWorldPos.xy, dir) * 0.01) * WindStrength * saturate(HeightMask);
+    return float3(dir.x * wave, dir.y * wave, 0.0);
 }
 ```
 
-### Step 3: Run pre-flight linting or syntax checks on the shader module
+### Step 3: Run multi-engine shader static analysis and compiler checks
 ```bash
-# Check if custom HLSL structure follows standard formats
-cat Shaders/WindDeformation.ush
+python3 scripts/art-direction/validate-shaders.py Shaders
 ```

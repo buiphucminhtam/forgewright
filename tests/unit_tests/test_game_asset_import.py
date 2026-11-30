@@ -218,3 +218,73 @@ def test_static_environment_image_and_corrupt_png_tail_are_detected(tmp_path):
         engine=observation["engine"],
         observation=observation,
     )
+
+
+def test_multi_engine_sprite_flipbook_and_atlas_contracts(tmp_path):
+    path, contract, observation = sprite(tmp_path)
+    observation["engine"] = {"name": "godot", "version": "4.3"}
+    assert (
+        module.validate_asset_import(
+            contract,
+            source_path=path,
+            engine=observation["engine"],
+            observation=observation,
+        )
+        == []
+    )
+
+    flip_contract = {
+        "kind": "flipbook",
+        "cols": 2,
+        "rows": 1,
+        "frame_count": 2,
+        "fps": 12,
+    }
+    flip_obs = {
+        "source_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "engine": {"name": "pixijs", "version": "8.0.0"},
+        "import": flip_contract.copy(),
+    }
+    assert (
+        module.validate_asset_import(
+            flip_contract,
+            source_path=path,
+            engine=flip_obs["engine"],
+            observation=flip_obs,
+        )
+        == []
+    )
+
+    atlas_meta = tmp_path / "hero.json"
+    atlas_meta.write_text(json.dumps({"frames": [{"filename": "idle_0"}]}))
+    atlas_contract = {"kind": "atlas", "atlas_json": "hero.json"}
+    atlas_obs = {
+        "source_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "engine": {"name": "unity", "version": "6000.0"},
+        "import": atlas_contract.copy(),
+    }
+    assert (
+        module.validate_asset_import(
+            atlas_contract,
+            source_path=path,
+            engine=atlas_obs["engine"],
+            observation=atlas_obs,
+        )
+        == []
+    )
+
+    # Path traversal and absolute atlas_json paths must be rejected fail-closed
+    for bad_rel in ("../outside.json", "/etc/passwd", "sub\\evil.json"):
+        bad_contract = {"kind": "atlas", "atlas_json": bad_rel}
+        bad_obs = {
+            "source_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "engine": {"name": "unity", "version": "6000.0"},
+            "import": bad_contract.copy(),
+        }
+        errs = module.validate_asset_import(
+            bad_contract,
+            source_path=path,
+            engine=bad_obs["engine"],
+            observation=bad_obs,
+        )
+        assert any("safe relative path" in e for e in errs), (bad_rel, errs)

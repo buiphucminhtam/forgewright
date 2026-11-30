@@ -149,6 +149,8 @@ Include only applicable artifacts:
 | Environment / world | spatial premise, landmark hierarchy, traversal/readability, atmosphere, material ecology, day/state variants |
 | Prop / vehicle | function sequence, construction logic, scale, interaction points, wear/material story, orthographic/callout views |
 | Keyframe / illustration | narrative beat, focal hierarchy, camera/lens, staging, value key, lighting/color key, continuity notes |
+| VFX concept sheet | effect shape language, anticipation → impact peak → erosion/dissipation keyframe beats, value/emissive progression, background separation in color and grayscale |
+| Action & motion sheet | key silhouette poses (idle, anticipation, smear/contact extreme, follow-through, hit-react), center-of-mass/pivot anchor, deformation and readability checks |
 | Product / UI visual identity | audience promise, layout/composition motif, shape/typography relationship, state range, responsive/context mockup |
 
 ## Quality Gate

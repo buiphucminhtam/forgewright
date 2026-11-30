@@ -203,11 +203,13 @@ local function SaveProfile(player: Player)
     end
 end
 
--- Auto-save system
-RunService.Heartbeat:Connect(function()
-    for _, profile in Profiles do
-        profile:Save()
-        task.wait(30)  -- Save each profile every 30s
+-- Periodic auto-save loop (never call task.wait inside RunService.Heartbeat!)
+task.spawn(function()
+    while true do
+        task.wait(30)
+        for _, profile in Profiles do
+            profile:Save()
+        end
     end
 end)
 ```
@@ -902,25 +904,36 @@ function UIController:ShowDamageNumber(target: Player, damage: number)
 end
 
 function UIController:FlashHealthBar()
+    -- Cancel overlapping flash token before starting a new tween
+    if self._activeHealthTween then
+        self._activeHealthTween:Cancel()
+    end
+    self._flashToken = (self._flashToken or 0) + 1
+    local token = self._flashToken
     local redFlash = TweenService:Create(
         self.HealthBar.Background,
         TweenInfo.new(0.1),
         {BackgroundColor3 = Color3.fromRGB(255, 0, 0)}
     )
+    self._activeHealthTween = redFlash
     redFlash:Play()
-    
+
     task.delay(0.1, function()
+        if self._flashToken ~= token then return end
         local restore = TweenService:Create(
             self.HealthBar.Background,
             TweenInfo.new(0.3),
             {BackgroundColor3 = Color3.fromRGB(0, 255, 0)}
         )
+        self._activeHealthTween = restore
         restore:Play()
     end)
 end
 
 return UIController
 ```
+
+> **Roblox VFX & Animation Handoff:** Replicate gameplay outcomes from server and render cosmetic `ParticleEmitter` (`:Emit()`, `FlipbookLayout`), `Beam`, `Trail`, `Highlight`, and pooled `PartCache` effects on clients — see [game-asset-vfx/references/roblox.md](../game-asset-vfx/references/roblox.md). For `Humanoid.Animator:LoadAnimation()`, `AnimationTrack` priorities/markers (`:GetMarkerReachedSignal()`), `IKControl`, and R15/R6 state machines, pair with [animation-engineer](../animation-engineer/SKILL.md).
 
 ### Phase 5 — Moderation & Safety
 

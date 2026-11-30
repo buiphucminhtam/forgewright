@@ -62,6 +62,18 @@ def image_size(data: bytes) -> tuple[int, int]:
     return width, height
 
 
+SUPPORTED_ENGINES = {
+    "phaser",
+    "pixijs",
+    "godot",
+    "unity",
+    "unreal",
+    "threejs",
+    "roblox",
+    "generic",
+}
+
+
 def validate_asset_import(
     contract: dict[str, Any],
     *,
@@ -77,6 +89,8 @@ def validate_asset_import(
         errors.append("source hash differs from import observation")
     if observation.get("engine") != engine:
         errors.append("engine/version differs from import observation")
+    if engine.get("name") not in SUPPORTED_ENGINES:
+        errors.append(f"unsupported engine name: {engine.get('name')}")
     if not finite(contract.get("scale", 1)) or contract.get("scale", 1) <= 0:
         errors.append("scale must be finite and positive")
     kind = contract.get("kind")
@@ -87,8 +101,6 @@ def validate_asset_import(
         if observed.get(key) != value:
             errors.append(f"{key} differs from import observation")
     if kind == "sprite":
-        if engine.get("name") != "phaser":
-            errors.append("sprite contract requires Phaser")
         try:
             width, height = image_size(data)
         except (ValueError, KeyError, ET.ParseError, struct.error):
@@ -117,9 +129,56 @@ def validate_asset_import(
             or any(not isinstance(a, str) or not a for a in animations)
         ):
             errors.append("sprite requires named animation keys")
+    elif kind == "flipbook":
+        try:
+            width, height = image_size(data)
+        except (ValueError, KeyError, ET.ParseError, struct.error):
+            return errors + ["flipbook image structure is invalid"]
+        cols = contract.get("cols")
+        rows = contract.get("rows")
+        count = contract.get("frame_count")
+        if any(
+            not isinstance(v, int) or isinstance(v, bool) or v <= 0
+            for v in [cols, rows, count]
+        ):
+            return errors + ["flipbook cols, rows, and frame_count must be positive integers"]
+        if width % cols or height % rows or count > cols * rows:
+            errors.append("flipbook dimensions do not match cols x rows grid")
+        fps = contract.get("fps")
+        if fps is not None and (not finite(fps) or fps <= 0):
+            errors.append("flipbook fps must be finite and positive")
+    elif kind == "atlas":
+        try:
+            image_size(data)
+        except (ValueError, KeyError, ET.ParseError, struct.error):
+            return errors + ["atlas image structure is invalid"]
+        atlas_rel = contract.get("atlas_json")
+        if (
+            not isinstance(atlas_rel, str)
+            or not atlas_rel
+            or "\\" in atlas_rel
+            or Path(atlas_rel).is_absolute()
+            or ".." in Path(atlas_rel).parts
+        ):
+            errors.append("atlas_json must be a safe relative path within source directory")
+        else:
+            base_dir = source_path.parent.resolve()
+            atlas_file = (base_dir / atlas_rel).resolve()
+            if not atlas_file.is_relative_to(base_dir):
+                errors.append("atlas_json escapes source directory")
+            else:
+                try:
+                    raw_bytes = atlas_file.read_bytes()
+                    if len(raw_bytes) > 10 * 1024 * 1024:
+                        errors.append("atlas JSON exceeds 10 MiB limit")
+                    else:
+                        atlas_doc = json.loads(raw_bytes.decode("utf-8"))
+                        raw_frames = atlas_doc.get("frames")
+                        if not isinstance(raw_frames, (list, dict)) or not raw_frames:
+                            errors.append("atlas JSON requires non-empty frames")
+                except (OSError, UnicodeError, json.JSONDecodeError, AttributeError):
+                    errors.append("readable atlas JSON required")
     elif kind == "model":
-        if engine.get("name") != "threejs":
-            errors.append("model contract requires Three.js")
         try:
             if data[:4] == b"glTF":
                 if len(data) < 20:
@@ -175,5 +234,5 @@ def validate_asset_import(
         ):
             errors.append("nine_slice needs four finite non-negative margins")
     else:
-        errors.append("import kind must be sprite, model, image or ui")
+        errors.append("import kind must be sprite, flipbook, atlas, model, image or ui")
     return errors

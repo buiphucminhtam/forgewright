@@ -1419,7 +1419,10 @@ public interface IGameEvent
 |----|---------|
 | QA Engineer | Build, test report |
 | Level Designer | Prefabs, spawn points, ability to test |
-| Technical Artist | Shader requirements, VFX triggers |
+| Technical Artist / Unity Shader Artist | URP/HDRP shader requirements, `MaterialPropertyBlock` params, `ShaderVariantCollection` warmup |
+| Game Asset & VFX | Committed event IDs, play tokens, Shuriken/VFX Graph pooling & active admission caps (`skills/game-asset-vfx/references/unity.md`) |
+| Animation Engineer | `Animator.StringToHash` IDs, Blend Trees, Avatar Masks, `Playables`/Rigging, fixed-tick combat frame data (`skills/animation-engineer/SKILL.md`) |
+| Vision Review / Game Accessibility | Temporal motion/VFX strips, normal + reduced-motion/no-flash captures (`scripts/art-direction/vision-review.sh`) |
 | Build Engineer | CI pipeline configuration |
 
 ## Execution Checklist

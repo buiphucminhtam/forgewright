@@ -338,15 +338,22 @@ def compile_prompt(
         pixel_text = f", {enum_phrase(style['pixel_register'])} pixel register"
 
     type_guidance = {
+        "animation": "Keep key-pose silhouette progression, locked foot/root pivot, and smear/settle cadence consistent across all frames.",
         "character": "Keep identity, silhouette, outfit colors, and proportions stable across future poses.",
         "background": "Keep the gameplay focal area readable and separate depth into reusable layers.",
+        "decal": "Keep ground/surface projection edges cleanly faded with strong silhouette separation against terrain.",
         "environment": "Keep the gameplay focal area readable and separate depth into reusable layers.",
+        "flipbook": "Pack power-of-two grid cells with consistent origin, >=2px bleed padding, and smooth anticipation-peak-erosion progression.",
         "icon": "Use a centered readable silhouette with transparent-background export readiness.",
         "object": "Make function and interaction affordance readable from the silhouette.",
         "prop": "Make function and interaction affordance readable from the silhouette.",
+        "rig": "Keep modular limb separation, clean joint pivot overlap, and deformation-safe silhouettes.",
         "sprite": "Use a consistent frame canvas, pivot, scale, and transparent background.",
+        "spritesheet": "Lock ground-contact foot anchor across uniform or trimmed atlas frames with extruded alpha-bleed padding.",
         "tile": "Use seamless edges and the declared pixel grid without anti-aliasing drift.",
+        "trail": "Author clean directional tapering ribbons/streaks that separate from bright and dark gameplay fields.",
         "ui-kit": "Render the complete component family on one sheet to reduce cross-asset drift.",
+        "vfx": "Enforce silhouette readability, value/emissive hierarchy, and organic erosion without obscuring gameplay actors or hitboxes.",
         "screen": "Respect safe areas, hierarchy, and one entry point per feature.",
         "button": "Keep states visually related and preserve label readability.",
         "panel": "Preserve the declared geometry on every edge and trim surface.",
