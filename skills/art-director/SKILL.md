@@ -156,6 +156,14 @@ version to the approved contract hash. For characters, the `model-sheet` stage
 is yours: the turnaround and scale lineup become the identity anchor every later
 generation is conditioned on and checked against.
 
+Use the [stage prompt templates](prompt-templates/game-production/) for the
+stage sheets: character model sheet and expression sheet, environment
+paintover, and the environment `kit-spec` as a 3D modular kit or a 2D tileset.
+Each template names the Asset Card stage and evidence kinds it produces. After
+the model sheet passes, every character prompt binds it as the `SUBJECT`
+reference role, and the production stage's `identity-check` evidence is a
+side-by-side of the new asset against the model sheet at the same view and scale.
+
 ### 6. Define Asset-Family Bibles
 
 For each family—character, creature, environment, prop, vehicle, UI surface,

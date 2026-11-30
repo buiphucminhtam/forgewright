@@ -171,6 +171,24 @@ Final Dungeon (hard) → Final Boss → Credits
 
 **Output:** `level-plan.md`, `blockout-specs/metrics.md`
 
+`blockout-specs/metrics.md` is also the `metrics` evidence for each
+environment Asset Card's `brief-metrics` stage in the
+[Game Art Production Pipeline](../_shared/protocols/game-art-production-pipeline.md).
+Art builds the paintover, modular kit grid and tile size from it, so include
+the art-facing values in the same units the engine uses:
+
+| Art-facing metric | Used by |
+|---|---|
+| Character height (and in tiles for 2D) | model sheet scale lineup, tile size |
+| Door, corridor and opening widths | kit grid unit, tileset gaps |
+| Storey / ceiling height, cover height | kit piece dimensions |
+| Jump height and gap distance | tile size, platform spacing |
+| Gameplay camera (height, angle, FOV or zoom) | paintover and capture camera |
+| Grid or tile unit | kit-spec and tileset templates |
+
+After the greybox plays, record a gameplay-camera capture as `greybox-capture`
+and the playtest result as `playtest-note` for the card's `greybox` stage.
+
 ---
 
 ### Phase 2 — Per-Level Design Document

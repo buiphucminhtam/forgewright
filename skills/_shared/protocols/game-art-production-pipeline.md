@@ -3,7 +3,7 @@ id: game-art-production-pipeline
 title: Game Art Production Pipeline
 summary: Per-asset stage gates for characters, environments, props and VFX, from brief to locked in-engine asset, with tiered evidence and an Asset Card state file.
 status: active
-version: 1.0.0
+version: 1.1.0
 owners: [core]
 triggers: [make a character, make an environment, make a prop, make a spell or VFX, làm nhân vật, làm môi trường, làm hiệu ứng, art production]
 used_by: [art-director, concept-artist, technical-artist, animation-engineer, game-asset-vfx, level-designer, vision-review, game-designer]
@@ -185,6 +185,28 @@ to studies in the MIT-licensed `gokayfem/glsl-studies` repository, pinned to a
 commit. Use those studies as look references and technique sources: extract the
 technique into a mesh/particle shader for the target engine, keep the license
 notice, and never ship a full-screen raymarching study as a game effect.
+
+## Stage Prompt Templates
+
+Draft each stage sheet from its template in
+`skills/art-director/prompt-templates/game-production/`. Every template binds
+the approved Style DNA and reference roles and names the Asset Card stage and
+evidence kinds it produces.
+
+| Stage | Template | Evidence kinds |
+|---|---|---|
+| `character/model-sheet` | `character-model-sheet.md` | `turnaround`, `scale-lineup` |
+| `character/model-sheet` (production) | `character-expression-sheet.md` | `expression-sheet` |
+| `environment/paintover` | `environment-paintover.md` | `paintover` |
+| `environment/kit-spec` (3D) | `environment-modular-kit.md` | `kit-spec` |
+| `environment/kit-spec` (2D) | `environment-tileset.md` | `kit-spec` |
+
+The `metrics` evidence for `environment/brief-metrics` is level-designer's
+`blockout-specs/metrics.md` with its art-facing values (character height,
+opening widths, storey and cover height, jump reach, gameplay camera, grid
+unit). Once a character's model sheet passes, it is the `SUBJECT` reference for
+every later prompt for that character, and `identity-check` is a side-by-side
+against it at the same view and scale.
 
 ## Studio Pipeline Integration
 

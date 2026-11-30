@@ -56,6 +56,7 @@ Format: `n. ACTION | TARGET | CHECK`
 6. COMPILE CONTRACT | Generation/import target | Bind the validated visual-basis id/card ids, identity, references, camera, constraints, outputs, prohibited drift, and `model_prior_used_as_evidence=false`.
 7. REVIEW SCALES | Thumbnail, gameplay/product, hero, family wall, stress states | Cite concrete deviations and corrective mechanisms.
 8. HANDOFF | UI, technical art, animation/VFX, engine, QA | Deliver approved rules, evidence, exceptions, risks, and versions.
+9. STAGE GATES | Per-asset Asset Cards | Gate model sheet, paintover and kit spec with `prompt-templates/game-production/`; bind the passed model sheet as `SUBJECT` reference and require a side-by-side `identity-check` for every later character asset.
 
 ## Direction Gates
 

@@ -141,6 +141,23 @@ Include only applicable artifacts:
 - production risks, open questions, and next validation;
 - handoff to `art-director` with the selected concept boundary.
 
+### 9. Produce Per-Asset Production Sheets
+
+After the direction gates pass, each character and environment runs through
+the [Game Art Production Pipeline](../_shared/protocols/game-art-production-pipeline.md)
+with its own Asset Card. Draft the stage sheets from the
+[stage prompt templates](../art-director/prompt-templates/game-production/):
+
+- character `model-sheet`: turnaround and scale lineup
+  (`character-model-sheet.md`), then the expression sheet at the production
+  tier (`character-expression-sheet.md`). Art Director owns the gate; the
+  approved sheet becomes the identity anchor for every later generation;
+- environment `paintover`: paint over the passed greybox capture from the
+  gameplay camera (`environment-paintover.md`), never over an untested layout.
+
+Record each approved sheet with `asset-card.py advance` as the stage's
+evidence instead of leaving it only in the Concept Packet.
+
 ## Category Requirements
 
 | Category | Required concept evidence |

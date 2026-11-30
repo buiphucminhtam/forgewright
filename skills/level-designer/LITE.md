@@ -23,6 +23,7 @@ Format: `n. ACTION | TARGET | CHECK`
 1. AUDIT | Validate visual grids, spawning coordinates, and environment collision layers | Ensure coordinate placements do not cause object overlap or physics-clipping issues.
 2. GENERATE | Implement level coordinate grids, procedural spawn matrices, or tilemap layouts | Confirm level layout scripts or JSON representations generate cleanly without syntax errors.
 3. CONSTRAIN | Establish navigation limits, camera containment zones, and victory conditions | Verify player characters are bounded within valid gameplay constraints.
+4. HAND OFF METRICS | `blockout-specs/metrics.md` → environment Asset Card | Include character height, opening widths, storey/cover height, jump reach, gameplay camera and grid unit; record it as `brief-metrics` `metrics` evidence and the playtested greybox as `greybox-capture` + `playtest-note`.
 
 ## Common Mistakes Checklist
 - **Out-of-Bounds Geometry Spawning**: Hardcoding object coordinates outside active physics collisions or camera bounds, resulting in players falling through the world.

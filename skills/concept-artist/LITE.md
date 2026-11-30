@@ -42,6 +42,7 @@ explicit parent-serial fallback; do not require collaboration for ordinary tasks
 5. PRESSURE-TEST | Real context | Check first read, function, distinctiveness, feasibility, extensibility, platform fit.
 6. SELECT | Direction matrix | Recommend with evidence; preserve named concerns and rejected trade-offs.
 7. PACKET | Selected concept | Bind the exact GROUNDED visual-basis id/card ids and deliver views, keys, callouts, invariants, variation, prohibited drift, risks, next test.
+8. STAGE SHEETS | Asset Cards | Draft the character model sheet (turnaround + scale lineup, expression sheet at production) and the environment paintover over the passed greybox from `skills/art-director/prompt-templates/game-production/`; record each as the card stage's evidence.
 
 ## Quality Checks
 
