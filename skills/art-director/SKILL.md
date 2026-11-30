@@ -163,6 +163,7 @@ Each template names the Asset Card stage and evidence kinds it produces. After
 the model sheet passes, every character prompt binds it as the `SUBJECT`
 reference role, and the production stage's `identity-check` evidence is a
 side-by-side of the new asset against the model sheet at the same view and scale.
+Generate that deterministic `identity-check` side-by-side pre-filter with `scripts/art-direction/identity-drift.py` (visual review of the side-by-side image still governs; see [game-art-production-pipeline.md](../_shared/protocols/game-art-production-pipeline.md#in-context-review-harness)).
 
 ### 6. Define Asset-Family Bibles
 

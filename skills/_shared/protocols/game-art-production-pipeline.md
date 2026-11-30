@@ -3,7 +3,7 @@ id: game-art-production-pipeline
 title: Game Art Production Pipeline
 summary: Per-asset stage gates for characters, environments, props and VFX, from brief to locked in-engine asset, with tiered evidence and an Asset Card state file.
 status: active
-version: 1.1.0
+version: 1.2.0
 owners: [core]
 triggers: [make a character, make an environment, make a prop, make a spell or VFX, làm nhân vật, làm môi trường, làm hiệu ứng, art production]
 used_by: [art-director, concept-artist, technical-artist, animation-engineer, game-asset-vfx, level-designer, vision-review, game-designer]
@@ -235,10 +235,75 @@ card stores path and hash.
 |---|---|
 | `brief`, `metrics`, `move-list`, `kit-spec`, `recipe-card`, `playtest-note`, `marker-map` | Short written specs or notes |
 | `thumbnails`, `callouts`, `turnaround`, `expression-sheet`, `paintover`, `keyframe-sheet` | Concept images |
-| `scale-read`, `scale-lineup`, `identity-check` | Comparison images at real scale or against the model sheet |
+| `scale-read` | Solid black silhouette scaled to gameplay pixel height via `scripts/art-direction/read-check.py --silhouette --target-height` |
+| `scale-lineup` | Scale comparison image against other cast members on one baseline |
+| `identity-check` | Side-by-side `reference \| candidate \| overlay/diff` pre-filter PNG from `scripts/art-direction/identity-drift.py` (visual review of the side-by-side image still governs) |
 | `source-asset`, `kit-assets` | The asset or kit source file (or an archive/manifest of it) |
 | `import-receipt`, `anim-qc`, `shader-qc`, `budget-receipt`, `perf-receipt` | Output of `game_asset_import.py`, `sprite-anim-qc.py`, `validate-shaders.py`, or a profiler capture |
 | `rom-poses`, `blocking-strip`, `polish-strip`, `temporal-strip` | Ordered pose or frame strips |
-| `gameplay-camera-capture`, `grayscale-capture`, `lineup-capture`, `greybox-capture`, `composition-capture`, `lighting-capture`, `post-capture`, `material-capture`, `reduced-motion-capture` | Captures from the running game or engine render |
+| `gameplay-camera-capture`, `lineup-capture` | Still captures (`gameplay-camera.png`, `lineup.png`) from `scripts/art-direction/capture-motion-strip.mjs --mode still --shots gameplay,lineup` (or an engine render) |
+| `grayscale-capture` | ITU-R BT.709 luminance grayscale capture from `scripts/art-direction/read-check.py --grayscale-out` (also callable via `capture-motion-strip.mjs --mode still --read-check`) |
+| `greybox-capture`, `composition-capture`, `lighting-capture`, `post-capture`, `material-capture`, `reduced-motion-capture` | Captures from the running game or engine render |
 | `motion-contract` | A `game-motion-vfx-contract/v1` document |
 | `inventory` | A `game-art-inventory/v1` document holding this asset |
+
+## In-Context Review Harness
+
+Five in-context review evidence kinds have repository tools so gates check
+reproducible artifacts instead of ad-hoc screenshots:
+
+| Evidence kind | Tool & flags | Artifact |
+|---|---|---|
+| `scale-read` | `scripts/art-direction/read-check.py <image.png> --silhouette --target-height <px> --silhouette-out <path>` | Tight-cropped black silhouette on white canvas at exact gameplay pixel height |
+| `grayscale-capture` | `scripts/art-direction/read-check.py <capture.png> --grayscale-out <path> [--squint-out <path>] [--regions <json>]` (also callable via `capture-motion-strip.mjs --mode still --read-check`) | ITU-R BT.709 luminance grayscale PNG, optional squint pass, value histogram, and region contrast JSON |
+| `identity-check` | `scripts/art-direction/identity-drift.py --reference <model-sheet.png> --candidate <render.png> --out <path>` | 3-panel side-by-side PNG (`reference \| candidate \| overlay/diff`) plus deterministic drift metrics JSON |
+| `gameplay-camera-capture` | `scripts/art-direction/capture-motion-strip.mjs --url <local-url> --out-dir <dir> --mode still --shots gameplay,lineup` | `gameplay-camera.png` captured after `window.__forgewrightCapture.setShot("gameplay")` (or explicit `--shot-fallback query\|hash`) |
+| `lineup-capture` | `scripts/art-direction/capture-motion-strip.mjs --url <local-url> --out-dir <dir> --mode still --shots gameplay,lineup` | `lineup.png` captured after `window.__forgewrightCapture.setShot("lineup")` (or explicit `--shot-fallback query\|hash`) |
+
+Review authority and threshold boundaries:
+
+- `scripts/art-direction/identity-drift.py` is a deterministic pre-filter for
+  gross drift (wrong proportions, recolor, missing major shapes, or value
+  inversion). It does not replace `art-director` or `vision-review` visual
+  judgment of the side-by-side image, which still governs the gate.
+- CLI thresholds in `read-check.py` and `identity-drift.py` (`--min-contrast`,
+  `--min-iou`, `--max-aspect-drift`, `--max-profile-drift`,
+  `--max-palette-delta-e`, `--min-value-corr`) are documented starting values,
+  not universal aesthetic rules. Override them to match the approved Style DNA
+  and gameplay camera.
+- In `--mode still`, `capture-motion-strip.mjs` refuses to capture unswitched
+  frames: if `window.__forgewrightCapture.setShot` is absent and no explicit
+  `--shot-fallback query|hash` is passed, it exits `2` (`UNVERIFIED`).
+
+Record the generated artifacts on the Asset Card with `asset-card.py advance`:
+
+```bash
+# character/silhouette: scale-read from read-check.py
+python3 scripts/art-direction/read-check.py art/knight/silhouette-pick.png \
+  --silhouette --target-height 64 --silhouette-out art/knight/scale-read.png
+python3 scripts/art-direction/asset-card.py advance --card art/cards/knight.json \
+  --stage silhouette --verdict PASS --reviewer concept-artist \
+  --evidence thumbnails=art/knight/thumbnails.png \
+  --evidence scale-read=art/knight/scale-read.png
+
+# character/production-asset: identity-check from identity-drift.py
+python3 scripts/art-direction/identity-drift.py \
+  --reference art/knight/model-sheet-front.png \
+  --candidate art/knight/render-front.png \
+  --out art/knight/identity-check.png
+python3 scripts/art-direction/asset-card.py advance --card art/cards/knight.json \
+  --stage production-asset --verdict PASS --reviewer art-director \
+  --evidence source-asset=art/knight/knight.png \
+  --evidence identity-check=art/knight/identity-check.png \
+  --evidence import-receipt=art/knight/import-receipt.json
+
+# character/in-engine-review: gameplay-camera-capture, grayscale-capture, lineup-capture
+node scripts/art-direction/capture-motion-strip.mjs \
+  --url http://127.0.0.1:4173 --out-dir art/knight/review \
+  --mode still --shots gameplay,lineup --read-check
+python3 scripts/art-direction/asset-card.py advance --card art/cards/knight.json \
+  --stage in-engine-review --verdict PASS --reviewer vision-review \
+  --evidence gameplay-camera-capture=art/knight/review/gameplay-camera.png \
+  --evidence grayscale-capture=art/knight/review/gameplay-camera-grayscale.png \
+  --evidence lineup-capture=art/knight/review/lineup.png
+```

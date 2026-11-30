@@ -157,6 +157,7 @@ with its own Asset Card. Draft the stage sheets from the
 
 Record each approved sheet with `asset-card.py advance` as the stage's
 evidence instead of leaving it only in the Concept Packet.
+For the character `silhouette` gate, generate `scale-read` evidence at gameplay pixel height with `scripts/art-direction/read-check.py --silhouette --target-height <px> --silhouette-out <path>` (see [game-art-production-pipeline.md](../_shared/protocols/game-art-production-pipeline.md#in-context-review-harness)).
 
 ## Category Requirements
 

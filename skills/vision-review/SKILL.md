@@ -199,6 +199,9 @@ a single static frame). Run deterministic pixel/shader checks first:
 - `python3 scripts/art-direction/sprite-anim-qc.py <sheet-or-dir> --contact-sheet <out.png> --temporal-strip <strip.png>`
 - `python3 scripts/art-direction/validate-shaders.py <shader-dir>`
 - `node scripts/art-direction/capture-motion-strip.mjs --url <local-url> --out-dir <frames> --strip-out <strip.png>` (for live web games)
+- `node scripts/art-direction/capture-motion-strip.mjs --url <local-url> --out-dir <shots> --mode still --shots gameplay,lineup [--read-check]` (produces `gameplay-camera-capture` as `gameplay-camera.png`, `lineup-capture` as `lineup.png`, and optional `grayscale-capture` + squint reads)
+- `python3 scripts/art-direction/read-check.py <capture.png> --grayscale-out <gray.png> --squint-out <squint.png> [--regions <regions.json>]` (produces `grayscale-capture`, squint/value histogram, and `--silhouette --target-height <px> --silhouette-out <scale.png>` for `scale-read`; CLI thresholds are documented starting values, not universal aesthetic rules)
+- `python3 scripts/art-direction/identity-drift.py --reference <model-sheet-view.png> --candidate <render.png> --out <identity-check.png>` (deterministic pre-filter for gross drift emitting the side-by-side `identity-check` artifact; visual judgment of the side-by-side image still governs)
 
 Inspect first-read timing, anticipation → smear/peak → erosion/dissipation
 progression, pivot/foot stability, loop continuity, grayscale value separation
