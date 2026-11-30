@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "game-asset-card/v1",
+  "title": "Forgewright Game Asset Card v1",
+  "description": "Per-asset production state for the Game Art Production Pipeline. Stage order and evidence kinds come from skills/art-director/contracts/game-art-production-tracks.v1.json; scripts/art-direction/asset-card.py is the only writer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "asset_id",
+    "track",
+    "representation",
+    "quality_tier",
+    "placeholder",
+    "contract_sha256",
+    "stage",
+    "locked",
+    "gates"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "game-asset-card/v1"
+    },
+    "asset_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*(?![\\s\\S])",
+      "description": "asset_type/name; matches the game-art-inventory/v1 identity."
+    },
+    "track": {
+      "enum": [
+        "character",
+        "environment",
+        "prop",
+        "vfx"
+      ]
+    },
+    "representation": {
+      "enum": [
+        "2d",
+        "3d"
+      ]
+    },
+    "quality_tier": {
+      "enum": [
+        "prototype",
+        "slice",
+        "production"
+      ]
+    },
+    "placeholder": {
+      "type": "boolean",
+      "description": "True exactly when quality_tier is prototype."
+    },
+    "contract_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+      "description": "Canonical JSON hash of the approved game-art-contract/v2; required above prototype."
+    },
+    "stage": {
+      "type": "string",
+      "minLength": 1
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "gates": {
+      "type": "array",
+      "description": "Append-only gate receipts in the order they were recorded.",
+      "items": {
+        "$ref": "#/$defs/gate"
+      }
+    }
+  },
+  "$defs": {
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stage",
+        "tier",
+        "verdict",
+        "reviewer",
+        "evidence"
+      ],
+      "properties": {
+        "stage": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tier": {
+          "enum": [
+            "prototype",
+            "slice",
+            "production"
+          ]
+        },
+        "verdict": {
+          "enum": [
+            "PASS",
+            "CONCERNS",
+            "FAIL",
+            "N/A"
+          ]
+        },
+        "reviewer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1,
+                "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[^\\u0000-\\u001f\\u007f]+(?![\\s\\S])",
+                "description": "POSIX path relative to the evidence root; no absolute paths, '..' segments or control characters."
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}(?![\\s\\S])"
+              }
+            }
+          }
+        },
+        "concerns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "risk",
+              "owner",
+              "accepted_by"
+            ],
+            "properties": {
+              "risk": {
+                "type": "string",
+                "minLength": 1
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 1
+              },
+              "accepted_by": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "contract_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{64}(?![\\s\\S])",
+          "description": "Card contract hash when the gate was recorded; a lock holds only while it equals the card's current contract_sha256."
+        }
+      }
+    }
+  }
+}

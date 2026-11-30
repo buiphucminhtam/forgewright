@@ -151,3 +151,88 @@ export class VfxAdmissionController {
   }
 }
 ```
+
+---
+
+## 5. Hero Spell & Weapon Choreography
+
+Use this pattern when a request upgrades a game's spells, weapons or impact
+effects as a set (for example: "upgrade this game's spells, weapons and impact
+effects with distinct 3D silhouettes, anticipation → impact → aftermath
+choreography, depth-softened particles, selective HDR bloom and motion
+verification"). It is the VFX track of the
+[Game Art Production Pipeline](../../_shared/protocols/game-art-production-pipeline.md).
+
+### 5.1 Five beats per effect
+
+Every hero spell or heavy weapon runs in five beats. Bind each beat's start to
+a frame in `game-motion-vfx-contract/v1`; the hit beat sits on the
+authoritative contact tick.
+
+| Beat | Job | Typical treatment |
+|---|---|---|
+| 1. Buildup | Show that power is gathering at the caster or weapon | Inward particle gather, glyph draw-on, rising core glow; low value so it does not compete with the hit |
+| 2. Telegraph | Show where it will land and how big it is | Ground ring or volume outline matching the real hitbox, edge brightening; long for enemy/boss attacks, short for the player |
+| 3. Hold | A 50–110 ms freeze or near-freeze right before contact so the eye locks on | Core compresses, brief slow-down; sync with `animation-engineer` hitstop clocks rather than stopping all clocks |
+| 4. Hit | One clear peak | 1–2 frames of the brightest value in the effect, silhouette scale punch, shockwave, debris burst, camera trauma within the accessibility settings |
+| 5. Aftermath (cooling embers) | Let the moment settle and show the consequence | Cooling embers and sparks dimming from hot to cool hue, noise-eroded smoke, scorch decal on a capped lifetime that clears before the next gameplay beat |
+
+The 50–110 ms hold is a starting range from a user brief, not a measured
+standard. Tune it per action against the game's input rhythm, and drop it for
+rapid-fire actions where a hold would delay feedback.
+
+### 5.2 No two effects share a shape
+
+Within one family (all spells of a class, all weapons of a set) each effect
+owns a distinct 3D silhouette that reads in grayscale at gameplay distance. A
+brief like "black hole, fire wall, chain cage, ice spikes, giant hands" already
+names five different primitive shapes:
+
+| Effect | Shape primitive | Motion signature |
+|---|---|---|
+| Black hole | Sphere collapsing to a point, with a lensing ring | Inward spiral pull |
+| Fire wall | Vertical plane or strip, long and low | Rising, flickering upward |
+| Chain cage | Lattice or cylinder of linked segments | Snapping closed around the target |
+| Ice spikes | Cluster of cones erupting from the ground | Fast outward thrust, then cracking |
+| Giant hands | Large organic mass descending from above | Slow reach, then slam or grab |
+
+Recolouring the same burst is not a new effect. Review the whole family side by
+side (a family wall strip) at the `concept-sheet` stage and again at
+`temporal-review`.
+
+### 5.3 Depth-softened particles and selective bloom
+
+- **Soft particles everywhere particles touch geometry:** fade alpha by the
+  depth difference to the scene so sprites do not show a hard line where they
+  cut into floors and walls (recipe in
+  [procedural shaders & flipbooks](procedural-shaders-and-flipbooks.md),
+  "Soft-Particle Depth Fade").
+- **Bloom only on the hottest cores:** keep emissive above the bloom threshold
+  only for the hit core and the brightest telegraph edge. Smoke, embers and
+  ambient layers stay below the threshold. With selective bloom (a separate
+  bloom layer or an emissive mask), the rest of the scene is untouched.
+
+### 5.4 Budget profile
+
+The art contract and the measured device baseline set the real budget. A
+user-supplied starting profile for a three.js game was:
+
+| Platform | Extra draw calls for all effects on screen | Bloom |
+|---|---|---|
+| Desktop | 45 | Hottest cores only |
+| Mobile | 20 | Hottest cores only |
+
+Meet it by batching particles into instanced or merged systems, sharing atlases
+across the family, and dropping decorative layers first under the
+`VfxAdmissionController` priority order. Measure draw calls with the engine's
+own counter (`renderer.info.render.calls` in three.js, the Frame Debugger in
+Unity, `stat scenerendering` in Unreal, the Godot monitor) during real overlap,
+and attach that capture as the `perf-receipt`.
+
+### 5.5 Motion verification
+
+A static screenshot cannot pass a spell. Capture an ordered strip across all
+five beats with `scripts/art-direction/capture-motion-strip.mjs` (web) or an
+engine frame capture, add a grayscale frame at peak overlap and the
+reduced-motion variant, and review with
+`bash scripts/art-direction/vision-review.sh review <strip.png> --type vfx`.

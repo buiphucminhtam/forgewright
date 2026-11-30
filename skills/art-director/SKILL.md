@@ -147,6 +147,15 @@ resolved.
 At each gate return `PASS`, `CONCERNS`, or `FAIL`. A concern names the evidence,
 impact, owner, and next test. Missing applicable evidence is `FAIL`.
 
+After the direction gates pass, each individual character, environment, prop
+or VFX effect runs through the
+[Game Art Production Pipeline](../_shared/protocols/game-art-production-pipeline.md):
+one Asset Card per asset (`scripts/art-direction/asset-card.py`), stage gates in
+track order, and a `lock` stage you own that binds the registered inventory
+version to the approved contract hash. For characters, the `model-sheet` stage
+is yours: the turnaround and scale lineup become the identity anchor every later
+generation is conditioned on and checked against.
+
 ### 6. Define Asset-Family Bibles
 
 For each family—character, creature, environment, prop, vehicle, UI surface,

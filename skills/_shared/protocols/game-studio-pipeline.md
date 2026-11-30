@@ -7,7 +7,7 @@ version: 1.0.0
 owners: [core]
 triggers: [game build, cross-discipline game work]
 used_by: [game-designer, game-engineer, production-grade]
-related: [game-test-protocol, game-evaluation-rubric, model-tier, peer-collaboration, quality-gate, task-validator]
+related: [game-test-protocol, game-evaluation-rubric, game-art-production-pipeline, model-tier, peer-collaboration, quality-gate, task-validator]
 supersedes: []
 superseded_by: null
 ---
@@ -242,6 +242,20 @@ Use the smallest set of role lenses that covers the work:
 For a solo developer, one agent may apply multiple lenses sequentially. It must
 label the lens change and preserve independent evidence; it must not manufacture
 agreement between roles.
+
+## Per-Asset Art Production
+
+Phases decide what the game needs; the
+[Game Art Production Pipeline](game-art-production-pipeline.md) moves each
+character, environment, prop and VFX effect through its own stages
+(brief → concept → model sheet or greybox → production → rig/animation or kit →
+in-engine review → lock) with an Asset Card per asset. Pick its quality tier
+from the phase: `prototype` cards for placeholders in Pre-Production, `slice`
+for the vertical-slice character and area, `production` for shipped content.
+Record the card directory in the studio state file and cite
+`python3 scripts/art-direction/asset-card.py status --card <card>` in gate
+records. A Polish gate requires `asset-card.py verify` to pass for every card;
+stale evidence or contract drift is `FAIL`.
 
 ## Handoff Applicability
 

@@ -1,0 +1,311 @@
+{
+  "schema_version": "game-art-production-tracks/v1",
+  "description": "Ordered per-asset production stages, owners and evidence kinds for the Game Art Production Pipeline. Consumed by scripts/art-direction/asset-card.py; the prose contract is skills/_shared/protocols/game-art-production-pipeline.md.",
+  "tiers": ["prototype", "slice", "production"],
+  "tracks": {
+    "character": {
+      "representations": ["2d", "3d"],
+      "stages": [
+        {
+          "id": "brief",
+          "name": "Brief",
+          "owners": ["game-designer", "art-director"],
+          "min_tier": "prototype",
+          "evidence": [{ "kind": "brief", "min_tier": "prototype" }]
+        },
+        {
+          "id": "silhouette",
+          "name": "Silhouette thumbnails",
+          "owners": ["concept-artist"],
+          "min_tier": "slice",
+          "evidence": [
+            { "kind": "thumbnails", "min_tier": "slice" },
+            { "kind": "scale-read", "min_tier": "slice" }
+          ]
+        },
+        {
+          "id": "resolve",
+          "name": "Design resolve and callouts",
+          "owners": ["concept-artist"],
+          "min_tier": "slice",
+          "evidence": [{ "kind": "callouts", "min_tier": "slice" }]
+        },
+        {
+          "id": "model-sheet",
+          "name": "Model sheet / turnaround (identity anchor)",
+          "owners": ["art-director"],
+          "min_tier": "slice",
+          "evidence": [
+            { "kind": "turnaround", "min_tier": "slice" },
+            { "kind": "scale-lineup", "min_tier": "slice" },
+            { "kind": "expression-sheet", "min_tier": "production" }
+          ]
+        },
+        {
+          "id": "production-asset",
+          "name": "Production asset",
+          "owners": ["technical-artist"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "source-asset", "min_tier": "prototype" },
+            { "kind": "identity-check", "min_tier": "slice" },
+            { "kind": "import-receipt", "min_tier": "slice" },
+            { "kind": "budget-receipt", "min_tier": "production", "representations": ["3d"] }
+          ]
+        },
+        {
+          "id": "rig",
+          "name": "Rig and skin",
+          "owners": ["animation-engineer"],
+          "min_tier": "slice",
+          "na_allowed": true,
+          "evidence": [{ "kind": "rom-poses", "min_tier": "slice" }]
+        },
+        {
+          "id": "animation-set",
+          "name": "Animation set (blocking -> spline -> polish)",
+          "owners": ["animation-engineer"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "move-list", "min_tier": "prototype" },
+            { "kind": "blocking-strip", "min_tier": "slice" },
+            { "kind": "anim-qc", "min_tier": "slice" },
+            { "kind": "polish-strip", "min_tier": "production" }
+          ]
+        },
+        {
+          "id": "hookup",
+          "name": "VFX / SFX marker hookup",
+          "owners": ["game-asset-vfx", "game-audio-engineer"],
+          "min_tier": "slice",
+          "na_allowed": true,
+          "evidence": [{ "kind": "marker-map", "min_tier": "slice" }]
+        },
+        {
+          "id": "in-engine-review",
+          "name": "In-engine review",
+          "owners": ["vision-review"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "gameplay-camera-capture", "min_tier": "prototype" },
+            { "kind": "grayscale-capture", "min_tier": "slice" },
+            { "kind": "lineup-capture", "min_tier": "slice" },
+            { "kind": "perf-receipt", "min_tier": "production" }
+          ]
+        },
+        {
+          "id": "lock",
+          "name": "Lock and register",
+          "owners": ["art-director"],
+          "min_tier": "prototype",
+          "evidence": [{ "kind": "inventory", "min_tier": "slice" }]
+        }
+      ]
+    },
+    "environment": {
+      "representations": ["2d", "3d"],
+      "stages": [
+        {
+          "id": "brief-metrics",
+          "name": "Brief and gameplay metrics",
+          "owners": ["level-designer", "art-director"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "brief", "min_tier": "prototype" },
+            { "kind": "metrics", "min_tier": "prototype" }
+          ]
+        },
+        {
+          "id": "greybox",
+          "name": "Playable greybox",
+          "owners": ["level-designer"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "greybox-capture", "min_tier": "prototype" },
+            { "kind": "playtest-note", "min_tier": "slice" }
+          ]
+        },
+        {
+          "id": "paintover",
+          "name": "Paintover of greybox",
+          "owners": ["concept-artist"],
+          "min_tier": "slice",
+          "evidence": [{ "kind": "paintover", "min_tier": "slice" }]
+        },
+        {
+          "id": "kit-spec",
+          "name": "Modular kit / tileset spec",
+          "owners": ["art-director", "technical-artist"],
+          "min_tier": "slice",
+          "evidence": [{ "kind": "kit-spec", "min_tier": "slice" }]
+        },
+        {
+          "id": "kit-production",
+          "name": "Kit and hero asset production",
+          "owners": ["technical-artist"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "kit-assets", "min_tier": "prototype" },
+            { "kind": "import-receipt", "min_tier": "slice" }
+          ]
+        },
+        {
+          "id": "set-dressing",
+          "name": "Set dressing and composition",
+          "owners": ["level-designer", "art-director"],
+          "min_tier": "slice",
+          "evidence": [{ "kind": "composition-capture", "min_tier": "slice" }]
+        },
+        {
+          "id": "lighting",
+          "name": "Lighting and atmosphere",
+          "owners": ["technical-artist"],
+          "min_tier": "slice",
+          "evidence": [{ "kind": "lighting-capture", "min_tier": "slice" }]
+        },
+        {
+          "id": "post-ambient",
+          "name": "Post / grade and ambient VFX",
+          "owners": ["technical-artist", "game-asset-vfx"],
+          "min_tier": "production",
+          "na_allowed": true,
+          "evidence": [{ "kind": "post-capture", "min_tier": "production" }]
+        },
+        {
+          "id": "optimize-readability",
+          "name": "Optimization and gameplay readability",
+          "owners": ["performance-engineer", "vision-review"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "gameplay-camera-capture", "min_tier": "prototype" },
+            { "kind": "grayscale-capture", "min_tier": "slice" },
+            { "kind": "perf-receipt", "min_tier": "slice" }
+          ]
+        },
+        {
+          "id": "lock",
+          "name": "Lock and register",
+          "owners": ["art-director"],
+          "min_tier": "prototype",
+          "evidence": [{ "kind": "inventory", "min_tier": "slice" }]
+        }
+      ]
+    },
+    "prop": {
+      "representations": ["2d", "3d"],
+      "stages": [
+        {
+          "id": "brief",
+          "name": "Brief and gameplay function",
+          "owners": ["game-designer", "art-director"],
+          "min_tier": "prototype",
+          "evidence": [{ "kind": "brief", "min_tier": "prototype" }]
+        },
+        {
+          "id": "callout",
+          "name": "Function and construction callout",
+          "owners": ["concept-artist"],
+          "min_tier": "slice",
+          "evidence": [{ "kind": "callouts", "min_tier": "slice" }]
+        },
+        {
+          "id": "production-asset",
+          "name": "Production asset",
+          "owners": ["technical-artist"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "source-asset", "min_tier": "prototype" },
+            { "kind": "import-receipt", "min_tier": "slice" },
+            { "kind": "budget-receipt", "min_tier": "production", "representations": ["3d"] }
+          ]
+        },
+        {
+          "id": "material-wear",
+          "name": "Material and wear story",
+          "owners": ["technical-artist"],
+          "min_tier": "production",
+          "na_allowed": true,
+          "evidence": [{ "kind": "material-capture", "min_tier": "production" }]
+        },
+        {
+          "id": "in-engine-review",
+          "name": "In-engine review",
+          "owners": ["vision-review"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "gameplay-camera-capture", "min_tier": "prototype" },
+            { "kind": "grayscale-capture", "min_tier": "slice" }
+          ]
+        },
+        {
+          "id": "lock",
+          "name": "Lock and register",
+          "owners": ["art-director"],
+          "min_tier": "prototype",
+          "evidence": [{ "kind": "inventory", "min_tier": "slice" }]
+        }
+      ]
+    },
+    "vfx": {
+      "representations": ["2d", "3d"],
+      "stages": [
+        {
+          "id": "brief",
+          "name": "Brief from action card and motion contract",
+          "owners": ["game-designer", "game-asset-vfx"],
+          "min_tier": "prototype",
+          "evidence": [{ "kind": "motion-contract", "min_tier": "prototype" }]
+        },
+        {
+          "id": "concept-sheet",
+          "name": "Anticipation / peak / dissipation concept sheet",
+          "owners": ["concept-artist", "game-asset-vfx"],
+          "min_tier": "slice",
+          "evidence": [{ "kind": "keyframe-sheet", "min_tier": "slice" }]
+        },
+        {
+          "id": "recipe",
+          "name": "Technique recipe and engine port plan",
+          "owners": ["game-asset-vfx", "technical-artist"],
+          "min_tier": "slice",
+          "evidence": [{ "kind": "recipe-card", "min_tier": "slice" }]
+        },
+        {
+          "id": "build",
+          "name": "Shader / particle / flipbook build",
+          "owners": ["game-asset-vfx"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "source-asset", "min_tier": "prototype" },
+            { "kind": "shader-qc", "min_tier": "slice" }
+          ]
+        },
+        {
+          "id": "temporal-review",
+          "name": "Temporal readability review",
+          "owners": ["vision-review"],
+          "min_tier": "prototype",
+          "evidence": [
+            { "kind": "temporal-strip", "min_tier": "prototype" },
+            { "kind": "grayscale-capture", "min_tier": "slice" },
+            { "kind": "reduced-motion-capture", "min_tier": "slice" }
+          ]
+        },
+        {
+          "id": "perf",
+          "name": "Overdraw and cost budget",
+          "owners": ["performance-engineer"],
+          "min_tier": "production",
+          "evidence": [{ "kind": "perf-receipt", "min_tier": "production" }]
+        },
+        {
+          "id": "lock",
+          "name": "Lock and register",
+          "owners": ["art-director"],
+          "min_tier": "prototype",
+          "evidence": [{ "kind": "inventory", "min_tier": "slice" }]
+        }
+      ]
+    }
+  }
+}

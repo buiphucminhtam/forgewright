@@ -112,6 +112,13 @@ VFX anti-slop redline, and the strict `VfxAdmissionController` pattern. Read
 [procedural shaders & flipbooks](references/procedural-shaders-and-flipbooks.md)
 for portable SDF slash arcs, polar shockwaves, noise erosion/dissolve, flipbook
 sub-UV blending, soft-particle depth fade, and zero-allocation hit-flash recipes.
+For spells, weapons and impacts upgraded as a set, apply section 5 of the
+craft reference (five beats, one silhouette per effect, soft particles,
+bloom only on the hottest cores, draw-call budget, motion verification) and
+track each effect through the VFX track of the
+[Game Art Production Pipeline](../_shared/protocols/game-art-production-pipeline.md).
+Use the [glsl-studies recipe map](references/glsl-studies-recipe-map.md) to find
+a pinned, MIT-licensed technique reference and the rules for porting it.
 Read [art, puzzle & combat recipes](references/art-and-recipes.md) for original
 worked specs (counts and milliseconds are **proposed starting points, not
 benchmarks or universal quality standards**). Obtain playtest/art review before

@@ -118,6 +118,10 @@
       "type": "operations"
     },
     {
+      "path": "skills/_shared/protocols/game-art-production-pipeline.md",
+      "type": "operations"
+    },
+    {
       "path": "skills/_shared/protocols/visual-grounding.md",
       "type": "operations"
     },
@@ -240,6 +244,7 @@
       "skills/game-designer/SKILL.md",
       "skills/_shared/protocols/game-studio-pipeline.md",
       "skills/_shared/protocols/game-evaluation-rubric.md",
+      "skills/_shared/protocols/game-art-production-pipeline.md",
       "skills/_shared/protocols/visual-grounding.md",
       "docs/skill-catalog.md",
       "skills/ui-designer/references/game-ui-kit.md",
