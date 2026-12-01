@@ -159,6 +159,7 @@ with its own Asset Card. Draft the stage sheets from the
 
 Record each approved sheet with `asset-card.py advance` as the stage's
 evidence instead of leaving it only in the Concept Packet.
+When the active host runtime exposes a native image-generation or editing tool/subagent (such as `image-generator`), render real concept thumbnails, style frames, model sheets, and greybox paintovers directly (passing the greybox capture or approved `STYLE` reference as image input) rather than stopping at prose-only descriptions or manual prompt dumps; clean isolated sprites/silhouettes with `scripts/art-direction/postprocess-gen-asset.py` as needed.
 For the character `silhouette` gate, generate `scale-read` evidence at gameplay pixel height with `scripts/art-direction/read-check.py --silhouette --target-height <px> --silhouette-out <path>` (see [game-art-production-pipeline.md](../_shared/protocols/game-art-production-pipeline.md#in-context-review-harness)).
 
 ## Category Requirements

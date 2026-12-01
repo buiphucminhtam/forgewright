@@ -187,11 +187,14 @@ Reject a family that only works as one polished hero asset.
 When AI generation is used, prompts are downstream of the evidence-bound direction contract. Bind each request to the validated visual-basis id/card IDs, `model_prior_used_as_evidence=false`, reference roles, identity invariants, composition/camera, material/light behavior, allowed variation, prohibited drift, output format, and target-engine constraints. Negative constraints must be specific to observed or
 credible drift; do not paste generic negative-prompt lists.
 
+When the active host runtime exposes a native image-generation tool or subagent (such as `image-generator`), execute the compiled contract directly instead of exporting text-only prompt files or accepting placeholder Canvas/SVG art. Always pass the passed `style-frame` (`STYLE`) and character `model-sheet` (`SUBJECT`) as reference image inputs to prevent family drift, then run `scripts/art-direction/postprocess-gen-asset.py` (background cutout, RGB edge-bleed, safe margin/pivot, 0-alpha banner flattening) before engine import and P3 visual gates (see [game-art-production-pipeline.md](../_shared/protocols/game-art-production-pipeline.md#host-native-image-generation--post-processing)). Emit text-only prompt kits only when the host exposes no image generator or the user asks for external manual generation.
+
 For versioned game-art production, use the repository contracts and scripts:
 
 ```bash
 python3 scripts/art-direction/style-contract.py validate .forgewright/art-direction/game-art-contract.json
 python3 scripts/art-direction/asset-lifecycle.py --help
+python3 scripts/art-direction/postprocess-gen-asset.py --help
 python3 scripts/art-direction/sprite-anim-qc.py --help
 python3 scripts/art-direction/validate-shaders.py --help
 bash scripts/art-direction/art-pipeline.sh --help

@@ -124,7 +124,9 @@ cmd_generate() {
     log "${BOLD}${CYAN}--- GENERATION PROMPT ---${RESET}"
     echo "$prompt"
     log "${BOLD}${CYAN}--- END PROMPT ---${RESET}"
-    log "After generation: art-pipeline.sh review <path-to-generated-image> --type <ui|game-2d|game-3d>"
+    log "If your host exposes a native image generator (e.g. image-generator subagent), invoke it directly with this prompt plus locked STYLE/SUBJECT reference image(s), then post-process:"
+    log "  python3 scripts/art-direction/postprocess-gen-asset.py process <raw-image> -o <game-asset.png> --preset <sprite|icon|ui-frame|banner|background|splash>"
+    log "After post-processing: art-pipeline.sh review <path-to-generated-image> --type <ui|game-2d|game-3d>"
 }
 
 # ---- command: review --------------------------------------------------------

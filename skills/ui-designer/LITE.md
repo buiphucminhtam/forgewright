@@ -21,7 +21,7 @@ Own the **UI contract** (information hierarchy, layout, semantic tokens, typogra
 ## Mandatory UI/HUD Gate & Craft
 - **Hierarchy & tokens:** rank primary/secondary/tertiary actions; bind container/border/elevation roles via semantic tokens (no one-off hex/glow defaults); pair color with text/icon/shape cues.
 - **Typography & a11y:** verify display scale, locale wrapping, 200% scaling, and calculated contrast (`skills/_shared/protocols/visual-grounding.md`).
-- **Mobile/game UI:** follow [mobile UI/HUD guidance](references/game-ui-kit.md#mobile-game-ui-and-hud) and [game UI kit](references/game-ui-kit.md) (`templates/game/ui-kit/`). New 2D browser uses Phaser 4; 3D uses Three.js.
+- **Mobile/game UI:** follow [mobile UI/HUD guidance](references/game-ui-kit.md#mobile-game-ui-and-hud) and [game UI kit](references/game-ui-kit.md) (`templates/game/ui-kit/`). New 2D browser uses Phaser 4; 3D uses Three.js. For crafted material game UI surfaces (wood/metal/parchment frames, badges, crests, icons, store banners), use the host's native image generator (e.g. `image-generator`) anchored to Style DNA + `scripts/art-direction/postprocess-gen-asset.py --preset ui-frame|icon|banner` instead of crude hand-drawn SVG/Canvas stand-ins.
 - **App mindset & Unslop:** follow [references/app-ui-ux-mindset.md](references/app-ui-ux-mindset.md) (`Audit:`, `U/V/L/D`, `unslop` 9-pass redline, Color Role Table, `N1–N12`). Optional canvases: [Baoyu tools](SKILL.md#optional-baoyu-design-tools).
 
 ## SOLVE Step 3: DECOMPOSE & VERIFY

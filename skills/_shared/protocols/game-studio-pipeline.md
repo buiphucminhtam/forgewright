@@ -257,6 +257,16 @@ Record the card directory in the studio state file and cite
 records. A Polish gate requires `asset-card.py verify` to pass for every card;
 stale evidence or contract drift is `FAIL`.
 
+When the active host exposes a native image-generation tool or subagent (such as
+`image-generator`), Concept, Production, and Polish phases MUST use it for
+crafted raster art (concept thumbnails, style frames, model sheets, portraits,
+sprites, crafted material UI frames/icons, painterly backgrounds, and store
+banners) anchored to approved `STYLE`/`SUBJECT` reference images and cleaned via
+`scripts/art-direction/postprocess-gen-asset.py`, instead of falling back to
+placeholder Canvas/SVG art or manual external prompt dumps. In parallel or swarm
+builds, schedule an explicit art-generation and post-process lane before coding
+workers wire assets into the engine.
+
 ## Handoff Applicability
 
 Handoffs are phase-conditional. Greenfield work does not need downstream inputs

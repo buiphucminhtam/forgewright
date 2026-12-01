@@ -19,7 +19,7 @@ version: 5.0.0
 
 ## Domain Actions & Verifiers
 1. SPECIFY | Meaning, 3-phase timeline (Anticipation → Impact → Erosion), and 6-layer priority | Shape, timing, and value hierarchy before particle count; anchor additive highlights over dark alpha-backed layers when daylight readability needs it.
-2. AUTHOR | Atlas/flipbook/SDF/ribbon/mesh or procedural shader | Stay on the actual renderer; clear trails on reuse; never clone materials per hit; GPU particles are not always faster on mobile.
+2. AUTHOR | Atlas/flipbook/SDF/ribbon/mesh or procedural shader | Stay on the actual renderer; clear trails on reuse; never clone materials per hit; GPU particles are not always faster on mobile. When an effect needs custom illustrated decals or painterly sprite textures and the host exposes a native image generator (e.g. `image-generator`), generate reference-anchored rasters and clean them with `scripts/art-direction/postprocess-gen-asset.py` instead of faking them with crude primitives.
 3. INTEGRATE | Pool reuse/reset + independent active admission cap | Fixed-size pools (e.g., `ObjectPool.maxSize`) are not active caps.
 4. GUARD | Event revision, scene generation, and per-play token | Stale callbacks, cancel/restart, backgrounding, and duplicate rewards stay harmless.
 5. ADAPT | Reduced-motion/no-flash + persistent result cue | Essential state stays perceivable; review XAG 103/117/118 overlap.

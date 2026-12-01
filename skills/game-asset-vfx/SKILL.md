@@ -109,6 +109,11 @@ craft reference (five beats, one silhouette per effect, soft particles,
 bloom only on the hottest cores, draw-call budget, motion verification) and
 track each effect through the VFX track of the
 [Game Art Production Pipeline](../_shared/protocols/game-art-production-pipeline.md).
+Keep real-time emitters, trails, glow, and erosion in engine shaders/code, while
+using the host's native image generator (e.g. `image-generator`, anchored to the
+approved Style DNA) plus `scripts/art-direction/postprocess-gen-asset.py` when
+an effect or prop requires custom painterly decals, crafted sprite textures, or
+illustrated emblem art rather than geometric primitives.
 Use the [glsl-studies recipe map](references/glsl-studies-recipe-map.md) to find
 a pinned, MIT-licensed technique reference and the rules for porting it.
 Read [art, puzzle & combat recipes](references/art-and-recipes.md) for original

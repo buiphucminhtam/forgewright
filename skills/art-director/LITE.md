@@ -21,7 +21,7 @@ Format: `n. ACTION | TARGET | CHECK`
 
 1. LOCK & STYLE DNA | Concept packet + approved basis | Separate locked/controlled/open decisions; define measurable shape, silhouette, value, color, material, edge, light, camera, motion, and type/UI rules.
 2. STYLE FRAME & COLOR SCRIPT | Representative composition + scene/state progression | Prove value hierarchy, palette, lighting, and redundant functional cues at real camera/viewport.
-3. FAMILY & CONTRACT | Asset family + generation/import target | Define lineage, controlled variation, anti-examples, and bind validated visual-basis/card IDs + `model_prior_used_as_evidence=false`.
+3. FAMILY & CONTRACT | Asset family + generation/import target | Define lineage, controlled variation, anti-examples, and bind validated visual-basis/card IDs + `model_prior_used_as_evidence=false`. When the host exposes a native image generator (e.g. `image-generator`), generate reference-anchored raster assets directly instead of dumping manual text prompts or SVG/Canvas stand-ins, and clean every output with `scripts/art-direction/postprocess-gen-asset.py`.
 4. STAGE GATES & REVIEW | Asset Cards + multi-scale views (thumbnail, gameplay/product, hero, family wall, stress states) | Gate model sheet, paintover, and kit specs via `prompt-templates/game-production/`; bind the passed model sheet as `SUBJECT` reference and require a side-by-side `identity-check` (`scripts/art-direction/identity-drift.py`) plus `creative-handoff.py validate-handoff`.
 
 ## Direction Gates, Failure Modes & Handoff

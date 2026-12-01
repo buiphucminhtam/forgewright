@@ -208,6 +208,7 @@ Use these as decision lenses, not aesthetic recipes:
 - **Composition:** symmetric grids, asymmetry, overlap, masonry/bento, editorial layouts and sparse utility layouts are options to test, never product-type defaults.
 - **Expressive accents:** strong imagery, texture, glow, gradients, decorative motion or unusual type may create identity, but confine them to evidence-backed roles and verify performance/readability.
 - **Game HUD architecture:** diegetic, spatial, meta and non-diegetic information are alternatives governed by gameplay readability and fiction, not a fixed preference hierarchy.
+- **Crafted game UI surfaces (raster vs code):** keep layout geometry, typography, hit targets, and responsive states in code/tokens; when a game's approved Style DNA requires crafted material surfaces (carved wood/metal/parchment frames, crests, badges, decorative icons, or store banners) and the active host exposes a native image generator (such as `image-generator`), generate reference-anchored raster assets and clean them with `scripts/art-direction/postprocess-gen-asset.py --preset ui-frame|icon|banner` instead of hand-coding crude SVG/Canvas approximations.
 - **Learnability:** contextual cues, onboarding and practice should answer observed learning needs and disappear or adapt when no longer useful.
 - **Motion:** derive easing, duration, sequencing and deformation from the UI Style Profile/project motion system; prefer state communication over decorative motion when evidence does not justify spectacle.
 

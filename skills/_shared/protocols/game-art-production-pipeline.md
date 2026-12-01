@@ -247,6 +247,68 @@ card stores path and hash.
 | `motion-contract` | A `game-motion-vfx-contract/v1` document |
 | `inventory` | A `game-art-inventory/v1` document holding this asset |
 
+## Host-Native Image Generation & Post-Processing
+
+Forgewright remains provider-neutral, but **when the active host runtime exposes
+a native image-generation or image-editing capability** (for example, an
+`image-generator` subagent or built-in image-generation tool), use it directly
+instead of substituting throwaway Canvas/SVG drawings or exporting manual text
+prompt sheets for the user to paste into external web tools. Emit text-only
+prompt kits only when no host image generator is available or the user
+explicitly asks for external manual generation.
+
+### Raster Generation vs Procedural Code
+
+| Asset / visual need | Default execution path | Rules |
+|---|---|---|
+| Key art, splash/gacha illustrations, character portraits, concept thumbnails, model sheets, environment paintovers | **Host-native image generator** (reference-anchored) | Required above `prototype` tier whenever a host image generator is exposed; never fake illustrated hero art with flat SVG/Canvas shapes. |
+| 2D sprites, props, icons, badges, crests, crafted material HUD frames/panels (woodcraft, watercolor, metal, parchment, ceramic), painterly backgrounds/skyboxes, store banners | **Host-native image generator → `postprocess-gen-asset.py`** | Generate isolated sprites/frames on a high-contrast solid backdrop (`#FFFFFF` or `#00FF00` for hollow frames), then run `postprocess-gen-asset.py` before engine import. |
+| Hitboxes, dynamic particles, slash trails/ribbons, real-time bloom/glow, procedural shaders, responsive layout containers, tile/grid math, parametric 3D mechanics | **Engine code / shaders** | Keep runtime simulation, responsive layout, and interactive states deterministic in code. |
+
+### Reference-Anchored Generation (Anti-Drift)
+
+- Once a `style-frame` passes, pass it as the `STYLE` reference image into every
+  subsequent image-generation/edit call in the same family rather than
+  generating blind from text alone.
+- Once a character `model-sheet` passes, pass it as the `SUBJECT` reference
+  image for every portrait, pose, or variant of that character, and verify the
+  result with `scripts/art-direction/identity-drift.py`.
+- For multi-agent or swarm builds, run an explicit art-generation and
+  post-process pass (invoking the host's native image generator) so coding
+  workers bind real post-processed assets instead of authoring temporary
+  Canvas/SVG stand-ins.
+
+### Game-Ready Post-Processing Bridge
+
+Raw generator images typically ship with opaque backgrounds, unbled zero-alpha
+edges, uneven margins, or stray alpha channels on store banners. Process and
+check every generated raster with `scripts/art-direction/postprocess-gen-asset.py`
+before wiring it into the engine or advancing its Asset Card:
+
+```bash
+# Transparent sprite / icon / crafted UI frame (exterior flood-fill preserves interior highlights;
+# adds RGB edge-bleed to prevent bilinear halos, tight trim, safe padding, and pivot framing)
+python3 scripts/art-direction/postprocess-gen-asset.py process art/raw/knight.png \
+  -o assets/sprites/knight.png --preset sprite --size 512x512 --pivot bottom-center \
+  --bleed-px 4 --json-out art/knight/postprocess-receipt.json
+
+# Hollow UI frame keyed on solid chroma backdrop
+python3 scripts/art-direction/postprocess-gen-asset.py process art/raw/hud-frame.png \
+  -o assets/ui/hud-frame.png --preset ui-frame --bg chroma --bg-color "#00FF00" --bleed-px 4
+
+# Opaque store banner / background (strict 24-bit RGB 0-alpha, aspect-preserving cover crop)
+python3 scripts/art-direction/postprocess-gen-asset.py process art/raw/feature.png \
+  -o store/feature-1024x500.png --preset banner --size 1024x500 --fit cover --flatten-bg "#12100E"
+
+# Read-only hygiene audit before engine import & P3 visual gates
+python3 scripts/art-direction/postprocess-gen-asset.py check assets/sprites/knight.png --preset sprite --size 512x512
+```
+
+Chain post-processing directly into the in-context review harness below
+(`read-check.py` for silhouette/grayscale/squint, `identity-drift.py` for
+character consistency, `sprite-anim-qc.py` for sheets/flipbooks, and
+`asset-card.py advance` for locked provenance).
+
 ## In-Context Review Harness
 
 Five in-context review evidence kinds have repository tools so gates check
