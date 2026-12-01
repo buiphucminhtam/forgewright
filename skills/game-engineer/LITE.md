@@ -12,7 +12,8 @@ version: 1.1.0
 
 ## Domain Grounding & Engine Selection
 - Inspect `package.json`, engine manifests (`project.godot`, `ProjectSettings/`, `*.uproject`), and `.forgewright/project-profile.json` to confirm the installed engine/version.
-- New 2D web games use `phaser4-engineer`; 3D uses `threejs-engineer`. Preserve existing package pins (`phaser3-engineer` for v3). Pass `--game-engine phaser4|threejs|phaser3` to the router; a missing/disabled specialist is an error, never silent substitution.
+- New 2D web games use `phaser4-engineer`; 3D uses `threejs-engineer` (lightweight custom WebGL2/WebGPU is an explicit option when zero-dep/bundle or specialized shader pipelines warrant it — never force engine rewrites). Preserve existing package pins (`phaser3-engineer` for v3). Pass `--game-engine phaser4|threejs|phaser3` to the router; a missing/disabled specialist is an error, never silent substitution.
+- Load on demand for Web3D optimization, procedural worlds & Brushwild provenance: [web3d-optimization-and-batching.md](../threejs-engineer/references/web3d-optimization-and-batching.md), [procedural-worlds-and-streaming.md](../threejs-engineer/references/procedural-worlds-and-streaming.md), [brushwild-recipe-map.md](../threejs-engineer/references/brushwild-recipe-map.md).
 
 ## Game Studio Control Plane
 Follow `../_shared/protocols/game-studio-pipeline.md`. Require an **implementation-ready handoff** (design, ADRs, path ownership, budgets, tests, rollback) before production edits, and close with a **done handoff** mapping acceptance criteria to `VERIFY.md` Schema v2 evidence. Apply engine role lenses locally unless delegation is requested.

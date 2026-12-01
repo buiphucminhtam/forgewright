@@ -23,6 +23,10 @@ Own **real-time rendering pipelines, custom shaders (GLSL/WGSL/HLSL/GDShader), m
 2. SHADERS & VFX | Author view-dependent specular (`H = normalize(L + V)`, Schlick Fresnel `F0` — never `pow(NdotL, ...)` fake specular) and VFX admission caps (`../game-asset-vfx/references/procedural-shaders-and-flipbooks.md`) | Cut decorative VFX before essential gameplay cues.
 3. EXPORT & VALIDATE | Run `python3 scripts/art-direction/validate-shaders.py <shader-dir>`, `game_asset_import.py`, and for character `production-asset` gates `scripts/art-direction/identity-drift.py` | Bind observed validator exit codes, `tree_sha`, and real engine render evidence (`VERIFY.md` Schema v2).
 
+## Load On Demand
+- Read [stylized NPR shaders](references/stylized-npr-shaders.md) for clean-room GLSL/WGSL/HLSL/GDShader recipes (paper-space hatching, G-buffer vs inverted-hull outlines, occluded ghost outlines, depth-projected decals & 3-mode VFX, pigment shadows, `QUALITY_TIER`, Three.js `onBeforeCompile` `customProgramCacheKey`).
+- Read [Brushwild recipe map](../threejs-engineer/references/brushwild-recipe-map.md) for pinned MIT provenance and [3D profiling & budgets](../performance-engineer/references/realtime-3d-profiling-and-budgets.md) for GPU/frame-pacing telemetry.
+
 ## Web-Game Handoff & Failure Modes
 - Concept art is not a production sprite or GLB: Phaser sprites need frame size/count, anchor/scale, and animation keys; Three.js models need GLB/glTF 2.0, meters/Y-up, pivots, clips, and LOD/collision. Static props need no rig.
-- **Failure modes:** NPOT textures breaking mipmaps; Z-up/Y-up or inverted-normal imports; dynamic fragment-shader branches/loops; leaked runtime material instances; pool retention mistaken for active VFX admission cap.
+- **Failure modes:** NPOT textures breaking mipmaps; Z-up/Y-up or inverted-normal imports; dynamic fragment-shader branches/loops; missing `customProgramCacheKey` on Three.js `onBeforeCompile`; leaked runtime material instances; pool retention mistaken for active VFX admission cap.

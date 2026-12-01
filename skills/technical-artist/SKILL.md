@@ -8,11 +8,14 @@ tags: [shaders, vfx, lod, performance, hlsl, shader-graph, niagara, materials, t
 
 # Technical Artist — Visual Pipeline Engineer v1.2
 
-## Protocols (Read On Demand)
+## Protocols & References (Load On Demand)
 
 Read only when relevant:
 - `skills/_shared/protocols/3d-spatial-foundations.md` and `skills/_shared/game-visual-foundations.md` — 3D spatial, lighting, and material foundations.
 - `skills/_shared/protocols/game-art-production-pipeline.md` — Asset Card gates and in-context review harness.
+- [Stylized NPR Shaders](references/stylized-npr-shaders.md) — clean-room multi-dialect (GLSL ES 3.00 / WGSL / HLSL / GDShader) recipes for zero-swim paper-space hatching, G-buffer ink vs inverted-hull outlines, occluded hero ghost outlines, depth-projected decals & 3-mode instanced VFX, hue-shifted pigment shadows + non-black contact AO, and `QUALITY_TIER` / Three.js `onBeforeCompile` `customProgramCacheKey` discipline.
+- [Brushwild Recipe Map](../threejs-engineer/references/brushwild-recipe-map.md) — pinned `kevintngo/procedural-rpg` (`941a4008`, MIT) technique map and clean-room/attribution boundaries.
+- [Real-Time 3D Profiling & Budgets](../performance-engineer/references/realtime-3d-profiling-and-budgets.md) — rolling `Float32Array` p50/p95/p99 frame pacing, async GPU timers + Futility Guard, zero-GC profiling, thermal soak hysteresis, and `UNVERIFIED` hardware boundaries.
 
 ## Scope & Exclusions (Not For)
 - **Owns:** real-time shader development (GLSL/WGSL/HLSL/GDShader), material setup, LOD chains, VFX admission budgets, and asset import/validation automation.
@@ -271,7 +274,7 @@ half3 color = lerp(baseColor.rgb, _EdgeColor.rgb, edgeMask * edgeActive);
 | _OutlineWidth | Float | 0.001-0.01 | 0.005 |
 | _OutlineColor | Color | — | Black |
 
-**Implementation:** Inverted hull method (offset normals in vertex shader)
+**Implementation:** Inverted hull method (offset smooth normals in vertex shader) or G-buffer screen-space ink pass — see concrete multi-dialect implementations (GLSL ES 3.00 / WGSL / HLSL / GDShader) in [references/stylized-npr-shaders.md](references/stylized-npr-shaders.md).
 
 **Performance:** ~5 ALU instructions per vertex
 **Priority:** P1 — Core toon style

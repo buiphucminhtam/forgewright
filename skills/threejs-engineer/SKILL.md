@@ -16,6 +16,11 @@ Read only when relevant:
 - `docs/adr/ADR-010-runtime-lifecycle-guard.md` — owned dev-server and browser lifecycle cleanup.
 - `.production-grade.yaml` — project configuration overrides when present.
 
+### References (Load On Demand)
+- [references/web3d-optimization-and-batching.md](references/web3d-optimization-and-batching.md) — static `mergeGeometries` vertex-color baking, O(1) swap-remove `InstancedMesh` / `BatchedMesh` culling, Tier-0 analytical & blob shadows, shadow-Hz throttling, adaptive resolution governor w/ GPU timer + CPU futility guard + thermal hysteresis, dual-res FBO bilateral upsampling, incremental shader warmup + Vite GLSL slimmer, zero-GC scratch pools, pooled DOM nameplates, and raw WebGL2/WebGPU vs Three.js rubric.
+- [references/procedural-worlds-and-streaming.md](references/procedural-worlds-and-streaming.md) — toroidal rolling clipmap textures, chunk streaming + LRU GPU disposal, VP frustum-plane extraction, O(1) spatial hash grid, hysteresis LOD, headless deterministic world/dungeon generation + coarse-to-fine climate interpolation, fixed-timestep accumulator, 3D analytic 2-bone IK, and stepped-on-twos animation with reduced-motion toggles.
+- [references/brushwild-recipe-map.md](references/brushwild-recipe-map.md) — pinned provenance (`kevintngo/procedural-rpg@941a4008`, MIT), exclusions, and 11-technique adaptation map.
+
 **Fallback:** Work continuously and report observed verification evidence.
 
 ## Scope & Exclusions (Not For)
@@ -317,6 +322,8 @@ moving-target samples have discretization error and comfort needs playtest.
 export class FollowCamera {
     private offset: THREE.Vector3;
     private lookAtOffset: THREE.Vector3;
+    private readonly desiredPosition = new THREE.Vector3();
+    private readonly lookAtTarget = new THREE.Vector3();
 
     constructor(
         private camera: THREE.PerspectiveCamera,
@@ -333,21 +340,26 @@ export class FollowCamera {
     }
 
     public update(deltaSeconds: number): void {
-        // Calculate desired camera position
-        const targetPosition = this.target.position.clone();
-        const desiredPosition = targetPosition.clone().add(this.offset);
+        // Reuse pre-allocated scratch vectors to keep the render loop zero-GC.
+        this.desiredPosition.copy(this.target.position).add(this.offset);
 
         // Frame-rate-independent approach; the caller owns the accepted elapsed time.
-        for (const axis of ['x', 'y', 'z'] as const) {
-            this.camera.position[axis] = THREE.MathUtils.damp(
-                this.camera.position[axis], desiredPosition[axis],
-                this.followLambda, deltaSeconds
-            );
-        }
+        this.camera.position.x = THREE.MathUtils.damp(
+            this.camera.position.x, this.desiredPosition.x,
+            this.followLambda, deltaSeconds
+        );
+        this.camera.position.y = THREE.MathUtils.damp(
+            this.camera.position.y, this.desiredPosition.y,
+            this.followLambda, deltaSeconds
+        );
+        this.camera.position.z = THREE.MathUtils.damp(
+            this.camera.position.z, this.desiredPosition.z,
+            this.followLambda, deltaSeconds
+        );
 
         // Look at target
-        const lookAt = targetPosition.clone().add(this.lookAtOffset);
-        this.camera.lookAt(lookAt);
+        this.lookAtTarget.copy(this.target.position).add(this.lookAtOffset);
+        this.camera.lookAt(this.lookAtTarget);
     }
 
     public setOffset(offset: THREE.Vector3): void {
@@ -571,6 +583,8 @@ The paired executable test checks creation count, identity reuse and disposal
 signals instead of inventing a GPU byte counter.
 
 ### Step 4.3: Instanced Objects
+
+> For O(1) swap-remove dynamic instancing, `BatchedMesh` per-instance culling, and static `mergeGeometries` vertex-color baking, load [references/web3d-optimization-and-batching.md](references/web3d-optimization-and-batching.md).
 
 ```typescript
 export class InstancedObjects {

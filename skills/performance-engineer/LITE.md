@@ -19,6 +19,10 @@ version: 2.0.0
 2. OPTIMIZE | Target the measured dominant bottleneck (indexes/`EXPLAIN ANALYZE`, N+1 elimination, caching with bounded TTL/invalidation, code-splitting/asset compression) | Preserve API contracts and clean resource/connection teardown.
 3. VERIFY | Re-run the exact same benchmark and project regression suite against the baseline | Report before/after p50/p95/p99 deltas and `VERIFY.md` Schema v2 evidence (`tree_sha`, command, exit code); unmeasured improvements stay `UNVERIFIED`.
 
+## Load On Demand
+- Read [real-time 3D profiling & budgets](references/realtime-3d-profiling-and-budgets.md) for WebGL2/Three.js/WebGPU frame pacing (rolling `Float32Array` p50/p95/p99), async GPU timing + Futility Guard, tiered draw/tri/VRAM/bundle hypotheses, zero-GC 60 Hz heap audits, thermal soak hysteresis, and `UNVERIFIED` hardware boundaries.
+- Read [real-phone VFX profiling](../game-asset-vfx/references/profiling-and-acceptance.md) for physical-device mobile VFX acceptance.
+
 ## Common Mistakes
 - **Optimizing Without Profiling:** Guessing at bottlenecks or reporting averages instead of p95/p99 tail latency.
 - **Load-Testing Production:** Firing synthetic traffic spikes at live user environments.

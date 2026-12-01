@@ -48,7 +48,8 @@ Use this matrix to determine which sub-skill to invoke:
 │  Target Platform:                                                   │
 │  ├── Web/HTML5 ──────────────────────────────────────────────────► │
 │  │   ├── 2D only ────────────────► Phaser 4                     │
-│  │   ├── 3D/WebGL ──────────────► Three.js                      │
+│  │   ├── 3D/WebGL (glTF/PBR) ────► Three.js                     │
+│  │   ├── 3D/WebGL (micro/custom) ► Custom WebGL2/WebGPU         │
 │  │   └── Multiplayer ────────────► Phaser 4 + Backend           │
 │  │                                                               │
 │  ├── Mobile (iOS/Android) ──────────────────────────────────────► │
@@ -104,11 +105,12 @@ Use this matrix to determine which sub-skill to invoke:
 - **Key Features:** WebGL/Canvas rendering, physics (Arcade/Impact/Matter)
 - **Supported by:** `phaser4-engineer`
 
-### Three.js
-- **Best for:** WebGL 3D, 3D web experiences
-- **Languages:** JavaScript/TypeScript
-- **Key Features:** WebGL abstraction, 3D rendering, animations
+### Three.js / Lightweight WebGL2 & WebGPU
+- **Best for:** WebGL/WebGPU 3D games and interactive 3D web experiences
+- **Languages:** JavaScript/TypeScript, GLSL/WGSL
+- **Key Features:** Three.js scene/glTF/PBR/WebXR abstraction; lightweight custom WebGL2/WebGPU is also a valid option when zero-dep/bundle budgets or specialized multi-pass shader pipelines warrant it (preserve existing project engines — never force rewrites)
 - **Supported by:** `threejs-engineer`
+- **Load On Demand:** [web3d-optimization-and-batching.md](../threejs-engineer/references/web3d-optimization-and-batching.md), [procedural-worlds-and-streaming.md](../threejs-engineer/references/procedural-worlds-and-streaming.md), and [brushwild-recipe-map.md](../threejs-engineer/references/brushwild-recipe-map.md)
 
 ## Routing Logic
 
