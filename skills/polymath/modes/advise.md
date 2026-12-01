@@ -29,7 +29,7 @@ Load this mode when the user faces a decision — technical, business, or strate
 3. **Present with recommendation:**
 
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "[Comparison summary]. My recommendation: [option] because [reason].",
   "header": "Technical Decision: [topic]",
   "options": [

@@ -9,7 +9,7 @@ triggers: []
 used_by: [all]
 related: []
 supersedes: []
-superseded_by: self-improving-loop
+superseded_by: research-gate
 ---
 # Execution Blocker Loop Protocol
 

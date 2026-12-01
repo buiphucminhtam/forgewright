@@ -1,63 +1,30 @@
 ---
 name: code-reviewer-python
-description: "Orchestrates static analysis, type checking, error-handling validation, and testing audits for Python codebases. Use when the user requests Python code reviews, mypy/ruff checks, pytest/hypothesis test validations, or memory/resource leak analysis."
+description: "Use for Python code reviews, ruff and mypy static typing checks, exception-handling audits, context-manager resource safety, async hygiene, and pytest/Hypothesis review."
 version: 1.0.0
 ---
 
 # Code Reviewer Python (LITE)
 
-## SOLVE Step 2: GROUND (Code Reviewer Python Domain Slots)
+## Scope & Exclusions
+Own Python-specific code review: static typing, exception boundaries, resource cleanup, async/concurrency pitfalls, idiomatic packaging, and test oracle quality. **Not for** implementing Python services (`software-engineer-python`), ML experimentation (`data-scientist`), or formal security pentesting (`security-engineer`).
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target Python environment, dependencies, and modules are defined | `cat requirements.txt \|\| cat pyproject.toml \|\| cat setup.cfg` | ... | Observed command exit code & stdout confirming target python environment, dependencies, |
-| Static analysis and formatting packages are configured | `cat pyproject.toml \| grep -E \"(ruff\|mypy\|black\|flake8\|bandit)\"` | ... | Observed command exit code & stdout confirming static analysis and formatting packages |
+| Python version & dependency manifests | Read `pyproject.toml` / `requirements.txt` / `ruff.toml` and `python3 --version` | ... | Verified Python version, linters (`ruff`, `mypy`, `pyright`), and test runner |
+| Changed Python modules & diff scope | Run `git diff --stat -- '*.py'` | ... | Exact changed modules, symbols, and blast radius |
 
-## SOLVE Step 3: DECOMPOSE (Code Reviewer Python Domain Slots)
+## SOLVE Step 3: DECOMPOSE
 Format: `n. ACTION | TARGET | CHECK`
 
-1. AUDIT | Run static analysis checkers, linters, and type checkers on Python modules | Ensure `ruff check`, `black --check`, and `mypy` return zero syntax, style, or type-safety warnings.
-2. VERIFY | Review error handling patterns, exception contexts, and resource cleanups | Ensure all file or socket handles utilize context managers (`with`) and exception boundaries avoid silent passes.
-3. TEST | Validate module behaviors using property-based (Hypothesis) and mutation tests | Verify that test suites pass cleanly via `pytest` and mutation scores meet configured Quality Gate criteria.
+1. STATIC & TYPE GATE | Changed Python files | Run `ruff check`, `ruff format --check` (or project formatter), and `mypy`/`pyright`; reject blanket `# type: ignore` / `# noqa` suppression without justification.
+2. ERRORS & RESOURCES | Exception blocks, file/DB/network I/O, mutability | Verify no bare `except:` or silent `except Exception: pass`, explicit `with`/`async with` context managers, no mutable default args, and no blocking I/O inside `async def`.
+3. TESTS & SECURITY BOUNDARY | Pytest / Hypothesis suites & negative paths | Verify tests exercise real behavior and failure paths without weakening oracles; escalate injection/deserialization (`pickle`, `yaml.load`, `shell=True`) to `security-engineer`.
+4. EVIDENCE | Direct review findings (`P0`–`P3` by `file:line`) | Record exact command outputs and Schema v2 `tree_sha` (`VERIFY.md`); never write transient review files to canonical `docs/`.
 
-## Common Mistakes Checklist
-- **Mutable Default Arguments**: Specifying mutable collections (e.g., `def append_to(element, target=[])`) as default parameter values, causing state leaks and shared references across subsequent calls.
-- **Silent Exception Masking**: Implementing broad, unlogged try-except blocks (e.g., `except Exception: pass`) that catch and mask critical system failures like KeyboardInterrupt or memory errors.
-- **Missing or Incomplete Context Managers**: Failing to open file systems, databases, or process stream handles within safe context managers (`with`), triggering unmanaged resource leaks on execution crashes.
-- **Dynamic Class Binding and Local Symbol Pollution**: Polluting namespace scopes using raw wildcard imports (e.g., `from module import *`) instead of explicit references, complicating symbols resolution.
-- **Non-Compliant Documentation Layout**: Saving Python review logs, guidelines, or analysis ADRs under `docs/` using CamelCase, spaces, or uppercase characters instead of strictly lowercase kebab-case.
-
-### Step 1: Ground active python workspace configurations
-```bash
-cat requirements.txt
-python3 --version
-```
-
-### Step 2: Review Python service class `src/services/data_processor.py` for common issues
-```python
-from typing import List, Optional
-
-class DataProcessor:
-    # Corrected: Enforcing default-safe None reference to prevent mutable state leaks
-    def __init__(self, default_tags: Optional[List[str]] = None) -> None:
-        self.tags: List[str] = default_tags if default_tags is not None else []
-
-    # Corrected: Utilizing explicit context manager (with) to guarantee file closures
-    def load_records(self, filepath: str) -> List[str]:
-        records: List[str] = []
-        try:
-            with open(filepath, "r", encoding="utf-8") as f:
-                for line in f:
-                    records.append(line.strip())
-        except FileNotFoundError as err:
-            # Corrected: Avoided broad 'except Exception: pass', capturing and logging explicitly
-            print(f"Error: Target file not found: {filepath}. Details: {err}")
-            raise
-        return records
-```
-
-### Step 3: Execute the static analysis, type checking, and unit testing runs
-```bash
-ruff check src/services/data_processor.py
-mypy --strict src/services/data_processor.py
-pytest -v tests/test_data_processor.py
-```
+## Common Mistakes
+- **Mutable Default Arguments:** `def fn(items=[])` sharing mutated state across calls instead of `items: list[str] | None = None`.
+- **Silent Exception Masking:** Broad `except Exception: pass` hiding bugs, cancellation, or corrupted state.
+- **Unclosed Handles / Subprocess Leaks:** Opening files, sockets, or subprocesses outside `with` blocks or without timeouts.
+- **Blocking the Event Loop:** Running synchronous `requests`/disk/CPU calls directly inside `asyncio` coroutines.

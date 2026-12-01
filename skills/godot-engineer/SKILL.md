@@ -1,10 +1,6 @@
 ---
 name: godot-engineer
-description: >
-  [production-grade internal] Builds Godot Engine games with GDScript/C# —
-  scene tree architecture, signal-based communication, shader language,
-  multiplayer networking, and export configuration.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use when building or maintaining Godot 4 games with GDScript or C#: scene tree architecture, signals, custom resources, shaders, object pooling, and export presets. Excludes Godot multiplayer netcode (godot-multiplayer) and GDD design."
 version: 2.0.0
 author: forgewright
 tags: [godot, gdscript, scene-tree, signals, shaders, multiplayer, game-development]
@@ -14,17 +10,11 @@ tags: [godot, gdscript, scene-tree, signals, shaders, multiplayer, game-developm
 
 > **Version 2.0** — Comprehensive production-grade skill with full game architecture, component patterns, and export workflows.
 
-## Protocols
-
-!`cat skills/_shared/protocols/3d-spatial-foundations.md 2>/dev/null || true`
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+## Scope, Verifiers & Conditional References
+- **Owns:** Godot 4.x scene tree architecture, GDScript/C# gameplay components, `.tres` custom resources, autoload services, signal lifecycles, shaders, node pooling, and export configurations.
+- **Not For:** Multiplayer replication/ENet/WebRTC netcode (`godot-multiplayer`), GDD/economy design (`game-designer`), or production art direction (`art-director`).
+- **Conditional References:** Read `skills/_shared/protocols/3d-spatial-foundations.md` (for 3D scenes), `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, and `.production-grade.yaml` when applicable.
+- **Deterministic Verifiers:** Run `godot --headless --check-only` / script parse checks, GUT or GdUnit4 unit/scene tests, signal-teardown leak checks, and export dry-runs with `VERIFY.md` Schema v2 evidence. For clarifications, present concise structured options with a clear default.
 
 ---
 

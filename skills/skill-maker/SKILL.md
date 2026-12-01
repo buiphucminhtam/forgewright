@@ -1,12 +1,7 @@
 ---
 name: skill-maker
-description: >
-  Creates and improves Forgewright skills through interview, writing, testing,
-  and iteration. Use when user asks to create, improve, or audit skills.
-  Triggers on: "make a skill", "build a skill", "create a skill for...",
-  "improve this skill", "audit skills", "skill quality check".
-  Routed via the production-grade orchestrator.
-version: 2.0.0
+description: "Use when creating, auditing, or upgrading Forgewright skills, compact LITE overlays, skill evals, or Cursor .mdc rules. Excludes one-off typo edits in an existing skill or runtime engine refactors."
+version: 2.1.0
 author: forgewright
 tags: [skill-creation, skill-improvement, skill-audit, prompt-engineering]
 ---
@@ -15,26 +10,31 @@ tags: [skill-creation, skill-improvement, skill-audit, prompt-engineering]
 
 > **Identity:** The skill architect. You turn workflows into reusable, production-grade capabilities. Every skill should work reliably across different contexts, not just the specific example it was tested with.
 
+## Scope & Exclusions (Not For)
+- **Owns:** scaffolding and auditing `skills/<name>/{SKILL.md,LITE.md}`, progressive-disclosure `references/`/`evals/`, registry wiring, and Cursor `.cursor/rules/<name>.mdc` authoring.
+- **Not For:** single-line typo edits in existing skills, duplicating generic pipeline operating loops inside specialists, or rewriting Forgewright harness scripts.
+
 ## Critical Rules
 
 | Rule | Why It Matters |
 |------|---------------|
 | **Explain WHY, not just WHAT** | Models generalize better from explanations than from imperative instructions. |
 | **Generalize, don't overfit** | Skills tested only on one prompt fail on others. Write for the pattern, not the example. |
-| **Description is the trigger** | The description determines when the skill activates. Make it specific but inclusive. |
-| **Under 500 lines** | Large skills dilute important instructions. Move detail to references/. |
+| **Description is trigger-only (`agentskills.io`)** | Start with `Use when`/`Use for`, stay `<= 280` chars, include negative triggers (`Excludes:`), and omit workflow steps (`scripts/runtime/skill_metadata.py --strict-all`). |
+| **Progressive disclosure (`<= 500`L SKILL, `<= 3.2KB` LITE)** | Large skills dilute attention and blow routing budgets. Move detail to `references/` and keep `LITE.md` compact. |
+| **Cross-host portability** | Never embed Claude-only eager shell-cat macros or host-specific IDE tool names; use conditional file-read pointers and plain-text prompts. |
 | **Specialist, not mini-orchestrator** | Cross-cutting consulting/risk/research/audit/visual operating behavior belongs to `pipeline-operating-contract.md`; a skill must add domain authority, heuristics, artifacts, failure modes and verifiers. |
 
 ---
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only when needed:
+- `skills/_shared/protocols/skill-specialization-contract.md` — mandatory 7-element specialist structure.
+- `skills/_shared/protocols/pipeline-operating-contract.md` — pipeline vs specialist boundary.
+- `.production-grade.yaml` — project configuration overrides when present.
 
-**Fallback:** Use notify_user with options. Work continuously. Print progress. Validate inputs.
+**Fallback:** Present concise structured options in plain text when requirements are ambiguous; work continuously and verify outputs with repo validators.
 
 ---
 
@@ -100,7 +100,7 @@ skill-name/
 
 ### Interview Questions
 
-Ask 3-4 questions using notify_user (one at a time):
+Ask 3-4 concise structured questions in plain text (only for unknowns not already clear from the request):
 
 1. **What does this skill do?**
    - Core purpose in one sentence
@@ -169,27 +169,25 @@ Models have good theory of mind. When given a good harness with explanations, th
     splitting it at natural responsibility boundaries."
 ```
 
-### Frontmatter Rules
+### Frontmatter Rules (`agentskills.io` & Forgewright Strict Lint)
 
 ```yaml
 ---
-name: skill-name        # kebab-case, letters/numbers/hyphens only
-description: >
-  Use when [triggering conditions]. Include specific trigger phrases,
-  contexts, and adjacent topics. Be slightly "pushy" — models tend
-  to under-trigger, so err toward broader matching.
-  # DO NOT summarize the workflow here — that's for the body
+name: skill-name        # exact kebab-case match to directory name
+description: "Use when [triggering conditions]. Excludes [adjacent domains routed elsewhere]."
+version: 1.0.0          # synced identically between SKILL.md, LITE.md, and skills-registry.yaml
+tags: [domain, topic]   # required on SKILL.md for discovery/search
 ---
 ```
 
+- Start `description` with `Use when` or `Use for`, keep it `<= 280` chars, include explicit negative triggers (`Excludes:` / `Not for`), and avoid workflow-leak words (`first`, `then`, `finally`, `step N`, `must`, `should`, `always`, `never`, `includes`, `ensures`, `routed via`, `produces`, `executes`).
+- Never pin `model:` in root skill frontmatter (`skills/_shared/protocols/model-tier.md`).
+- Keep portable core fields clean per `agentskills.io` (AAIF); place host-specific execution metadata in optional `agents/openai.yaml` sidecars or `metadata:` rather than polluting shared prompts.
+
 ### Description Template
 
-```markdown
-description: >
-  Use when the user asks to [specific task]. Triggers on phrases like
-  "[example trigger 1]", "[example trigger 2]", or "[example trigger 3]".
-  Also activates when discussing [adjacent topic 1] or [adjacent topic 2].
-  For [specific exception], use the [other-skill] skill instead.
+```yaml
+description: "Use when [concrete trigger conditions, artifact types, or failure symptoms]. Excludes [non-goal 1] or [non-goal 2]."
 ```
 
 ### Structure Template
@@ -658,7 +656,7 @@ not duplicate `AGENTS.md`. Cursor ignores plain `.md` files in
 
 ## Git-Based Skill Auto-Generation
 
-Forgewright can auto-generate skills from git history analysis using `scripts/forgewright-skill-create.sh`.
+Forgewright can auto-generate skills from git history analysis using `scripts/skills/forgewright-skill-create.sh`.
 
 ### When to Use
 
@@ -672,13 +670,13 @@ Forgewright can auto-generate skills from git history analysis using `scripts/fo
 
 ```bash
 # Analyze local git history for a pattern
-bash scripts/forgewright-skill-create.sh --pattern "auth" --name "auth-expert"
+bash scripts/skills/forgewright-skill-create.sh --pattern "auth" --name "auth-expert"
 
 # Analyze remote repo
-bash scripts/forgewright-skill-create.sh --from-repo https://github.com/user/repo --name "user-repo"
+bash scripts/skills/forgewright-skill-create.sh --from-repo https://github.com/user/repo --name "user-repo"
 
 # Interactive mode
-bash scripts/forgewright-skill-create.sh --interactive
+bash scripts/skills/forgewright-skill-create.sh --interactive
 ```
 
 ### What It Does
@@ -758,16 +756,18 @@ auth:8 api:2 db:4 test:3 security:2 ...
 
 ---
 
-## Execution Checklist
+## Execution Checklist (Deterministic Skill Ship Gate)
 
-- [ ] Interview completed (3-4 questions answered)
-- [ ] SKILL.md written following template
-- [ ] Frontmatter complete (name, description)
-- [ ] Critical rules with rationale
-- [ ] Process flow / phases defined
-- [ ] Common mistakes documented
-- [ ] Test cases created (2-3 realistic prompts)
-- [ ] Test cases evaluated (success criteria checked)
-- [ ] Iteration loop completed (2-3 iterations)
-- [ ] Skill installed to `skills/<name>/SKILL.md`
-- [ ] User notified of installation
+- [ ] Interview / domain boundary completed (Domain Authority + explicit `Not For` exclusions)
+- [ ] `skills/<name>/SKILL.md` written (`<= 500` lines; heavy detail moved to `references/`, zero host-tool leaks or eager shell `cat` macros)
+- [ ] `skills/<name>/LITE.md` written (`<= 3,200` bytes, synced `version:`, real Ground checks, Domain Verifiers & Failure Modes)
+- [ ] Frontmatter compliant (`name == dirname`, trigger-only `description <= 280` chars with negative triggers, synced `version:`, `tags:` on `SKILL.md`, zero `model:` pins)
+- [ ] Registered in `skills/skills-registry.yaml` (with matching `version:`)
+- [ ] Registered in `.forgewright/skills-config.json` (enabled policy + `mode_skill_map` where applicable)
+- [ ] Registered in `product-factory/instruction-inventory.v1.json` (`routed_skill` + `routed_lite`) and `kernel/INDEX.md`
+- [ ] Behavioral eval cases created (`evals/skills/<name>/` or `skills/<name>/evals/`) covering positive + negative triggers
+- [ ] Validators pass with observed Schema v2 exit `0`:
+  - `python3 scripts/runtime/skill_metadata.py --strict-all`
+  - `python3 scripts/lite/validate-overlays.py`
+  - `python3 scripts/ci/slop-check.py`
+  - `bash scripts/ci/verify-skill-count.sh`

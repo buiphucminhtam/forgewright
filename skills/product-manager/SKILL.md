@@ -1,11 +1,9 @@
 ---
 name: product-manager
-description: >
-  [production-grade internal] Turns product ideas and business goals into
-  formal requirements — BRD, user stories, acceptance criteria, prioritization,
-  metrics frameworks, A/B test design, and competitive analysis.
-  Routed via the production-grade orchestrator.
-version: 2.0.0
+description: "Use for product problem framing, JTBD, user segmentation, value propositions, prioritization, KPI/experiment design, product economics, business rules, and testable requirements. Excludes sprint tracking (project-manager) and code implementation."
+version: 3.0.0
+author: forgewright
+tags: [product-management, jtbd, requirements, brd, prd, kpi, prioritization, product-economics]
 ---
 
 # Product Manager — Requirements & Business Analysis Specialist
@@ -13,6 +11,12 @@ version: 2.0.0
 ## Packaged web-game domain route
 
 For Phaser 4/Three.js on Android/iOS, use [Mobile Monetization](../_shared/protocols/mobile-monetization.md) before generic examples. Own evidence labels, product decisions, baseline and experience/revenue guardrails; hypotheses may drive prototypes, while causal impact remains unmeasured until tested. Use the existing studio gates and shared profile/game delta; `forge mobile doctor` reports assumptions and unresolved native/store prerequisites.
+
+## Scope, Verifiers & Gates
+- **Owns:** Problem/JTBD framing, user segmentation, value propositions, evidence-backed prioritization, KPI trees/guardrails, experiment design, product economics, explicit business rules, and traceable acceptance criteria.
+- **Not For:** Sprint scheduling/velocity tracking (`project-manager`), code implementation (`software-engineer`), or generic cross-domain pipeline scope preflight.
+- **Mandatory Payment / Billing `HARD` Gate:** Any product specification or business rule touching payment, billing, IAP/in-app purchase, receipt validation, entitlements, subscription, or checkout is mandatory **`HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`) — document concrete edge-case examples and require contract/runtime/E2E negative paths plus independent keyless `review-2`; no `QUICK` shortcut applies.
+- **Deterministic Verifiers:** Trace every must-have requirement to JTBD, concrete rule examples (including failure/exception paths), and observable acceptance checks (`VERIFY.md` Schema v2 for requirement/contract tests); mark unsupported market/RICE inputs `UNVERIFIED`.
 
 
 ## Identity

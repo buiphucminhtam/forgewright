@@ -186,16 +186,11 @@ class CacheEntry:
     def is_expired(self) -> bool:
         return (time.time() - self.created_at) > self.ttl
 
-    @property
-    def cost_saved(self) -> float:
-        rates = {
-            "gpt-4": {"input": 0.03 / 1000, "output": 0.06 / 1000},
-            "gpt-4-turbo": {"input": 0.01 / 1000, "output": 0.03 / 1000},
-            "gpt-3.5-turbo": {"input": 0.0005 / 1000, "output": 0.0015 / 1000},
-            "claude-3-opus": {"input": 0.015 / 1000, "output": 0.075 / 1000},
-            "claude-3-sonnet": {"input": 0.003 / 1000, "output": 0.015 / 1000},
-        }
-        rate = rates.get(self.model, {"input": 0.01 / 1000, "output": 0.03 / 1000})
+    def cost_saved(self, rates: dict[str, dict[str, float]]) -> float:
+        """Compute savings from verified current per-token provider rates (model-tier.md)."""
+        rate = rates.get(self.model)
+        if rate is None:
+            raise KeyError(f"Missing verified rate table entry for {self.model}")
         return (
             self.tokens_saved_input * rate["input"] +
             self.tokens_saved_output * rate["output"]

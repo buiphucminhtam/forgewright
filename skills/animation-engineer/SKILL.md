@@ -1,21 +1,9 @@
 ---
 name: animation-engineer
-description: >
-  Use for real-time game animation systems and craft: 2D spritesheet and
-  frame-by-frame animation (smear frames, holds, pivot/anchor stability,
-  hitboxes), 2D skeletal runtimes (Spine, Rive, Godot Skeleton2D, Unity 2D
-  Animation), 3D character animation (rigging, retargeting, blend trees, state
-  machines, IK, root motion, montages), procedural animation (second-order
-  spring dynamics, Verlet chains, recoil/squash-stretch), combat frame data
-  (startup/active/recovery/cancel windows, hitstop clock splitting), and
-  anim-VFX-SFX synchronization. Vietnamese triggers: "hoạt ảnh game",
-  "hoạt ảnh nhân vật", "sprite sheet", "chu kỳ di chuyển", "khung hình tấn công",
-  "chuyển động nhân vật", "hitstop". Excludes pure web DOM/CSS/React UI
-  transitions (route those to motion-director and emil-design-eng) and video
-  editing.
+description: "Use for game animation systems: 2D spritesheets, smear frames, pivot stability, Spine/Rive/Skeleton2D, 3D rigs/blend trees/IK/montages, procedural springs, combat frame data, and hitstop."
 version: 2.0.0
-author: forgewright
 tags: [game-animation, spritesheet, skeletal, procedural, ik, frame-data, hitstop, spine, rive]
+author: forgewright
 ---
 
 # Game Animation Engineer
@@ -101,3 +89,8 @@ Deliver:
 2. Engine-native animation controller / procedural solver code with clean cancellation and disposal.
 3. Deterministic evidence: `sprite-anim-qc.py` JSON + contact sheet (for 2D sprites), `game_asset_import.py` receipt, unit tests for frame-data/spring framerate invariance, and temporal `vision-review.sh --type animation` verdict.
 4. Handoff exact marker IDs and timing frames to [game-asset-vfx](../game-asset-vfx/SKILL.md) and [game-audio-engineer](../game-audio-engineer/SKILL.md); return rule/balance/camera findings as `DOMAIN_FINDING`.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** pure web DOM/CSS/React UI transitions (`motion-director` / `emil-design-eng`) or standalone particle/shader craft (`game-asset-vfx`).
+- **Deterministic Verifier:** Run `python3 scripts/art-direction/sprite-anim-qc.py` (2D), unit-test frame-data/spring invariance (30/60/120Hz), and review temporal strips via `vision-review.sh --type animation`.

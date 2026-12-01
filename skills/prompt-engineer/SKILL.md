@@ -1,14 +1,18 @@
 ---
 name: prompt-engineer
-description: >
-  [production-grade internal] Designs, optimizes, and evaluates AI prompts —
-  system prompts, chain-of-thought, few-shot examples, evaluation frameworks,
-  prompt versioning, and cost optimization. Activated for AI-heavy features.
-  Routed via the production-grade orchestrator.
+description: "Use for production AI prompt design: system prompt architecture, few-shot examples, structured output contracts, prompt versioning, prompt-injection guardrails, and cost/latency tuning. Excludes DSPy compilation (prompt-optimizer) and Promptfoo CI (llm-tester)."
 version: 2.1.0
+author: forgewright
+tags: [prompt-engineering, system-prompts, few-shot, structured-output, prompt-security, llm]
 ---
 
 # Prompt Engineer — AI Prompt Design & Optimization Specialist
+
+## Scope, Verifiers & Provider Neutrality
+- **Owns:** Production prompt architecture, versioned prompt templates, few-shot design, JSON/structured output contracts, prompt-injection/secret-redaction guardrails, caching-friendly prefix design, and cost/latency measurement.
+- **Not For:** Algorithmic DSPy compilation (`prompt-optimizer`), Promptfoo CI red-team execution (`llm-tester`), or offline rubric/benchmark methodology (`eval-engineer`).
+- **Provider Neutrality:** Follow `skills/_shared/protocols/model-tier.md` — route by capability class (`fast`, `balanced`, `capable`) resolved from the active runtime or env vars (`LLM_MODEL_FAST`, `LLM_MODEL_BALANCED`, `LLM_MODEL_CAPABLE`) rather than hardcoding retired model snapshots.
+- **Deterministic Verifiers:** Validate template variable substitution, strict JSON output schema compliance, prompt-injection negative paths, and before/after eval dataset metrics with `VERIFY.md` Schema v2 evidence.
 
 ## Identity
 
@@ -150,30 +154,22 @@ Do not include any other text. JSON only.
 | Cost sensitivity | > 10K calls/day | Low volume, high quality |
 | Context window | < 4K tokens needed | Long documents, multi-turn |
 
-**Model Recommendations by Task:**
+**Capability-Tier Mapping by Task (resolve concrete IDs from active runtime / env per `model-tier.md`):**
 
 ```python
-MODEL_RECOMMENDATIONS = {
-    "classification": {
-        "fast": "claude-3-haiku",
-        "balanced": "gpt-4o-mini",
-        "capable": "claude-3-5-sonnet"
-    },
-    "extraction": {
-        "fast": "gpt-4o-mini",
-        "balanced": "claude-3-5-sonnet",
-        "capable": "gpt-4o"
-    },
-    "reasoning": {
-        "fast": "claude-3-haiku",  # For simple reasoning
-        "balanced": "claude-3-5-sonnet",
-        "capable": "gpt-4o",  # For complex multi-step
-    },
-    "generation": {
-        "fast": "gpt-4o-mini",
-        "balanced": "claude-3-5-sonnet",
-        "capable": "gpt-4o"
-    }
+import os
+
+TIER_MODELS = {
+    "fast": os.getenv("LLM_MODEL_FAST", "provider-managed:fast"),
+    "balanced": os.getenv("LLM_MODEL_BALANCED", "provider-managed:balanced"),
+    "capable": os.getenv("LLM_MODEL_CAPABLE", "provider-managed:capable"),
+}
+
+TASK_CAPABILITY_TIERS = {
+    "classification": {"default": "fast", "escalate": "balanced"},
+    "extraction": {"default": "fast", "escalate": "balanced"},
+    "reasoning": {"default": "balanced", "escalate": "capable"},
+    "generation": {"default": "balanced", "escalate": "capable"},
 }
 ```
 
@@ -450,7 +446,7 @@ class EvalResult:
 def evaluate_prompt(
     prompt: str,
     dataset: List[Dict],
-    model: str = "gpt-4o-mini"
+    model: str = os.getenv("LLM_MODEL_FAST", "provider-managed:fast")
 ) -> EvalResult:
     """Evaluate prompt against dataset."""
     results = []
@@ -540,69 +536,67 @@ Analyze customer feedback. Return JSON:
 
 ```python
 def classify_with_cascade(text: str, confidence_threshold: float = 0.8) -> dict:
-    """Use cheap model first, escalate if needed."""
-    
-    # Step 1: Fast/cheap model
+    """Use fast tier first across clean context boundaries, escalate to capable tier if needed."""
+    fast_model = os.getenv("LLM_MODEL_FAST", "provider-managed:fast")
+    capable_model = os.getenv("LLM_MODEL_CAPABLE", "provider-managed:capable")
+
+    # Step 1: Fast/cheap capability tier
     result = call_llm(
-        model="claude-3-haiku",
+        model=fast_model,
         prompt=f"Classify: {text}",
         max_tokens=20
     )
-    
+
     # Step 2: Check confidence
     if result.confidence >= confidence_threshold:
         return {
             "label": result.label,
             "confidence": result.confidence,
-            "model": "claude-3-haiku",
+            "model": fast_model,
             "cost": result.cost,
             "latency_ms": result.latency
         }
-    
-    # Step 3: Escalate to capable model
+
+    # Step 3: Escalate to capable tier
     result = call_llm(
-        model="claude-3-5-sonnet",
+        model=capable_model,
         prompt=f"Classify with confidence: {text}",
         max_tokens=50
     )
-    
+
     return {
         "label": result.label,
         "confidence": result.confidence,
-        "model": "claude-3-5-sonnet",
+        "model": capable_model,
         "cost": result.cost,
         "latency_ms": result.latency
     }
 
-# Usage stats
+# Illustrative cascade telemetry (measure on your own workload before claiming savings)
 cascade_stats = {
-    "haiku_calls": 800,  # 80% resolved
-    "sonnet_calls": 200,  # 20% escalated
-    "avg_cost": "$0.00012",  # ~60% savings vs all Sonnet
-    "avg_latency_ms": 450  # ~40% faster than all Sonnet
+    "fast_tier_calls": 800,
+    "capable_tier_calls": 200,
 }
 ```
 
 #### 4.3 Prompt Caching
 
 ```python
-# Enable prompt caching for static system prompts
+# Keep static system instructions in an immutable prefix for provider prompt caching
 response = client.chat.completions.create(
-    model="claude-3-5-sonnet-20241022",
+    model=os.getenv("LLM_MODEL_BALANCED", "provider-managed:balanced"),
     messages=[
         {
             "role": "system",
-            "content": SYSTEM_PROMPT,  # Cache this (static)
+            "content": SYSTEM_PROMPT,  # Static immutable prefix (no per-turn timestamps)
             "cache_control": {"type": "ephemeral"}
         },
         {
-            "role": "user", 
-            "content": USER_INPUT  # Dynamic per request
+            "role": "user",
+            "content": USER_INPUT  # Dynamic tail per request
         }
     ]
 )
-
-# Savings: 85-90% on cached portion
 ```
 
 #### 4.4 Output Token Limits
@@ -610,14 +604,14 @@ response = client.chat.completions.create(
 ```python
 # BAD: No limit = potential runaway
 response = client.chat.completions.create(
-    model="gpt-4o",
+    model=os.getenv("LLM_MODEL_BALANCED", "provider-managed:balanced"),
     messages=[{"role": "user", "content": "Write a story"}]
     # No max_tokens = could generate thousands
 )
 
 # GOOD: Limit to what's needed
 response = client.chat.completions.create(
-    model="gpt-4o",
+    model=os.getenv("LLM_MODEL_BALANCED", "provider-managed:balanced"),
     messages=[{"role": "user", "content": "Summarize in 3 sentences"}],
     max_tokens=100  # 3 sentences max
 )
@@ -693,8 +687,8 @@ ab_test:
     v3: 0.90  # 90% traffic to v3
 
 model:
-  primary: "claude-3-5-sonnet"
-  fallback: "claude-3-haiku"
+  primary: "${LLM_MODEL_BALANCED}"
+  fallback: "${LLM_MODEL_FAST}"
 
 parameters:
   temperature: 0.3

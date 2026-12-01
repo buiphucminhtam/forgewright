@@ -81,7 +81,7 @@ Decision Protocol:
 
 Engagement Mode:
 - Default to EXPRESS mode (fully autonomous, no user approval needed)
-- Skip all notify_user calls (no human is watching)
+- Skip interactive user-prompt calls (no human is watching)
 - Log decisions in commit messages instead
 ```
 

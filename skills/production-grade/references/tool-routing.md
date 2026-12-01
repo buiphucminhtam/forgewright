@@ -21,26 +21,21 @@ When generating prompts for specific AI tools, use the appropriate template and 
 | **GitHub Copilot** | RTF (A) | Exact function signature as docstring |
 | **Cline (Claude Dev)** | ReAct + Stop Conditions (H) | File scope + approval gates + stop conditions |
 
-### Reasoning Models
+### Model Capability Classes (Provider-Neutral per `model-tier.md`)
 
-| Tool | Template | Key Fixes |
-|------|----------|-----------|
-| **Claude (claude.ai)** | RTF/CO-STAR (A/B) | XML tags, explicit length, no over-engineering |
-| **ChatGPT / GPT-5.x** | RTF/CO-STAR (A/B) | Output contract, verbosity control, compact structure |
-| **o3 / o4-mini** | Short clean only | **REMOVE CoT** — they think internally, under 200 words |
-| **Gemini 2.x/3** | CO-STAR (B) | Grounding anchors, citation rules, format locks |
-| **DeepSeek-R1** | Short clean only | **REMOVE CoT**, short instructions only |
-| **Qwen3 (thinking)** | Short clean only | Treat like o3 — no CoT scaffolding |
-| **Qwen3 (non-thinking)** | RTF (A) | Full structure, explicit format, role assignment |
-| **MiniMax** | RTF (A) | Temperature 0-1 only, structured output |
+Resolve exact model IDs and supported parameters from the active runtime per `skills/_shared/protocols/model-tier.md`. Select prompt templates by **capability class** rather than pinning retired model snapshots:
 
-### Local Models
+| Capability Class | Template | Key Fixes |
+|------------------|----------|-----------|
+| **General instruction-following (frontier / balanced)** | RTF/CO-STAR (A/B) | Explicit output contract, XML/structured sections, verbosity control, grounding anchors, CoT optional for multi-step logic |
+| **Dedicated internal-reasoning / thinking models** | Short clean only | **REMOVE explicit CoT scaffolding** — they reason internally; keep goal, constraints, and output schema concise (<200 words) |
+| **Fast / lightweight tier models** | RTF (A) | Short flat prompts, explicit role + strict JSON/format lock, minimal few-shot examples |
 
-| Tool | Template | Key Fixes |
-|------|----------|-----------|
-| **Ollama** | RTF (A) | Ask which model first, shorter prompts, simple structure |
-| **Llama / Mistral** | RTF (A) | Shorter prompts, flat structure, explicit role |
-| **CodeLlama** | File-Scope (G) | Coding-focused prompts, shorter |
+### Local Open-Weight Runtimes
+
+| Runtime | Template | Key Fixes |
+|---------|----------|-----------|
+| **Local serving (Ollama / vLLM / llama.cpp)** | RTF (A) / File-Scope (G) | Verify exact loaded model & context limit first; keep prompts short, flat, and schema-locked |
 
 ### Image/Video AI
 
@@ -72,7 +67,7 @@ When generating prompts for specific AI tools, use the appropriate template and 
 
 - **Claude Code, Devin, AutoGPT** → Template H (ReAct + Stop Conditions)
 - **Cursor, Windsurf, Copilot** → Template G (File-Scope)
-- **o3, o4-mini, R1, Qwen3-thinking** → **REMOVE CoT**, keep under 200 words
-- **Claude, GPT-4o, Gemini** → CoT allowed, use Template E if logic-heavy
+- **Internal-reasoning / thinking models** → **REMOVE CoT**, keep under 200 words
+- **General instruction-following models** → CoT allowed when helpful, use Template E if logic-heavy
 - **Midjourney, SD, DALL-E** → Template I (Visual Descriptor), negative prompts
 - **Complex multi-step** → Template C (RISEN)

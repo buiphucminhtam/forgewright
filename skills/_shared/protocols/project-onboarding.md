@@ -94,10 +94,10 @@ Build a knowledge graph of the codebase for deep structural analysis. Powered by
 
 ### When GitNexus is NOT installed — User Notification
 
-Do NOT silently skip. Pause and present a clear explanation using notify_user:
+Do NOT silently skip. Pause and present a clear explanation via the host's user-prompt mechanism:
 
 ```
-notify_user:
+User prompt:
   "💡 Code Intelligence chưa được cài đặt
 
    Forgewright tích hợp sẵn tính năng Code Intelligence — giúp AI

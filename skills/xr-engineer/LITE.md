@@ -1,72 +1,27 @@
 ---
 name: xr-engineer
-description: "Orchestrates spatial computing, immersive stereoscopic viewport calculations, WebXR interactions, and VR/AR platform rendering setups. Use when the user requests WebXR integration, Unity/Unreal spatial camera layouts, Three.js immersive scenes, coordinate system transforms, or stereoscopic rendering optimizations."
-version: 1.0.0
+description: "Use when building VR, AR, or MR spatial experiences — WebXR, OpenXR, Quest, Vision Pro, hand/gaze/controller input, spatial UI, and stereoscopic comfort optimization. Excludes flat 2D web apps or non-XR game loops."
+version: 2.1.0
 ---
 
-# Xr Engineer (LITE)
+# XR Engineer (LITE)
 
-## SOLVE Step 2: GROUND (Xr Engineer Domain Slots)
+## Scope & Exclusions (Not For)
+Own **immersive VR/AR/MR engineering**: WebXR/OpenXR sessions, stereoscopic single-pass rendering, spatial UI legibility, hand/eye/controller interaction, locomotion comfort, and Quest/Vision Pro/PCVR performance.
+
+**Not For:** flat 2D web/mobile UI (`ui-designer`/`frontend-engineer`), non-XR desktop Three.js scenes (`threejs-engineer`), or backend APIs (`software-engineer`).
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target XR package declarations and 3D dependencies are defined | `cat package.json \| jq '.dependencies \| select(. != null) \| with_entries(select(.key \| match(\"three\\|babylon\\|webxr\\|xr\")))'` | ... | Observed command exit code & stdout confirming target xr package declarations and 3d |
-| Project-specific tech stack and profile configurations are active | `cat .forgewright/project-profile.json` | ... | Observed command exit code & stdout confirming project-specific tech stack and profile |
+| XR runtime & SDK pins | Inspect `package.json` (`three`/`@react-three/xr`/`webxr`), Unity `Packages/manifest.json` (`openxr`), or UE `.uproject` | ... | verified XR SDK versions and target headset platform |
+| Comfort & frame-rate targets | Read target device spec (Quest/Vision Pro/PCVR 72–120Hz, stereo pass, IPD/scale) | ... | documented frame-time budget and locomotion comfort constraints |
+| Local build/test runner | Run project typecheck/unit test command (`vitest`/`tsc`/UTF/UBT) | ... | observed baseline exit code (mark headset-only checks `UNVERIFIED`) |
 
-## SOLVE Step 3: DECOMPOSE (Xr Engineer Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## SOLVE Step 3: DECOMPOSE & VERIFY (Schema v2)
+1. SPATIAL & INPUT | Keep real-world meter scale (`1 unit = 1m`), correct matrix multiplication order (local rotation vs world translation), and comfortable spatial UI placement (1.2–2.5m, angular text legibility) | Support hand/gaze/controller fallbacks and teleport/snap-turn comfort options.
+2. STEREO PERFORMANCE | Enable single-pass instanced/multiview rendering; eliminate per-frame `Vector3`/`Matrix4` GC allocations inside render loops; avoid world-locked camera acceleration that triggers motion sickness | Separate reduced-motion comfort from visual quality tiers.
+3. VERIFY | Run deterministic transform/raycast/interaction unit tests and build checks; test in WebXR emulator or target headset when available | Bind observed test/build outputs and `tree_sha` (`VERIFY.md` Schema v2; mark unmeasured headset FPS/comfort checks `UNVERIFIED`).
 
-1. AUDIT | Validate WebXR viewport layers, transformation matrices, and coordinate boundaries | Ensure matrix hierarchies and spatial translations prevent coordinate drifting.
-2. COMPILE | Construct vertex/fragment shaders or custom spatial translation algorithms | Confirm that interactive raycast calculations resolve intersecting coordinates cleanly.
-3. PROFILE | Analyze frame rates, draw-call batches, and stereoscopic double-render performance | Verify that rendering speeds hit target refresh rate margins (e.g., 90Hz/120Hz) on mobile devices.
-
-## Common Mistakes Checklist
-- **Incorrect Matrix Transformation Order**: Multiplying translation and rotation matrices in the incorrect order (e.g., applying translations before rotations), causing meshes to orbit wildly instead of rotating in place.
-- **Ignoring Stereoscopic Frame Doubling**: Neglecting single-pass instanced rendering, forcing the engine to perform independent draw calls for each eye, degrading frame rates below comfortable immersive bounds.
-- **Unbounded Frame Loop Allocations**: Instantiating new Vector3 or Matrix4 objects inside high-frequency render loops (`requestAnimationFrame`), triggering massive Garbage Collection stutters.
-- **Non-Compliant Document File Naming**: Storing spatial designs, assets specifications, or integration records under `docs/` using CamelCase instead of strictly lowercase kebab-case (e.g., `docs/01-product/XRManager.md` instead of `docs/01-product/xr-manager-spec.md`).
-
-### Step 1: Ground the active XR configuration settings
-```bash
-cat .forgewright/project-profile.json
-cat package.json | grep -E "(three|webxr)"
-```
-```json
-    "three": "^0.160.0",
-    "@types/three": "^0.160.0"
-```
-
-### Step 2: Implement an optimized, frame-rate independent 3D coordinate rotator in `src/spatial/rotator.ts`
-```typescript
-import * as THREE from 'three';
-
-export class SpatialRotator {
-  private target: THREE.Object3D;
-  private rotationSpeed: THREE.Vector3;
-
-  constructor(target: THREE.Object3D, speed: THREE.Vector3) {
-    this.target = target;
-    // Grounded: Rotation speed configured in radians per second
-    this.rotationSpeed = speed;
-  }
-
-  // Frame-rate independent update function
-  public update(deltaTime: number): void {
-    if (deltaTime <= 0) return;
-
-    // Calculate delta step
-    const deltaX = this.rotationSpeed.x * deltaTime;
-    const deltaY = this.rotationSpeed.y * deltaTime;
-    const deltaZ = this.rotationSpeed.z * deltaTime;
-
-    // Correct multiplication order: Apply local rotation before global transform
-    this.target.rotateX(deltaX);
-    this.target.rotateY(deltaY);
-    this.target.rotateZ(deltaZ);
-  }
-}
-```
-
-### Step 3: Run local unit tests to verify rotation transformations
-```bash
-npx vitest run tests/rotator.test.ts
-```
+## Failure Modes
+Incorrect matrix transform order causing orbital drift; skipping single-pass instanced stereo rendering; per-frame `Vector3`/`Matrix4` GC spikes causing reprojection stutter; head-locked UI or forced smooth camera acceleration causing motion sickness.

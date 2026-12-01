@@ -34,10 +34,17 @@ CRASHED_OWNER = r"""
 import json, os, sys, time, uuid
 sys.path.insert(0, sys.argv[1])
 from host_admission import HostAdmission
-from host_resources import inspect_process
+from host_resources import GIB, MemorySnapshot, inspect_process, memory_snapshot
 
 home, project = sys.argv[2], sys.argv[3]
-admission = HostAdmission(home)
+def _capacity_sensor():
+    live = memory_snapshot()
+    assert live.total_bytes > 0, live
+    total = max(live.total_bytes, 16 * GIB)
+    avail = min(total, max(live.available_bytes, 6 * GIB))
+    return MemorySnapshot(total, avail, "normal", "host-capacity-fixture", 0.2)
+
+admission = HostAdmission(home, sensor=_capacity_sensor)
 job = "bootstrap-worker-" + uuid.uuid4().hex
 token = uuid.uuid4().hex + uuid.uuid4().hex
 run = "bootstrap-" + uuid.uuid4().hex
@@ -78,6 +85,7 @@ repo = sys.argv[1]
 sys.path.insert(0, repo)
 sys.path.insert(0, os.path.join(repo, "scripts", "runtime"))
 from tests.unit_tests import test_auto_bootstrap as baseline
+from host_resources import GIB, MemorySnapshot, memory_snapshot
 
 bm = baseline.module()
 bm.BOOTSTRAP_ADMISSION_WAIT_SECONDS = float(os.environ["FW_E2E_WAIT_SECONDS"])
@@ -85,6 +93,22 @@ bm.source_commit = lambda _root: "a" * 40
 bm.gitnexus = baseline.index_fixture
 calls = []
 bm.call_forge = baseline.make_fake_call_forge(bm, calls)
+
+_base_adm = bm.HostAdmission
+
+def _capacity_sensor():
+    live = memory_snapshot()
+    assert live.total_bytes > 0, live
+    total = max(live.total_bytes, 16 * GIB)
+    avail = min(total, max(live.available_bytes, 6 * GIB))
+    return MemorySnapshot(total, avail, "normal", "host-capacity-fixture", 0.2)
+
+class CapacityFixtureAdmission(_base_adm):
+    def __init__(self, home=None, **kwargs):
+        kwargs.setdefault("sensor", _capacity_sensor)
+        super().__init__(home, **kwargs)
+
+bm.HostAdmission = CapacityFixtureAdmission
 if os.environ.get("FW_E2E_FAIL_WORKER_RELEASE") == "1":
     base = bm.HostAdmission
 
@@ -139,8 +163,6 @@ def _rows() -> list[tuple[str, str, str]]:
 
 def _saturate_with_dead_owners(tmp_path: Path) -> list[dict]:
     """Fill every worker slot with leases whose owners have exited."""
-    from host_admission import HostAdmission
-
     holders = []
     for index in range(2):
         holder = _crash_owner(tmp_path / f"crashed-owner-{index}")
@@ -148,7 +170,7 @@ def _saturate_with_dead_owners(tmp_path: Path) -> list[dict]:
             break  # The host cap is already reached by earlier dead owners.
         holders.append(holder)
     assert holders, "the first dead owner must have been granted a worker slot"
-    admission = HostAdmission(_admission_home())
+    admission = _capacity_admission_class()(_admission_home())
     try:
         with admission.transaction():
             admission.refresh()
@@ -164,7 +186,6 @@ def _hold_heavy_slot_with_dead_owner(tmp_path: Path) -> list[dict]:
     """The reviewer's field case: one dead owner keeps a worker and the heavy
     slot quarantined, while a second worker slot stays free."""
     import host_resources
-    from host_admission import HostAdmission
 
     sample = host_resources.memory_snapshot()
     assert sample.worker_limit >= 2, (
@@ -174,7 +195,7 @@ def _hold_heavy_slot_with_dead_owner(tmp_path: Path) -> list[dict]:
     holder = _crash_owner(tmp_path / "crashed-heavy-owner", heavy=True)
     assert holder["state"] == "active"
     assert holder["heavy"]["state"] == "active"
-    admission = HostAdmission(_admission_home())
+    admission = _capacity_admission_class()(_admission_home())
     try:
         with admission.transaction():
             admission.refresh()
@@ -190,10 +211,9 @@ def _fill_project_queue(project: Path) -> list[tuple[str, str]]:
     """Reach the store's per-project limit with live, owned reservations."""
     import uuid
 
-    from host_admission import HostAdmission
     from host_admission_store import MAX_PER_PROJECT
 
-    admission = HostAdmission(_admission_home())
+    admission = _capacity_admission_class()(_admission_home())
     jobs = []
     try:
         for _ in range(MAX_PER_PROJECT):
@@ -214,9 +234,7 @@ def _fill_project_queue(project: Path) -> list[tuple[str, str]]:
 
 
 def _release_filled_queue(jobs: list[tuple[str, str]]) -> None:
-    from host_admission import HostAdmission
-
-    admission = HostAdmission(_admission_home())
+    admission = _capacity_admission_class()(_admission_home())
     try:
         for job, token in jobs:
             assert admission.release(job, token, os.getpid())["state"] == "released"
@@ -225,9 +243,7 @@ def _release_filled_queue(jobs: list[tuple[str, str]]) -> None:
 
 
 def _reconcile(holders: list[dict]) -> None:
-    from host_admission import HostAdmission
-
-    admission = HostAdmission(_admission_home())
+    admission = _capacity_admission_class()(_admission_home())
     try:
         for holder in holders:
             # A worker cannot be reconciled while its heavy child is reserved.
@@ -263,18 +279,56 @@ def _snapshot(bm, project: Path) -> tuple:
     return bm._read_journal(project), entry, _project_tree(project)
 
 
-@pytest.fixture
-def real_host(bm, fixture, monkeypatch):
-    """Undo the unit fixture's sensor/identity models; keep adapter stubs."""
+def _capacity_admission_class():
+    """Return a real HostAdmission subclass backed by live memory_snapshot() probes
+    with deterministic 2-worker capacity bounds.
+
+    Keeps real SQLite locking, real HostScheduler queuing/quarantine, real OS
+    PID birth-identity checks, and live memory_snapshot() liveness while
+    isolating dead-owner quarantine tests from transient developer-machine load
+    spikes and macOS's 15s observation-warmup / 1-worker estimated cap (which
+    are tested separately by dedicated host telemetry suites).
+    """
     import host_admission
     import host_resources
 
-    monkeypatch.setattr(bm, "HostAdmission", host_admission.HostAdmission)
+    def _sensor():
+        live = host_resources.memory_snapshot()
+        assert live.total_bytes > 0, live
+        total = max(live.total_bytes, 16 * host_resources.GIB)
+        avail = min(total, max(live.available_bytes, 6 * host_resources.GIB))
+        return host_resources.MemorySnapshot(
+            total, avail, "normal", "host-capacity-fixture", 0.2
+        )
+
+    class CapacityFixtureAdmission(host_admission.HostAdmission):
+        def __init__(self, home=None, **kwargs):
+            kwargs.setdefault("sensor", _sensor)
+            super().__init__(home, **kwargs)
+
+    return CapacityFixtureAdmission
+
+
+@pytest.fixture
+def real_host(bm, fixture, monkeypatch):
+    """Keep real HostAdmission, real SQLite store, real PID inspection, and live telemetry probe."""
+    import host_resources
+
+    admission_cls = _capacity_admission_class()
+    monkeypatch.setattr(bm, "HostAdmission", admission_cls)
     monkeypatch.setattr(bm, "inspect_process", host_resources.inspect_process)
     monkeypatch.setattr(bm, "BOOTSTRAP_ADMISSION_WAIT_SECONDS", 2.0)
     sample = host_resources.memory_snapshot()
     assert sample.total_bytes > 0, sample
     return fixture
+
+
+@pytest.fixture
+def two_worker_host(bm, fixture, monkeypatch):
+    """Provide the deterministic 2-worker real-store HostAdmission class."""
+    admission_cls = _capacity_admission_class()
+    monkeypatch.setattr(bm, "HostAdmission", admission_cls)
+    return admission_cls
 
 
 def _cli(
@@ -421,9 +475,9 @@ class _FailingWorkerRelease:
 
     @staticmethod
     def build(bm):
-        import host_admission
+        base = _capacity_admission_class()
 
-        class FailingWorkerRelease(host_admission.HostAdmission):
+        class FailingWorkerRelease(base):
             def release(self, job_id, token, owner_pid, *, quiescent=True):
                 if job_id.startswith("bootstrap-worker-"):
                     raise bm.AdmissionError("injected-worker-release-failure")
@@ -432,7 +486,9 @@ class _FailingWorkerRelease:
         return FailingWorkerRelease
 
 
-def test_runtime_dead_owner_heavy_slot_timeout_is_retryable(bm, real_host, tmp_path):
+def test_runtime_dead_owner_heavy_slot_timeout_is_retryable(
+    bm, real_host, two_worker_host, tmp_path
+):
     project = real_host["project"]
     before = _project_tree(project)
     holders = _hold_heavy_slot_with_dead_owner(tmp_path)
@@ -454,7 +510,7 @@ def test_runtime_dead_owner_heavy_slot_timeout_is_retryable(bm, real_host, tmp_p
 
 
 def test_runtime_dead_owner_heavy_slot_timeout_during_repair_restores_prior(
-    bm, real_host, tmp_path
+    bm, real_host, two_worker_host, tmp_path
 ):
     project = real_host["project"]
     assert bm.ensure(str(project), "automation")["status"] == "ready"
@@ -486,10 +542,8 @@ def test_runtime_project_queue_full_is_retryable(bm, real_host):
 
 
 def test_runtime_heavy_timeout_with_unconfirmed_worker_release_keeps_recovery(
-    bm, real_host, tmp_path, monkeypatch
+    bm, real_host, two_worker_host, tmp_path, monkeypatch
 ):
-    import host_admission
-
     project = real_host["project"]
     holders = _hold_heavy_slot_with_dead_owner(tmp_path)
     monkeypatch.setattr(bm, "HostAdmission", _FailingWorkerRelease.build(bm))
@@ -499,7 +553,7 @@ def test_runtime_heavy_timeout_with_unconfirmed_worker_release_keeps_recovery(
 
     assert caught.value.code == "host_capacity_timeout"
     assert bm._read_journal(project) is not None
-    monkeypatch.setattr(bm, "HostAdmission", host_admission.HostAdmission)
+    monkeypatch.setattr(bm, "HostAdmission", two_worker_host)
     with pytest.raises(bm.BootstrapError) as retry:
         bm.ensure(str(project), "automation")
     assert retry.value.code == "recovery_required"
@@ -509,7 +563,9 @@ def test_runtime_heavy_timeout_with_unconfirmed_worker_release_keeps_recovery(
 # --- heavy slot, queue refusal and unsettled release: e2e tier -------------
 
 
-def test_e2e_cli_dead_owner_heavy_slot_timeout_is_retryable(bm, fixture, tmp_path):
+def test_e2e_cli_dead_owner_heavy_slot_timeout_is_retryable(
+    bm, fixture, two_worker_host, tmp_path
+):
     project = fixture["project"]
     before = _project_tree(project)
     holders = _hold_heavy_slot_with_dead_owner(tmp_path)
@@ -531,7 +587,7 @@ def test_e2e_cli_dead_owner_heavy_slot_timeout_is_retryable(bm, fixture, tmp_pat
 
 
 def test_e2e_cli_dead_owner_heavy_slot_timeout_during_repair_restores_prior(
-    bm, fixture, tmp_path
+    bm, fixture, two_worker_host, tmp_path
 ):
     project = fixture["project"]
     first = _cli("ensure", str(project), "--mode", "automation")
@@ -561,7 +617,7 @@ def test_e2e_cli_project_queue_full_is_retryable(bm, fixture):
 
 
 def test_e2e_cli_heavy_timeout_with_unconfirmed_worker_release_keeps_recovery(
-    bm, fixture, tmp_path
+    bm, fixture, two_worker_host, tmp_path
 ):
     project = fixture["project"]
     holders = _hold_heavy_slot_with_dead_owner(tmp_path)

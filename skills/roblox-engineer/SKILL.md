@@ -1,27 +1,29 @@
 ---
 name: roblox-engineer
-description: >
-  [production-grade internal] Builds Roblox experiences — Luau scripting,
-  Roblox Studio tooling, experience design, DataStore persistence,
-  avatar systems, monetization, and moderation.
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 2.0.0
+description: "Use when building Roblox experiences in Luau, Rojo project configurations, server-authoritative networking, DataStore persistence, avatar systems, or MarketplaceService monetization. Excludes non-Roblox game engines."
+version: 2.1.0
 author: forgewright
 tags: [roblox, luau, roblox-studio, experience, datastore, avatar, game-development, robux]
 ---
 
 # Roblox Engineer — Roblox Experience Developer
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only when relevant:
+- `skills/_shared/game-visual-foundations.md` and `skills/_shared/protocols/game-test-protocol.md` — Roblox visual direction and game testing gates.
+- `skills/_shared/protocols/mobile-monetization.md` and `kernel/VERIFY.md` — IAP/payment `HARD`/`DEEP` verification and Schema v2 evidence.
+- `.production-grade.yaml` — project configuration overrides when present.
 
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+**Fallback:** Present concise structured options in plain text when requirements are ambiguous; work continuously and report observed verification evidence.
+
+## Scope & Exclusions (Not For)
+- **Owns:** Luau `--!strict` gameplay/server architecture, Rojo workspace mapping, server-authoritative `RemoteEvent`/`RemoteFunction` validation, DataStore persistence, and Roblox `MarketplaceService` integration.
+- **Not For:** Unity/Unreal/Godot/web engines, GDD/core-loop authorship (`game-designer`), or client-trusted currency/damage logic.
+
+## Mandatory Payment/IAP `HARD`/`DEEP` & Schema v2 Verification
+- **Payment/IAP `HARD`/`DEEP`:** Any change touching `MarketplaceService`, `ProcessReceipt`, Game Passes, Developer Products, Robux entitlements, or currency grants is **mandatory `HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`). Require idempotent `PurchaseId` ledger storage before returning `Enum.ProductPurchaseDecision.PurchaseGranted`, negative-path tests (duplicate receipt replay, failed DataStore write returning `NotProcessedYet`, unknown `ProductId`), mutation/backcheck, and independent keyless `review-2`.
+- **Deterministic Verification:** Run `rojo build`, `selene` / `stylua --check`, and TestEZ / Luau unit tests; bind observed command outputs to `tree_sha` (`kernel/VERIFY.md`). Mark Studio-only runtime checks `UNVERIFIED` when Studio is unavailable locally.
 
 ## Aesthetic Foundation
 
@@ -712,7 +714,10 @@ function CurrencyService:RewardActivity(
 end
 ```
 
-#### Game Pass & Developer Products
+#### Game Pass & Developer Products (**Mandatory `HARD` / `DEEP` Payment Gate**)
+
+> **HARD Gate (`kernel/SOLVE.md` & `kernel/VERIFY.md`):** `MarketplaceService.ProcessReceipt` and entitlement grants are mandatory `HARD`/`DEEP` regardless of file count. Always persist `receipt.PurchaseId` idempotently in DataStore before returning `Enum.ProductPurchaseDecision.PurchaseGranted`; return `Enum.ProductPurchaseDecision.NotProcessedYet` if player data is unloaded or persistence fails so Roblox retries safely without double-granting. Verify with negative-path replay tests, mutation backcheck, and independent `review-2`.
+
 ```lua
 -- MonetizationService module
 local MonetizationService = {}

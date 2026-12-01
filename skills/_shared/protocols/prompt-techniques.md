@@ -192,23 +192,23 @@ Give your final answer in <answer> tags only.
 - Multi-factor analysis
 
 **When NOT to use:**
-- **o3, o4-mini, DeepSeek-R1, Qwen3 thinking mode** — they reason internally, CoT degrades output
+- **Internal-reasoning / extended-thinking model classes** — models with native hidden chain-of-thought reason internally, and manual CoT scaffolding often degrades output
 - Simple tasks (unnecessary overhead)
 - Creative tasks (CoT can kill natural voice)
 - First-pass information retrieval
 
 ---
 
-## Model-Specific Guidance
+## Capability-Class Guidance
 
-| Model | CoT | Role | XML Tags | Few-Shot |
-|-------|-----|------|----------|----------|
-| Claude | ✅ Yes | ✅ Yes | ✅ Yes | ✅ Yes |
-| GPT-4o | ✅ Yes | ✅ Yes | ⚠️ Sparse | ✅ Yes |
-| o3/o4-mini | ❌ Never | ✅ Yes | ⚠️ Sparse | ✅ Yes |
-| Gemini | ✅ Yes | ✅ Yes | ⚠️ Sparse | ✅ Yes |
-| Local (Llama) | ⚠️ Minimal | ✅ Yes | ❌ Avoid | ⚠️ 2-3 max |
-| DeepSeek-R1 | ❌ Never | ✅ Yes | ⚠️ Sparse | ✅ Yes |
+*(Select concrete models only via `model-tier.md` runtime capability probes; apply prompt techniques by model capability class, not pinned snapshots.)*
+
+| Model Capability Class | Manual CoT | Role | XML Tags | Few-Shot |
+|---|---|---|---|---|
+| General instruction-following (XML-strong) | ✅ Yes | ✅ Yes | ✅ Yes | ✅ Yes |
+| General instruction-following (Markdown-strong) | ✅ Yes | ✅ Yes | ⚠️ Sparse | ✅ Yes |
+| Native internal-reasoning / thinking-mode models | ❌ Never | ✅ Yes | ⚠️ Sparse | ✅ Yes |
+| Small / local open-weight models | ⚠️ Minimal | ✅ Yes | ❌ Avoid | ⚠️ 2-3 max |
 
 ---
 

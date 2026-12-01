@@ -2,6 +2,7 @@
 name: forgewright
 description: "Use when doing substantive software engineering, debugging, testing, review, release, or multi-step product work with the Forgewright plugin installed."
 version: 1.0.0
+tags: [forgewright, orchestrator, plugin, entrypoint, alias, routing]
 ---
 
 # Forgewright — Plugin Entry Workflow
@@ -51,3 +52,8 @@ The plugin package also includes the canonical Forgewright kernel and specialist
 ## Surface boundary
 
 Plugin installation guarantees the bundled skills and trusted lifecycle guidance only. Automatic local setup is permitted only when the user-owned global bootstrap policy is enabled; otherwise the plugin remains skills-only. MCP, Pi, runtime guards, credentials, deploy/publish, billing and other machine-local or sensitive actions keep their own trust/configuration boundaries. Never claim those capabilities merely because the plugin appears installed.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** trivial conversational Q&A or bypassing host-owned bootstrap/policy guardrails.
+- **Deterministic Verifier:** Follow `kernel/VERIFY.md` Schema v2 (`tree_sha`, `output_sha256`, and independent keyless `review-2` for `HARD`/payment scopes) and `kernel/AUDIT.md`.

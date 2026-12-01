@@ -1,29 +1,32 @@
 ---
 name: ui-designer
-description: "Use for information hierarchy, layout, typography, semantic tokens, component states, responsive behavior, accessibility, or visual-system work."
-version: 3.0.0
+description: "Use for information hierarchy, layout, typography, semantic tokens, component states, responsive behavior, accessibility, or UI visual-system contracts. Excludes game mechanics, backend logic, or visual-basis discovery."
+version: 3.1.0
 author: forgewright
 tags: [ui-design, interface-design, ux-design, game-ui, web-ui, interaction-design, component-design, typography, color-theory, responsive-design, accessibility]
 ---
 
 # UI Designer — Interface Design Specialist
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/visual-grounding.md 2>/dev/null || echo "=== Visual Grounding not loaded ==="`
-!`cat skills/_shared/protocols/visual-evidence-library.md 2>/dev/null || echo "=== Visual Evidence Library not loaded ==="`
-!`cat skills/_shared/protocols/ui-style-diversity.md 2>/dev/null || echo "=== UI Style Diversity not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/design-mindset-and-rules.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only the protocols relevant to the current task:
+- `skills/_shared/protocols/ux-ui-production-pipeline.md` — Stage 2, 3 & 8 ownership, DTCG tokens, and 10-skill dispatch precedence.
+- `skills/_shared/protocols/visual-grounding.md` and `skills/_shared/protocols/visual-evidence-library.md` — mandatory visual-basis and UI/HUD grounding gates.
+- `skills/_shared/protocols/ui-style-diversity.md` — material greenfield UI style profile contract.
+- `skills/_shared/protocols/design-mindset-and-rules.md` — operational UI/UX mindset and Gate 3 (`Cổng 3`).
+- `skills/_shared/game-visual-foundations.md` and `skills/_shared/protocols/game-test-protocol.md` — game HUD/UI tasks only.
+- `skills/_shared/protocols/quality-gate.md` and `.production-grade.yaml` — when verifying delivery or reading project overrides.
 
 **Fallback:** Follow kernel proportional execution and report only material progress.
+
+## Scope & Exclusions (Not For)
+- **Owns:** information hierarchy, layout/grid, semantic tokens, typography roles, component anatomy/states, responsive/safe-area matrices, and accessibility contracts.
+- **Not For:** designing game mechanics (`game-designer`), independent market/visual-basis discovery (pipeline-owned), user-research study execution (`ux-researcher`), or production framework state/data plumbing (`frontend-engineer`).
+
+## Deterministic Verification (Schema v2)
+- A build pass alone does not prove visual or responsive quality (`kernel/VERIFY.md`).
+- Run `node scripts/art-direction/ui-dom-probe.mjs <url> --sweep` (plus calculated contrast and project breakpoints/375–1920px overflow checks) and bind observed outputs (`tree_sha` / command exit & output digest) before approval. Static frames cannot prove focus, hover, or motion quality.
 
 ## Pipeline Input Boundary
 

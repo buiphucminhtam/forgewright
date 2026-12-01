@@ -204,4 +204,95 @@ describe('ModelCallGateway', () => {
     ).rejects.toThrow('timed out');
     expect(timeoutCalls).toBe(1);
   });
+
+  it('rejects negative, NaN, and Infinity costs or limits in BudgetLedger and ModelCallGateway (GR-15)', async () => {
+    expect(() => new BudgetLedger({ taskLimit: 0, accountLimit: 10 })).toThrow(/taskLimit/i);
+    expect(() => new BudgetLedger({ taskLimit: -1, accountLimit: 10 })).toThrow(/taskLimit/i);
+    expect(() => new BudgetLedger({ taskLimit: Number.NaN, accountLimit: 10 })).toThrow(
+      /taskLimit/i,
+    );
+    expect(
+      () => new BudgetLedger({ taskLimit: 10, accountLimit: Number.POSITIVE_INFINITY }),
+    ).toThrow(/accountLimit/i);
+
+    const ledger = new BudgetLedger({ taskLimit: 10, accountLimit: 10 });
+    for (const invalidCost of [
+      -1,
+      -0.001,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+    ]) {
+      expect(() => ledger.record('task', 'account', invalidCost)).toThrow(/Invalid cost/i);
+      expect(() => ledger.preflight('task', 'account', invalidCost)).toThrow(
+        /Invalid estimatedCost/i,
+      );
+      expect(() => ledger.reserve('task', 'account', invalidCost)).toThrow(
+        /Invalid estimatedCost/i,
+      );
+    }
+
+    const reserved = ledger.reserve('task', 'account', 2);
+    expect(reserved.reservation).toBeDefined();
+    for (const invalidActual of [-0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => ledger.settle(reserved.reservation!, invalidActual)).toThrow(
+        /Invalid actualCost/i,
+      );
+    }
+    ledger.release(reserved.reservation!);
+
+    const gateway = new ModelCallGateway({ probe, budget: ledger, retry: { maxAttempts: 1 } });
+    await expect(
+      gateway.execute(
+        { taskId: 'neg', accountId: 'account', prompt: 'x', estimatedCost: -5 },
+        provider(async () => ({ output: 'ok' })),
+      ),
+    ).rejects.toThrow(/Invalid estimatedCost/i);
+
+    await expect(
+      gateway.execute(
+        { taskId: 'nan-usage', accountId: 'account', prompt: 'x', estimatedCost: 1 },
+        provider(async () => ({
+          output: 'ok',
+          usage: { inputTokens: -1, outputTokens: 1, cost: 1 },
+        })),
+      ),
+    ).rejects.toThrow(/Invalid usage\.inputTokens/i);
+  });
+
+  it.each([
+    'payment',
+    'billing',
+    'iap',
+    'apple_iap',
+    'in-app-purchase',
+    'receipt',
+    'receipt-validation',
+    'entitlement',
+    'entitlements',
+    'subscription',
+    'checkout',
+  ])('routes mandatory HARD payment signal %j to expert tier (GR-15)', async (signal) => {
+    const gateway = new ModelCallGateway({ probe });
+    const res = await gateway.execute(
+      { taskId: `task-${signal}`, accountId: 'account', riskSignals: [signal], prompt: 'x' },
+      provider(async () => ({ output: 'ok' })),
+    );
+    expect(res.route.tier).toBe('expert');
+
+    // Also verify fail-closed when no expert capability is available.
+    const builderOnlyGateway = new ModelCallGateway({
+      probe: {
+        async probe() {
+          return [{ id: 'builder-only', snapshot: 'v1', tiers: ['builder'] }];
+        },
+      },
+    });
+    await expect(
+      builderOnlyGateway.execute(
+        { taskId: `fail-${signal}`, accountId: 'account', riskSignals: [signal], prompt: 'x' },
+        provider(async () => ({ output: 'x' })),
+      ),
+    ).rejects.toThrow('No capable model');
+  });
 });

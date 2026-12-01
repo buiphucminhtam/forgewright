@@ -14,7 +14,7 @@ Read Phase 1 cost baselines from `analysis/cost-model.md`. Read Phase 2 savings 
 
 Break down costs for every AI/ML API consumed: per-provider, per-model, per-feature, and per-tier (tier1 user-facing, tier2 internal, tier3 batch). Include token counts, call volumes, cache hit rates, and cost saved by caching.
 
-Maintain a pricing reference table for current model rates (GPT-4o, GPT-4o-mini, Claude 3.5 Sonnet, Claude 3 Haiku, etc.). Project costs at current, 5x, and 10x scale with growth rate assumptions.
+Maintain a verified pricing reference table for the active runtime's advertised models (recording first-party pricing URL, retrieval date, and input/cached-input/output rates per `skills/_shared/protocols/model-tier.md`). Project costs at current, 5x, and 10x scale with growth rate assumptions.
 
 Produce updated `analysis/cost-model.md` with per-feature cost breakdown.
 
@@ -90,4 +90,4 @@ Before concluding, verify:
 
 ## Quality Bar
 
-Every cost claim must trace to actual API pricing and measured usage. "LLM costs are high" is not acceptable — "GPT-4 calls for summarization cost $4,200/month (14,000 calls/day x 1,800 avg tokens x $0.01/1K), projected $21,000/month at 5x, reducible to $8,400/month via GPT-4o-mini downgrade with 94% quality retention" is acceptable.
+Every cost claim must trace to verified current official API pricing and measured usage. "LLM costs are high" is not acceptable — "frontier-tier calls for summarization cost $X/month (14,000 calls/day x 1,800 avg tokens x verified rate), projected 5x at growth target, reducible by Y% via fast-tier routing with measured quality retention on the held-out eval set" is acceptable.

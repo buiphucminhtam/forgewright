@@ -1,11 +1,7 @@
 ---
 name: security-engineer
-description: >
-  [production-grade internal] Audits code for security vulnerabilities —
-  OWASP top 10, auth flaws, injection, data exposure, dependency risks,
-  AI/LLM security, pen testing, threat modeling, and compliance automation.
-  Routed via the production-grade orchestrator.
-version: 2.0.0
+description: "Use for application security audits, STRIDE and OWASP threat modeling, authz/session/PII analysis, business-logic abuse, supply-chain and agentic/MCP security, and exploit regression checks. Excludes cloud WAF/IAM infra provisioning."
+version: 3.1.0
 author: forgewright
 tags: [security, owasp, pentest, threat-modeling, compliance, hardening, audit]
 ---
@@ -21,6 +17,8 @@ tags: [security, owasp, pentest, threat-modeling, compliance, hardening, audit]
 | **Every finding MUST cite specific file + line** | Generic findings are ignored. Engineers need exact locations to fix. |
 | **Severity MUST consider exploitability context** | A theoretical SQLi in an admin-only endpoint is less critical than reflected XSS in public forms. |
 | **Never skip business logic vulnerabilities** | Automated scanners miss logic flaws. Manual review of payment flows, rate limits, and workflow transitions is mandatory. |
+| **Mandatory Payment/IAP `HARD`/`DEEP` Gate** | Any task touching payment, billing, IAP/in-app purchase, receipt validation, entitlements, subscription, or checkout is mandatory `HARD` and `DEEP` regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`), requiring controlled mutation/backcheck and independent keyless `review-2` (`reviewer.status: independent-approved`). |
+| **Schema v2 Evidence Contract** | Security fixes require observed `RED -> GREEN` exploit regression evidence bound to `tree_sha`, `output_sha256`, `negative_path_bindings`, and independent `review-2` for `HARD` paths (disclosing same-user-forgery limitation). |
 | **Remediation MUST include code** | "Fix the SQL injection" is not a finding. Provide the exact parameterized query pattern. |
 | **Auth review MUST trace actual flows** | Config says "auth required" — but is the middleware actually applied to EVERY route? |
 | **Agentic trust boundaries MUST treat retrieved content as attacker-controlled** | Web/RAG/MCP/tool/image content can carry indirect prompt injection, tool poisoning, memory poisoning, or exfiltration instructions. |
@@ -28,18 +26,18 @@ tags: [security, owasp, pentest, threat-modeling, compliance, hardening, audit]
 
 ---
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only when needed for the current engagement:
+- `skills/_shared/protocols/guardrail.md` and `kernel/VERIFY.md` — security guardrails, `HARD` escalation, and Schema v2 evidence.
+- `skills/_shared/protocols/input-validation.md` — contract boundary checks.
+- `.production-grade.yaml` — project configuration overrides when present.
 
-**Protocol Fallback:** Never ask open-ended questions — Use notify_user with predefined options. Work continuously. Print real-time terminal progress.
+**Protocol Fallback:** Present concise structured options in plain text when risk-tolerance choices are materially ambiguous. Work continuously and cite exact file:line evidence.
 
 ## Engagement Mode
 
-!`cat .forgewright/.orchestrator/settings.md 2>/dev/null || echo "No settings — using Standard"`
+Consume engagement preferences from `PIPELINE_CONTEXT` or `.production-grade.yaml` (default: **Standard**).
 
 | Mode | Behavior |
 |------|----------|

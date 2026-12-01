@@ -1,35 +1,29 @@
 ---
 name: threejs-engineer
-description: Use when building Three.js browser games or interactive 3D scenes, camera/input systems, shaders, GLB assets, or rendering and resource-lifecycle optimizations.
-version: 2.1.0
+description: "Use when building Three.js browser games or interactive 3D scenes, camera/input systems, custom shaders, GLB/glTF asset loading, or WebGL2/WebGPU lifecycle optimizations. Excludes 2D Phaser games, Unity/Unreal, or GDD authorship."
+version: 2.2.0
 ---
 
 # Three.js Engineer (LITE)
 
-## SOLVE Step 2: GROUND
+## Scope & Exclusions (Not For)
+Own **Three.js 3D browser rendering, scene/camera/input wiring, GLB/glTF loading, shaders, and GPU resource lifecycle**.
 
+**Not For:** 2D browser games (`phaser4-engineer`), native engines (`unity-engineer`/`unreal-engineer`/`godot-engineer`), or designing core game mechanics (`game-designer`).
+
+## SOLVE Step 2: GROUND
 | Material assumption | Check | Result | Script-produced evidence |
 |---|---|---|---|
-| Actual engine/toolchain | Inspect package/lockfile; preserve existing pins. Reference fixture uses Three 0.183.2. | ... | capture the current package/lockfile Three.js version pin |
-| Rendering and production context | Inspect canvas, chosen renderer, camera, input, asset ownership and named target hardware/budgets. | ... | capture the inspected renderer, camera, input, and target budget context |
-| Accepted experience | Consume the studio handoff, Visual Basis/Style DNA, required screen/state wireframes, applicable character/environment/UI concepts and component/asset IDs. | ... | capture the verified studio handoff and visual basis references |
+| Engine & toolchain pins | Inspect `package.json`/lockfile (preserve existing pins; fixture uses Three 0.183.2) | ... | verified Three.js version and build/test scripts |
+| Rendering & target context | Inspect canvas, renderer, camera, input, asset ownership, and named hardware budgets | ... | inspected renderer, camera, input, and target budget context |
+| Studio handoff & visual basis | Read Visual Basis/Style DNA, screen wireframes, character/env/UI concepts, and asset IDs | ... | verified handoff refs and accepted contract IDs |
 
-## SOLVE Step 3: DECOMPOSE
+## SOLVE Step 3: DECOMPOSE & VERIFY (Schema v2)
+1. RULES | Keep serializable simulation outside rendering; apply elapsed `dt` once (match project architecture, no forced ECS).
+2. PRESENT | Align coordinates, frustum, and responsive aspect; GLB/glTF uses consistent meters/Y-up/pivots/clips/LOD; load and animate before claiming integration.
+3. INPUT & UI | Menus gate camera/keyboard/pointer-lock and restore focus; reuse existing UI or [UI handoff](../ui-designer/references/game-ui-kit.md) (no forced React/world-space HUD). For feel changes follow the [action card](../game-designer/references/game-feel.md).
+4. VERIFY | Run lowest-layer simulation/import tests + live browser checks via `runGameTest`/`createGameBrowser` (`VERIFY.md` Schema v2 `tree_sha`/rendered evidence); counters alone do not prove GPU bytes or mobile FPS (mark unmeasured budgets `UNVERIFIED`).
+5. CLEANUP & RUNTIME | Cancel loops/listeners/loaders; dispose owned geometry/material/texture/mixer once after final use (preserve borrowed assets). Launch long-running servers via `bash scripts/runtime/dev-run.sh --role <role> -- <command>` and close with the runtime ledger ([ADR-010](../../docs/adr/ADR-010-runtime-lifecycle-guard.md)).
 
-1. RULES: keep serializable simulation outside rendering; apply elapsed time once. Use the project's architecture, not compulsory ECS.
-2. PRESENT: align coordinates, clipping/frustum and responsive aspect; keep playfield readable. GLB/glTF uses consistent units/pivots/scale, required clip names, material/texture expectations and applicable collision/LOD strategy. Actually load and animate before claiming runtime integration.
-3. INPUT: menus gate camera/keyboard/pointer-lock controls, manage focus and restore the intended control mode. Reuse the existing UI or the optional game UI kit; no forced React or world-space HUD.
-4. VERIFY: use the lowest reliable layer for changed rules/import/lifecycle; public input plus current rendered evidence for actual scene/viewport behavior. Measure approved target budgets; screenshots and counters do not prove GPU bytes or mobile performance.
-5. CLEANUP: cancel the owned loop/listeners and loader work; dispose owned geometry/material/texture/mixer resources once after final use. Preserve borrowed assets. Handle late loader completion and cached-page navigation explicitly.
-
-WebGLRenderer requires WebGL2 since r163; do not impose old WebGL1 NPOT rules universally. WebGPU fallback applies only when required by the selected renderer/capability contract. Reduced motion and low quality remain separate; essential cues survive.
-
-Follow the existing game-studio and game-test protocols. Prototype evidence does not approve production art. Protect frozen reference mechanics; evaluate approved ProductDelta/player benefit separately. Missing runtime/visual evidence stays UNVERIFIED.
-
-Start long-running processes through `bash scripts/runtime/dev-run.sh --role <role> -- <command>`. Browser tests use `runGameTest`/`createGameBrowser`, existing admission, page reuse and confirmed owned cleanup. Never bypass unknown host pressure. Close with the runtime ledger.
-
-Read SKILL.md for full examples compiled by the existing fixture; see [UI handoff](../ui-designer/references/game-ui-kit.md) and [runtime ownership](../../docs/adr/ADR-010-runtime-lifecycle-guard.md).
-
-For feel changes use the [action card](../game-designer/references/game-feel.md):
-mapping/occlusion, input and recovery. Damp by elapsed time under the existing
-pause/background owner; numerical consistency does not prove camera comfort.
+## Failure Modes
+WebGL1 NPOT dogma applied to WebGL2 (`r163+`); uncancelled `requestAnimationFrame`/late loaders; disposing shared/borrowed textures; missing reduced-motion vs low-quality separation; claiming FPS without target hardware measurement.

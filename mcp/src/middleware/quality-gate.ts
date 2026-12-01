@@ -7,10 +7,9 @@
  * obviously bad tool outputs and emits machine-readable evidence for dashboards.
  */
 
-import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
 import type { ToolContext, ToolResult, MiddlewareConfig } from './types.js';
 import type { SandboxResult } from './tool-sandbox.js';
+import { detectPromptInjection, safeAppendFileSync } from './security-utils.js';
 
 export interface QualityGateCriterion {
   name: string;
@@ -104,7 +103,7 @@ export class QualityGateMiddleware {
   evaluate(ctx: ToolContext, result: ToolResult, sandbox?: SandboxResult): QualityGateReport {
     const text = resultText(result);
     const outputChars = text.trim().length;
-    const injectionBlocked = sandbox?.injectionBlocked ?? false;
+    const injectionBlocked = (sandbox?.injectionBlocked ?? false) || detectPromptInjection(text);
     const truncated = sandbox?.truncated ?? false;
 
     const criteria: QualityGateCriterion[] = [];
@@ -202,13 +201,8 @@ export class QualityGateMiddleware {
     if (!report.blocked && report.score < report.threshold) this.metrics.warnings++;
 
     try {
-      const file = this.config.metrics_file;
-      const dir = dirname(file);
-      if (dir && dir !== '.' && !existsSync(dir)) {
-        mkdirSync(dir, { recursive: true });
-      }
-      appendFileSync(
-        file,
+      safeAppendFileSync(
+        this.config.metrics_file,
         JSON.stringify({
           type: 'QUALITY_GATE_EVALUATED',
           timestamp: new Date().toISOString(),

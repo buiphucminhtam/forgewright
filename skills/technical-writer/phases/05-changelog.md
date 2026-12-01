@@ -49,7 +49,7 @@ Rules:
 - Write from the user's perspective, not the developer's
 - Lead with the benefit, not the implementation
 - Group related changes into single entries (3 auth commits → 1 "Auth improvements" entry)
-- Include PR/issue links where available: `([#123](link))`
+- Include PR/issue references where available (e.g., `(#123 — https://example.com/org/repo/pull/123)`)
 - Breaking changes get a dedicated section with migration instructions
 
 ### 3. Write CHANGELOG.md

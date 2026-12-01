@@ -24,7 +24,7 @@ Read `.forgewright/product-manager/BRD/brd.md`, then:
 
 Present:
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "[Plain-language BRD summary]",
   "header": "BRD Explained",
   "options": [

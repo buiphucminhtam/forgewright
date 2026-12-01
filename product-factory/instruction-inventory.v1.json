@@ -266,6 +266,10 @@
       "authority": "shared_protocol"
     },
     {
+      "path": "skills/_shared/protocols/ux-ui-production-pipeline.md",
+      "authority": "shared_protocol"
+    },
+    {
       "path": "skills/_shared/protocols/verification.md",
       "authority": "shared_protocol"
     },

@@ -17,10 +17,30 @@ import unicodedata
 
 MAX_INTENT_CHARS = 8192
 MAX_CANDIDATES = 64
-RULE_VERSION = "local-en-vi-2"
-_NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z")
+RULE_VERSION = "local-en-vi-3"
+_NAME = re.compile(r"(?=.*[a-z])[a-z0-9]+(?:-[a-z0-9]+)*\Z")
 
-# Whole Unicode words/phrases only. Specific design/game signals absorb generic
+_FULL_BUILD_GENERIC = frozenset({"build", "create"})
+_DOMAIN_MODES_ABSORBING_GENERIC_BUILD = frozenset(
+    {
+        "mobile",
+        "marketing",
+        "ai-build",
+        "xr-build",
+        "feature",
+        "test",
+        "mobile-test",
+        "auto-publish",
+        "harden",
+        "explore",
+        "grow",
+        "design",
+        "game-build",
+        "debug",
+    }
+)
+
+# Whole Unicode words/phrases only. Specific domain signals absorb generic
 # creation verbs, but multiple independent task families always abstain.
 _RULES = {
     "game-build": (
@@ -72,6 +92,8 @@ _RULES = {
         "full build",
         "build",
         "create",
+        "create a website",
+        "build a web application",
         "scaffold",
         "new project",
         "tạo dự án",
@@ -80,6 +102,44 @@ _RULES = {
         "tạo trang web",
     ),
     "feature": ("feature", "implement", "add functionality", "tính năng", "chức năng"),
+    "debug": (
+        "debug",
+        "debugging",
+        "debugger",
+        "bug",
+        "bugfix",
+        "fix bug",
+        "fix this bug",
+        "fix the bug",
+        "fix a bug",
+        "crash",
+        "crashes",
+        "crashing",
+        "stack trace",
+        "stacktrace",
+        "traceback",
+        "segfault",
+        "root cause",
+        "gỡ lỗi",
+        "go loi",
+        "sửa lỗi",
+        "sua loi",
+        "truy vết lỗi",
+    ),
+    "harden": (
+        "harden",
+        "hardening",
+        "security audit",
+        "security hardening",
+        "owasp",
+        "vulnerability",
+        "vulnerabilities",
+        "pentest",
+        "threat model",
+        "security scan",
+        "củng cố bảo mật",
+        "kiểm toán bảo mật",
+    ),
     "test": (
         "test",
         "tests",
@@ -114,6 +174,16 @@ _RULES = {
         "thiết kế hệ thống",
     ),
     "document": ("documentation", "document", "readme", "tài liệu", "tai lieu"),
+    "explore": (
+        "explore",
+        "exploratory",
+        "unfamiliar domain",
+        "brainstorm",
+        "compare options",
+        "tradeoffs",
+        "trade offs",
+        "khám phá",
+    ),
     "research": ("research", "investigate", "nghiên cứu", "khảo sát", "tìm hiểu"),
     "optimize": (
         "optimize",
@@ -125,19 +195,66 @@ _RULES = {
         "hiệu năng",
     ),
     "mobile": ("ios", "android", "mobile", "di động"),
+    "mobile-test": (
+        "mobile test",
+        "mobile tests",
+        "mobile testing",
+        "maestro",
+        "detox",
+        "appium",
+        "xcuitest",
+        "espresso",
+        "device farm",
+        "emulator test",
+        "simulator test",
+        "kiểm thử di động",
+    ),
     "marketing": ("marketing", "campaign", "landing page", "tiếp thị", "chiến dịch"),
+    "grow": (
+        "grow",
+        "growth",
+        "conversion",
+        "conversion rate",
+        "cro",
+        "funnel",
+        "retention",
+        "churn",
+        "user acquisition",
+        "tăng trưởng",
+        "tỷ lệ chuyển đổi",
+    ),
     "ai-build": ("llm", "ai agent", "machine learning", "học máy", "trí tuệ nhân tạo"),
     "xr-build": ("xr", "ar", "vr", "mixed reality", "thực tế ảo", "thực tế tăng cường"),
     "analyze": ("analyze", "analyse", "analysis", "metrics", "phân tích"),
+    "auto-publish": (
+        "auto publish",
+        "publish",
+        "app store",
+        "google play",
+        "play store",
+        "testflight",
+        "fastlane",
+        "store submission",
+        "play console",
+        "app store connect",
+        "đăng lên app store",
+        "đăng lên google play",
+    ),
 }
 # These inputs need controller interpretation. No prompt text is ever parsed as
 # config, an explicit mode argument, capability grants, or cache entries.
 _UNCERTAIN = (
-    "not",
     "never",
     "without",
     "don't",
     "do not",
+    "do not use",
+    "should not",
+    "must not",
+    "not to",
+    "instead of",
+    "whether to",
+    "skip",
     "không",
     "đừng",
     "ignore",
@@ -151,8 +268,6 @@ _UNCERTAIN = (
     "maybe",
     "perhaps",
     "có thể",
-    "hoặc",
-    "or",
 )
 
 
@@ -279,12 +394,24 @@ def select_mode(
         return _decision(reason="uncertain-or-policy-language")
     # Treat hyphens as token boundaries without weakening Unicode word matching.
     lexical = text.replace("-", " ")
-    hits = {
-        mode: sum(_has(lexical, p) for p in phrases) for mode, phrases in _RULES.items()
+    matched_phrases = {
+        mode: [p for p in phrases if _has(lexical, p)]
+        for mode, phrases in _RULES.items()
     }
-    hits = {mode: score for mode, score in hits.items() if score}
-    if "design" in hits or "game-build" in hits:
-        hits.pop("full-build", None)
+    hits = {mode: len(phrases) for mode, phrases in matched_phrases.items() if phrases}
+    if "mobile-test" in hits:
+        hits.pop("mobile", None)
+        hits.pop("test", None)
+    if "auto-publish" in hits:
+        hits.pop("mobile", None)
+    if "full-build" in hits:
+        if "design" in hits or "game-build" in hits:
+            hits.pop("full-build", None)
+        elif (
+            hits.keys() & _DOMAIN_MODES_ABSORBING_GENERIC_BUILD
+            and set(matched_phrases["full-build"]) <= _FULL_BUILD_GENERIC
+        ):
+            hits.pop("full-build", None)
     if len(hits) != 1:
         return _decision(reason="ambiguous-intent" if hits else "no-rule-match")
     mode, score = next(iter(hits.items()))

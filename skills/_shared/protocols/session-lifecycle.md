@@ -87,8 +87,8 @@ IF running in Antigravity (Claude Code):
       Log: "ℹ MCP not set up — run '/mcp' to generate workspace-isolated config"
 
 ELSE:
-  # Non-Antigravity clients (Cursor, VS Code) use per-project config
-  Log: "✓ Per-project MCP config (.cursor/mcp.json)"
+  # Other MCP-capable clients use their host-native per-project MCP config
+  Log: "✓ Per-project MCP config detected (host MCP config / .forgewright/mcp-manifest.json)"
 ```
 
 ### Step 0.6 — Session Health Check
@@ -156,71 +156,49 @@ Example: 67% [lean] | BUILD > Auth > Login > OAuth
 - When task completes → clear Task field
 
 **Integration:**
-- Run `scripts/statusline.sh` to display current status
+- Run `scripts/runtime/statusline.sh` to display current status
 - Read `production/session-state/active.md` only for its matching active production task
 - Display status line in CLI output
 
-## Subagent Handover Protocol (NEW v8.1)
+## On-Demand Subagent Handover Protocol (Kernel v8.7.1 Continuity)
 
-When a subagent completes or context approaches limits, generate a handover document to ensure continuity.
+Follow Kernel v8.7.1 on-demand continuity: do **not** generate mandatory handover files on every turn or subagent exit. Emit a structured handover capsule only when cross-session continuity, context-limit checkpointing, or an explicit multi-agent handoff requires durable resume state.
 
-### When to Generate Handover
+### When to Generate a Handover Capsule
 
 | Trigger | Condition | Action |
 |---------|-----------|--------|
-| Token warning | Token % >= 80% | Log warning, suggest checkpoint |
-| Context pressure | Host signal or labelled estimate | Save a useful checkpoint; continue through host compaction |
-| Manual | User/subagent requests | `python3 memory-middleware.py handover` |
-| Subagent complete | Worker finishes task | Generate handover with task summary |
+| Context pressure | Host signal or labelled estimate near compaction | Record a compact checkpoint with verified progress & blockers; continue through host compaction |
+| Manual / explicit handoff | User or orchestrator requests resume state | `python3 scripts/memory/memory-middleware.py handover` (optional) |
+| Long-running worker handoff | Worker finishes a bounded multi-step slice with open follow-ups | Return structured summary (completed items, verified evidence refs, open blockers) in task state |
 
-### Handover Document Structure
+### Handover Capsule Structure
 
 ```markdown
-# Handover Document — {session_id}
+# Handover Capsule — {session_id}
 
 **Generated**: {timestamp}
-**Version**: 1.0
 **Project**: {project_name}
 
 ## Session Goals
 {what was being worked on}
 
-## Completed Work
-{- checkpoint 1}
-{- checkpoint 2}
+## Completed Work & Verified Evidence
+{- checkpoint + exact verifier/receipt ref}
 
 ## Key Decisions
-{- decision 1}
+{- durable decision}
 
 ## Blockers & Open Questions
 {blocker or question list}
 
 ## Next Steps
-{what to continue with}
+{concrete unfinished acceptance item}
 ```
 
-### Handover Generation Flow
+### On-Demand Handover Loading
 
-```
-1. Load current session state from current-session.json
-2. Extract recent checkpoints (last 5)
-3. Parse any previous handover for context continuity
-4. Generate new handover document
-5. Write to:
-   - .forgewright/memory-bank/handover-{timestamp}.md
-   - .forgewright/memory-bank/HANDOVER.md (latest alias)
-6. Return path to generated file
-```
-
-### Handover Loading Flow
-
-```
-1. Check for .forgewright/memory-bank/HANDOVER.md
-2. If not found, find most recent handover-*.md
-3. Parse markdown into structured dict
-4. Inject key sections into prompt context
-5. Log: "✓ Handover loaded — [N] decisions, [M] blockers"
-```
+Load a prior handover capsule **only** when continuity requires it and its workspace/task identity matches current work (never as a compulsory boot ritual). Verify every material claim against current workspace/runtime files and matching verification receipts before acting on it.
 
 ## Turn-Start Continuity
 
@@ -293,7 +271,7 @@ Called after each strategic gate.
 Called periodically during long-running tasks, especially within the Self-Healing Execution loop.
 
 ```
-1. Emit a continuous stream of human-readable status updates to the user (e.g., via notify_user or ephemeral logging) to prevent the "Blackbox Effect" anxiety.
+1. Emit a continuous stream of human-readable status updates to the user (via the host's native progress/status channel or ephemeral logging) to prevent the "Blackbox Effect" anxiety.
 2. Example: "Attempting to rebuild database container (Attempt 2/5)..."
 ```
 
@@ -306,9 +284,9 @@ Called when a task fails or escalates.
 2. Record an unresolved blocker in task state; optional memory follows the authorization and durability rules.
 ```
 
-## Event-Driven Task Tracking (DeerFlow Pattern)
+## Event-Driven Task Tracking
 
-> Inspired by DeerFlow 2.0's `task_started/running/completed` event system. Provides structured, machine-readable progress tracking beyond text-based task.md updates.
+> Structured, machine-readable lifecycle events (`SKILL_STARTED`, `SKILL_RUNNING`, `SKILL_COMPLETED`, `SKILL_FAILED`) emitted on demand alongside canonical task state.
 
 ### Structured Events
 

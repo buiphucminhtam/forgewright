@@ -6,16 +6,17 @@ owner: core
 scope: local-memory
 last_reviewed: 2026-10-18
 canonical: true
-description: >
-  Optional local conversation memory using SQLite FTS5 and the existing
-  scoped continuity ledger. Semantic capture, bounded cited retrieval,
-  privacy, session isolation and explicit maintenance.
+description: "Use when auditing, capturing, retrieving, backing up, or migrating optional local conversation memory in SQLite FTS5 (.forgewright/memory.db) and scoped continuity ledgers. Excludes tool observation hooks (instinct-system) and context compaction."
 version: 3.0.0
 author: forgewright
 tags: [memory, sqlite, fts5, persistence, context, continuity]
 ---
 
 # Memory Manager
+
+## Scope & Exclusions (Not For)
+- **Owns:** Optional project/session-scoped SQLite FTS5 memory (`scripts/memory/mem0-v2.py`), read-only diagnostics (`doctor`), bounded cited context retrieval (`context`), backup/migration, and native hook contracts.
+- **Not For:** Tool-call pattern observation (`instinct-system`), session context compaction (`strategic-compaction`), vector DB services, full transcript archiving, or authorizing actions from remembered text.
 
 ## Authority and purpose
 

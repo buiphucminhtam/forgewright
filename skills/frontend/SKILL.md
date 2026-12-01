@@ -1,19 +1,16 @@
 ---
 name: frontend
-description: >
-  Routing alias for frontend development work. Delegates all execution
-  to the frontend-engineer skill. Use when the user says "frontend"
-  without specifying a particular skill.
+description: "Use when the user asks generically for web frontend pages, React/Next.js components, state management, or UI client integration; delegates directly to frontend-engineer."
+version: 2.0.0
+tags: [frontend, alias, routing]
 type: alias
 alias_target: frontend-engineer
-version: 1.0.0
-tags: [frontend, alias, routing]
 ---
 
 # Frontend (Routing Alias)
 
 > **This is a routing alias.** All frontend work is handled by the
-> [frontend-engineer](file:///skills/frontend-engineer/SKILL.md) skill.
+> [frontend-engineer](../frontend-engineer/SKILL.md) skill.
 
 ## When This Skill Is Selected
 
@@ -41,3 +38,8 @@ IF selected_skill == "frontend":
 - The LITE.md in this directory provides frontend-specific domain slots
   (framework detection, styling config, API base URLs, a11y audit) that
   augment the generic frontend-engineer workflow
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** greenfield visual direction (`ui-designer` / `unslop`), standalone WCAG audits (`accessibility-engineer`), or backend APIs (`software-engineer`).
+- **Deterministic Verifier:** Delegate to `skills/frontend-engineer/SKILL.md` and verify with build/typecheck/tests + `ui-dom-probe.mjs` and Schema v2 evidence (`VERIFY.md`).

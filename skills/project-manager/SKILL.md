@@ -1,11 +1,6 @@
 ---
 name: project-manager
-description: >
-  [production-grade internal] Manages project execution — sprint planning,
-  task breakdown, velocity tracking, stakeholder updates, risk management,
-  retrospectives, OKR/KPI integration, AI-powered automation, and async
-  team coordination. Powered by agentic AI for autonomous project operations.
-  Routed via the production-grade orchestrator (cross-cutting).
+description: "Use for delivery execution: sprint planning, milestone breakdown, velocity/dependency tracking, risk registers, async stakeholder updates, and Jira/issue coordination. Excludes product strategy/BRD (product-manager) and code implementation."
 version: 2.1.0
 author: forgewright
 tags: [project-management, sprint, agile, scrum, kanban, jira, velocity, risk, okr, kpi, ai-automation, async, remote-team]
@@ -17,12 +12,11 @@ tags: [project-management, sprint, agile, scrum, kanban, jira, velocity, risk, o
 
 This skill has been upgraded with agentic AI capabilities, OKR/KPI integration patterns, and async-first workflows based on 2026 PM best practices research.
 
-## Protocols
-
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-
-**Fallback:** Use notify_user with options, "Chat about this" last, recommended first.
+## Scope, Verifiers & Conditional References
+- **Owns:** Delivery execution — sprint/milestone decomposition, critical-path dependency tracking, velocity/capacity planning, risk registers, async status summaries, and issue-tracker coordination.
+- **Not For:** Product requirements/JTBD/economics (`product-manager`), code implementation (`software-engineer`), or autonomous multi-turn execution loops (`goal-driven`).
+- **Conditional References:** Read `.production-grade.yaml` when project overrides exist; for clarifying scope/priorities, present concise structured options with a clear default.
+- **Deterministic Verifiers:** Verify every reported milestone or checklist completion against observed build/test/CI receipts (`VERIFY.md` Schema v2) and actual `git` state — never report "done" from unverified prose or unchecked status files.
 
 ---
 

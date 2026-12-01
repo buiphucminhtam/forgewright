@@ -1,11 +1,11 @@
 ---
 name: code-reviewer-go
-description: Use when reviewing Go code, Go modules, concurrency, or Go-specific correctness and quality.
+description: "Use when reviewing Go code, Go modules, error wrapping, context cancellation, goroutine lifecycle, or race-condition safety."
+version: 1.0.0
+tags: [go, golang, code-review, quality, patterns, anti-patterns, idiomatic]
 extends: code-reviewer
 language: go
-version: 1.0.0
 author: forgewright
-tags: [go, golang, code-review, quality, patterns, anti-patterns, idiomatic]
 file_patterns: ["*.go", "go.mod", "go.sum", "Makefile"]
 linter: golangci-lint
 linter_config: [.golangci.yml, .golangci.yaml]
@@ -514,3 +514,8 @@ func TestValidateEmail(t *testing.T) {
 - [ ] All exported types/functions have doc comments
 - [ ] No TODO comments without issue references
 - [ ] README explains how to build/test
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** implementing Go services from scratch (`software-engineer-go`), system architecture (`solution-architect`), or formal OWASP audits (`security-engineer`).
+- **Deterministic Verifier:** Run `gofmt -l .`, `go vet ./...`, `staticcheck ./...` (when installed), and `go test -race ./...`, recording exact `file:line` findings and Schema v2 `tree_sha` (`VERIFY.md`).

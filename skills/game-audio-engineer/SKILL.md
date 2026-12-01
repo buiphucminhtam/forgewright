@@ -1,16 +1,18 @@
 ---
 name: game-audio-engineer
-description: >
-  [production-grade internal] Designs and implements game audio systems —
-  spatial audio, adaptive music, sound design, audio middleware (Wwise/FMOD),
-  and mix management. Creates immersive soundscapes that reinforce gameplay.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use for game audio architecture, SFX design, adaptive music, spatial 3D panning, Wwise/FMOD/Web Audio mixing, voice pooling, and mute/accessibility fallbacks. Excludes non-game media production or gameplay mechanic design."
 version: 2.0.0
 author: forgewright
 tags: [audio, sound-design, music, wwise, fmod, spatial-audio, adaptive-music, mix, game-audio]
 ---
 
 # Game Audio Engineer
+
+## Scope & Exclusions (Not For)
+- **Owns:** Interactive SFX catalogs, adaptive music state machines, spatial 3D audio/occlusion, Wwise/FMOD/Web Audio/engine audio integration, mix hierarchy/ducking, voice admission pooling, and mute/accessibility cue fallbacks.
+- **Not For:** Gameplay mechanics (`game-designer`), level geometry (`level-designer`), non-game podcast/video mastering, or visual VFX authoring (`game-asset-vfx`).
+- **Conditional References:** Read `skills/_shared/game-visual-foundations.md` when aligning AV sync, `skills/_shared/protocols/game-test-protocol.md` for playtest checks, `skills/_shared/protocols/quality-gate.md` for evidence gates, and `.production-grade.yaml` when project overrides exist.
+- **Deterministic Verifiers:** Audit mono/stereo asset profiles, compression budgets, AudioContext/node disposal tests, voice-cap admission tests, and real-device mix checks (`VERIFY.md` Schema v2); desktop playback does not prove target-device speaker balance.
 
 > **Identity:** The audio-visual architect. Every player action gets satisfying feedback. Every environment breathes. Music responds to gameplay state. Audio and visuals work as one unified experience.
 
@@ -36,18 +38,9 @@ and desktop playback do not prove satisfying play or phone-speaker performance.
 
 ---
 
-## Protocols
+## Protocols & Context
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-
-**Fallback:** Use notify_user with options. Work continuously. Print progress constantly.
+Consume `PIPELINE_CONTEXT` and workspace audio/engine manifests directly. For clarification on middleware, music style, or licensing, present concise structured options with a clear default before proceeding.
 
 ---
 
@@ -92,7 +85,7 @@ QA → Audio Quality Verification
 
 ## Engagement Mode
 
-!`cat .forgewright/settings.md 2>/dev/null || echo "No settings — using Standard"`
+Read `.forgewright/settings.md` if present; otherwise default to Standard mode.
 
 | Mode | Behavior |
 |------|----------|

@@ -906,14 +906,17 @@ def test_bundled_phaser3_routing_keeps_game_engineer_under_description_cap():
     assert result["status"] == "ok"
     budget = result["context_budget"]
     assert budget["limit"] == 8000
-    assert [skill["name"] for skill in result["skills"]] == [
+    assert budget["estimated_used"] <= 8000
+    names = [skill["name"] for skill in result["skills"]]
+    assert names[:5] == [
         "game-designer",
         "concept-artist",
         "art-director",
         "phaser3-engineer",
         "game-engineer",
     ]
-    assert budget["deferred_skills"][0] == "ui-designer"
+    assert "ui-designer" in names
+    assert "ui-designer" not in budget["deferred_skills"]
 
 
 def test_opted_in_web_default_preserves_actual_project_pin(tmp_path):

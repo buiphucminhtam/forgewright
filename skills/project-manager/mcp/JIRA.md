@@ -74,7 +74,7 @@ export ROVO_DEFAULT_PROJECT="PROJ"
 export ROVO_BRANCH_PREFIX="feature"
 
 # AI 模型配置 (可选)
-export ROVO_MODEL="claude-3-5-sonnet"
+export ROVO_MODEL="${ROVO_MODEL:-<provider-balanced>}"  # Per model-tier.md; set from active provider catalog
 export ROVO_MAX_TOKENS=8192
 ```
 
@@ -166,7 +166,7 @@ rovo issue develop \
 # 自定义模板
 rovo issue develop \
   --issue PROJ-123 \
-  --template ./custom-templates/api-endpoint.ts
+  --template "<path/to/custom-template.ts>"
 
 # 预览生成结果
 rovo issue develop \
@@ -188,7 +188,7 @@ rovo issue develop \
 | `--template` | 代码模板 | `default` |
 | `--dry-run` | 预览模式 | `false` |
 | `--test-only` | 仅生成测试 | `false` |
-| `--model` | AI 模型 | `claude-3-5-sonnet` |
+| `--model` | AI 模型 | `$ROVO_MODEL` (provider-managed) |
 
 ### 代码模板
 
@@ -199,7 +199,7 @@ rovo template list
 # 创建自定义模板
 rovo template create \
   --name "react-component" \
-  --path ./templates/react-component.tsx
+  --path "<path/to/template.tsx>"
 
 # 模板变量
 # {{issue_key}} - Issue Key
@@ -466,7 +466,7 @@ rovo auth permissions
 
 ```bash
 # 模型不可用时降级
-rovo config set model claude-3-haiku
+rovo config set model "${ROVO_MODEL_FAST:-<provider-fast>}"
 
 # 禁用 AI 功能
 rovo config set ai.disabled true
@@ -536,10 +536,10 @@ rovo config set branch.prefix feature
 project: PROJ
 site: your-company.atlassian.net
 templates:
-  issue: ./templates/issue
-  pr: ./templates/pr
+  issue: "<path/to/issue-template>"
+  pr: "<path/to/pr-template>"
 ai:
-  model: claude-3-5-sonnet
+  model: "${ROVO_MODEL}"  # Configure from active provider capability tier per model-tier.md
   temperature: 0.3
 ```
 

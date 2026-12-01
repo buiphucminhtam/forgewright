@@ -6,39 +6,29 @@ version: 1.1.0
 
 # DevOps (LITE)
 
-## Local-First Invariant
-The project-owned automation under `scripts/ci/` is the source of truth. GitHub Actions, GitLab CI, CircleCI, Jenkins, or other hosted runners may mirror local commands only when the user explicitly requests that provider. Never make merge/release correctness depend on a hosted provider when the same gate can run locally.
+## Scope & Exclusions
+Own local-first CI/CD scripts, Docker/containerization, reproducible packaging, environment/secret boundaries, and operational automation. **Not for** SLO/error-budget/incident postmortem design (`sre`), app-store EAS/Fastlane uploads (`auto-publish`), or game-engine multi-platform asset packaging (`build-release-engineer`).
+
+## Local-First, Release & Schema v2 Invariants
+- **Local-First Gate Truth:** Project-owned automation under `scripts/ci/` is the source of truth. Hosted CI (GitHub Actions, GitLab CI, etc.) may call these local commands only when explicitly requested, never duplicate or own gate logic.
+- **Release & Payment `HARD` Gate:** Live deploys, container pushes, tags, or infrastructure touching billing/checkout are `HARD`/approval-gated (`guardrail.md` Rule 4); capture Schema v2 evidence (`tree_sha`, exact `argv`, observed output) and independent `review-2` where `HARD` applies (`VERIFY.md`).
 
 ## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Project stack/profile is known | `cat .forgewright/project-profile.json` | ... | capture the current project profile |
-| Canonical automation is discoverable | `find scripts/ci/ -maxdepth 2 -type f` | ... | capture the local scripts and entrypoints |
-| Container/deploy surface is known | `find . -maxdepth 3 \( -name 'Dockerfile*' -o -name 'docker-compose*.yml' -o -name 'docker-compose*.yaml' \)` | ... | capture the existing deployment artifacts |
+| Project stack & local CI surface | Inspect `scripts/ci/`, package manifests, and `.forgewright/project-profile.json` | ... | Verified local scripts, runtimes, and gate commands |
+| Container & deploy artifacts | Find `Dockerfile*`, `docker-compose*.yml`, IaC/deploy scripts | ... | Confirmed existing deployment definitions and secret injection boundaries |
 
 ## SOLVE Step 3: DECOMPOSE
-1. AUDIT | Existing local gates, build/deploy scripts, environment boundaries | no plaintext credentials; no hidden hosted-only requirement.
-2. CONSTRUCT | Provider-neutral scripts under `scripts/ci/` and `scripts/` | commands run directly from a developer machine/agent host.
-3. VERIFY | Run local gates and failure paths | deterministic exit codes and local receipts/logs.
-4. ADAPT | Hosted provider adapter only if explicitly requested | adapter calls the same local command; no duplicated business logic.
+Format: `n. ACTION | TARGET | CHECK`
 
-## Default Local Pipeline
-```bash
-node scripts/ci/local-ci.mjs quick
-node scripts/ci/local-ci.mjs security
-node scripts/ci/local-ci.mjs compat
-node scripts/ci/local-ci.mjs review
-node scripts/ci/local-ci.mjs all
-```
+1. AUDIT | Existing local gates, Dockerfiles, and env boundaries | Zero plaintext secrets, unpinned `latest` base images, or hidden hosted-only dependencies.
+2. CONSTRUCT | Provider-neutral scripts under `scripts/ci/` and reproducible container builds | Commands run directly on developer/agent hosts with deterministic exit codes.
+3. VERIFY | Run local CI gates (`node scripts/ci/local-ci.mjs quick|security|compat|review|all` or project equivalents) + negative paths | Record observed Schema v2 evidence (`VERIFY.md`); reclaim any started containers/daemons.
+4. ADAPT | Hosted provider YAML only if explicitly requested | Adapter invokes the exact local entrypoint without duplicating logic.
 
-Use local git hooks for commit-time gates and OS-native schedulers (`launchd`, systemd user timers, Windows Task Scheduler) for periodic checks. Do not install a permanent CI daemon merely to emulate a hosted runner.
-
-## Common Mistakes Checklist
-- Duplicating quality logic into provider YAML instead of calling one local entrypoint.
-- Hardcoding tokens/passwords in automation; inject secrets only at the command boundary.
-- Running unbounded parallel test/install jobs that leak processes or exhaust developer machines.
-- Pulling mutable `latest` images/tool versions on release-critical paths.
-- Treating a remote green badge as stronger evidence than the deterministic local command and its observed output.
-
-## Runtime Lifecycle
-Start long-running services with `bash scripts/runtime/dev-run.sh --role <role> -- <command>` so leases/reuse/cleanup remain observable. See ADR-010.
+## Common Mistakes & Runtime Lifecycle
+- Duplicating build/test logic into hosted CI YAML or treating remote badges as stronger than local verification.
+- Hardcoding tokens/passwords instead of injecting credentials at the command boundary.
+- Pulling mutable `latest` tags or leaving unbounded background containers/watchers running.
+- Start long-running services with `bash scripts/runtime/dev-run.sh --role <role> -- <command>` so leases and cleanup stay observable (ADR-010).

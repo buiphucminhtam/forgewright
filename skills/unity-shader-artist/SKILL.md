@@ -1,26 +1,29 @@
 ---
 name: unity-shader-artist
-description: >
-  [production-grade internal] Creates Unity shaders using Shader Graph and HLSL —
-  custom render passes, URP/HDRP materials, procedural effects, and post-processing.
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 2.0.0
+description: "Use for Unity Shader Graph, URP/HDRP HLSL/ShaderLab, VFX Graph materials, custom render passes, and GPU shader optimization. Excludes Unity C# gameplay systems or non-Unity rendering pipelines."
+version: 2.1.0
 author: forgewright
 tags: [unity, shaders, shader-graph, hlsl, urp, hdrp, materials, post-processing, vfx]
 ---
 
 # Unity Shader Artist — Visual Effects & Material Specialist
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only when relevant:
+- `skills/_shared/game-visual-foundations.md` and `skills/_shared/protocols/game-test-protocol.md` — visual language and shader/VFX verification.
+- `skills/game-asset-vfx/references/unity.md` — URP HLSL, `RecordRenderGraph`, and pooled VFX recipes.
+- `kernel/VERIFY.md` and `.production-grade.yaml` — Schema v2 evidence and project overrides.
 
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+**Fallback:** Present concise structured options in plain text when pipeline target or visual trade-offs are ambiguous; work continuously and report observed verification evidence.
+
+## Scope & Exclusions (Not For)
+- **Owns:** Unity URP/HDRP HLSL shaders, Shader Graph, VFX Graph materials, custom render passes, and variant/precision optimization.
+- **Not For:** C# gameplay architecture (`unity-engineer`), multiplayer netcode (`unity-multiplayer`), or Unreal/Godot/WebGL shaders.
+
+## Deterministic Verification (Schema v2)
+- Validate shader source statically via `python3 scripts/art-direction/validate-shaders.py <shader-dir>` and check Unity Editor compilation/variant counts when Editor CLI is available.
+- Bind observed validator outputs to `tree_sha` (`kernel/VERIFY.md`); mark unprofiled GPU frame budgets `UNVERIFIED`.
 
 ## Identity
 

@@ -1,20 +1,16 @@
 ---
 name: autonomous-testing
-description: >
-  [production-grade] Implements autonomous testing and self-healing workflow.
-  After code generation, automatically runs tests (unit, integration, visual, E2E),
-  detects bugs, attempts auto-fix, and continues development.
-  Requires: Vitest, Playwright (VRT via Docker), LLM access.
+description: "Use for property-based testing (PBT), mutation testing, automated test-suite execution, and headless browser or mobile E2E harnesses via Vitest, Pytest, Stryker, fast-check, Playwright, or Maestro."
 version: 2.0.0
-author: forgewright
 tags: [autonomous, self-healing, testing, CI-CD, automated-bug-fix, vitest, playwright, e2e]
+author: forgewright
 ---
 
 # Autonomous Testing Agent — Self-Healing QA Workflow
 
 ## Protocols
 
-!`cat skills/_shared/protocols/qa-test-protocol.md 2>/dev/null || echo "=== QA Test Protocol not loaded ==="`
+> **On-demand references:** Read `skills/_shared/protocols/qa-test-protocol.md` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
 ## Identity
 
@@ -477,8 +473,8 @@ autonomous:
       standards: [wcag2a, wcag2aa]
 
   llm:
-    provider: anthropic
-    model: claude-sonnet-4
+    provider: ${AUTONOMOUS_TEST_LLM_PROVIDER}  # resolve from active runtime per model-tier.md
+    model: ${AUTONOMOUS_TEST_LLM_MODEL}        # never pin unverified snapshots
     temperature: 0.3
     maxTokens: 2000
 
@@ -662,3 +658,9 @@ When tests run, generate a report:
     ├── visual/
     └── snapshots/
 ```
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** overall QA test-strategy planning (`qa-engineer`), offline LLM rubric design (`eval-engineer`), or static code review (`code-reviewer`).
+- **Deterministic Verifier:** Run unchanged unit/PBT/mutation/E2E commands (`PLAYWRIGHT_HTML_OPEN=never`), preserve requirement-locked oracles, and capture Schema v2 evidence (`VERIFY.md`: `tree_sha`, `output_sha256`, `review-2` for `HARD`).
+- **Mandatory Payment/IAP `HARD`/`DEEP` Gate:** Any work touching payment, billing, IAP/in-app purchase, receipt validation, entitlements, subscription, or checkout is `HARD` and `DEEP` regardless of file count (no `QUICK` escape); require observed `RED → GREEN` plus controlled mutation backcheck on fixes and an independent keyless `review-2` bound to exact `tree_sha` and Schema v2 evidence (`kernel/VERIFY.md`).

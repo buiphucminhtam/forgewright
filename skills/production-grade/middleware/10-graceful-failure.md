@@ -1,56 +1,54 @@
 # Middleware 10 — GracefulFailure
 
-> **Source:** `skills/_shared/protocols/graceful-failure.md`
+> **Source:** `skills/_shared/protocols/graceful-failure.md` and `kernel/SOLVE.md` (Step 8 Stuck Rule)
 > **Hook:** `on_error()`
-> **Purpose:** Stuck detection, retry limits, graceful exit. **Research and skill self-improvement are handled by ASIP (middleware 11 / self-improving-loop.md).**
+> **Purpose:** Stuck detection, 2-attempt retry ceiling, and graceful exit. **Knowledge-gap recovery is handled by RecoveryResearch (`middleware/11` / `skills/_shared/protocols/research-gate.md`); never auto-mutate shared skills.**
 
 ## Execution
 
 ```
-1. Retry management
-   → After failed attempt: retry with adjusted strategy
-   → Max 3 retries before escalation
+1. Retry management (SOLVE.md Step 8)
+   → After a failed attempt: isolate the failing assumption before retrying
+   → Stop repeating the same approach after 2 failed attempts (a variant of a failed fix is still the same fix)
 
 2. Stuck detection
-   → Monitor for repeated failed attempts
-   → If same error pattern repeats 3x → likely impossible task
+   → Monitor for repeated failed attempts or unchanged error fingerprints
+   → If the same step fails twice → STOP and run recovery/escalation
 
 3. Escalation triggers
-   → After 3 failed attempts → escalate with:
-     - What failed
+   → After 2 failed attempts → isolate assumption, search workspace, invoke RecoveryResearch only if a material knowledge gap remains, or escalate with:
+     - What failed (exact command/exit/error)
      - What was tried
-     - Root cause analysis
+     - Isolated assumption / root cause
      - Remaining options
 
-4. Delegate to ASIP
-   → After 2+ failed attempts:
-     - GracefulFailure marks the failure
-     - ASIP (middleware 11) triggers mandatory research gate
-     - Skill self-improvement handled by ASIP
+4. Delegate knowledge gaps to RecoveryResearch
+   → Read `skills/_shared/protocols/research-gate.md` only when a verified knowledge/evidence gap blocks the next step
+   → Record durable lessons project-locally; never auto-mutate shared Forgewright skills
 
 5. Graceful exit format
-   → Structured report with all context for next session
-   → Saved to .forgewright/session-log.json
+   → Structured report with observed evidence and context for handoff
+   → Saved to `.forgewright/session-log.json` when session tracking is active
 ```
 
 ## Failure Categories
 
 | Category | Behavior |
 |----------|---------|
-| Transient | Retry with backoff |
-| Configuration | Fix config, retry |
-| External | Log, skip, continue |
-| Impossible | Escalate to user |
+| Transient | Retry with bounded backoff (max 2) |
+| Configuration | Fix config, verify once |
+| External | Log, fallback if safe, or escalate |
+| Impossible | Stop after 2 attempts and report evidence-backed blocker |
 
 ## Stuck Detection
 
 | Pattern | Detection | Action |
 |---------|-----------|--------|
-| Same action loop | Same tool call 2+ times | STOP immediately |
-| Oscillation | A→B→A→B | STOP after 2nd cycle |
-| No progress | 3+ steps without progress | STOP |
-| Error cascade | 3+ consecutive errors | STOP |
+| Same action loop | Same step fails 2 times | STOP immediately (`SOLVE.md` Step 8) |
+| Oscillation | A→B→A edit ping-pong | STOP immediately |
+| No progress | Repeated reads/checks without new evidence | STOP and reset context |
+| Error cascade | Unchanged error fingerprint across 2 attempts | STOP and escalate |
 
 ## Note
 
-This prevents skills from looping indefinitely on impossible tasks. Research and skill self-improvement are delegated to ASIP (self-improving-loop.md).
+This prevents skills from looping indefinitely on impossible tasks. Knowledge-gap research is delegated to `skills/_shared/protocols/research-gate.md` without automatic framework self-mutation.

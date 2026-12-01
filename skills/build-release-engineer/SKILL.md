@@ -1,28 +1,16 @@
 ---
 name: build-release-engineer
-description: >
-  [production-grade internal] Implements game build and release pipeline — CI/CD automation,
-  platform-specific builds (Steam, Epic, iOS, Android, Console), signing/certificates,
-  build optimization, crash reporting, and automated testing across platforms.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use for local-first build pipelines, multi-platform or game-engine packaging, dependency vulnerability audits, reproducible release artifacts, and rollout scripts."
 version: 2.0.0
-author: forgewright
 tags: [build, release, cicd, steam, epic, ios, android, console, signing, pipeline, automation]
+author: forgewright
 ---
 
 # Build & Release Engineer — Game Deployment Specialist
 
 ## Protocols
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-!`cat .forgewright/codebase-context.md 2>/dev/null || true`
+> **On-demand references:** Read `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, `skills/_shared/protocols/task-validator.md`, `.production-grade.yaml` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
 **Fallback (if protocols not loaded):** Work continuously. Print progress constantly.
 
@@ -1802,3 +1790,9 @@ public class HotfixFile
 - [ ] Platform guide documentation
 - [ ] Hotfix procedures documented
 - [ ] Emergency procedures documented
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** container/CI infrastructure design (`devops`), Expo/Fastlane mobile store uploads (`auto-publish`), or live-service telemetry/hotfixes (`liveops-engineer` / `sre`).
+- **Deterministic Verifier:** Run local CI/security/compat/package scripts (`node scripts/ci/local-ci.mjs` or engine build), record artifact checksums + Schema v2 `tree_sha` (`VERIFY.md`), and require approval before publishing.
+- **Mandatory Payment/IAP `HARD`/`DEEP` Gate:** Any work touching payment, billing, IAP/in-app purchase, receipt validation, entitlements, subscription, or checkout is `HARD` and `DEEP` regardless of file count (no `QUICK` escape); require observed `RED → GREEN` plus controlled mutation backcheck on fixes and an independent keyless `review-2` bound to exact `tree_sha` and Schema v2 evidence (`kernel/VERIFY.md`).

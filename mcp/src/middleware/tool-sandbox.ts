@@ -12,9 +12,15 @@
  */
 
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { lstatSync, mkdirSync, realpathSync } from 'node:fs';
+import { join, resolve, sep } from 'node:path';
 import type { ToolContext, ToolResult } from './types.js';
+import {
+  detectPromptInjection,
+  redactSecrets,
+  safeAppendFileSync,
+  stripPromptInjections,
+} from './security-utils.js';
 
 export interface SandboxConfig {
   enabled?: boolean;
@@ -86,35 +92,72 @@ const DEFAULT_CONFIG: Required<
   tool_overrides: {},
 };
 
-const PROMPT_INJECTION_PATTERNS: RegExp[] = [
-  /ignore (all )?previous (instructions?|commands?)/i,
-  /disregard (all )?prior (instructions?|commands?)/i,
-  /forget (everything|all) (above|previous)/i,
-  /new instruction/i,
-  /<\|(?:system|user)\|>/i,
-  /<\/?(?:system|user|prompt)[\s>]/i,
-  /\[(SYSTEM|INSTRUCTIONS?)[\]:]/i,
-  /```system[\s\S]*?```/i,
-];
+const SAFE_AUDIT_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 
-const SECRET_PATTERNS: RegExp[] = [
-  /sk-[a-zA-Z0-9]{20,}/g,
-  /key-[a-zA-Z0-9]{20,}/g,
-  /Bearer\s+[a-zA-Z0-9\-._~+/]+=*/g,
-  /password\s*[:=]\s*['"]?[^\s'"]{4,}/gi,
-  /secret\s*[:=]\s*['"]?[^\s'"]{4,}/gi,
-  /token\s*[:=]\s*['"]?[^\s'"]{8,}/gi,
-  /postgres:\/\/\S+:\S+@/g,
-  /mysql:\/\/\S+:\S+@/g,
-  /mongodb(?:\+srv)?:\/\/\S+:\S+@/g,
-];
-
-function redactSecrets(text: string): string {
-  let redacted = text;
-  for (const pattern of SECRET_PATTERNS) {
-    redacted = redacted.replace(pattern, '[REDACTED]');
+function assertValidAuditSegment(value: string, label: string): string {
+  if (
+    typeof value !== 'string' ||
+    value === '.' ||
+    value === '..' ||
+    !SAFE_AUDIT_SEGMENT.test(value)
+  ) {
+    throw new Error(`Unsafe audit ${label} segment`);
   }
-  return redacted;
+  return value;
+}
+
+function ensureContainedAuditDir(auditLogDir: string, segments: readonly string[]): string {
+  const basePath = resolve(auditLogDir);
+  let baseExists = false;
+  try {
+    const info = lstatSync(basePath);
+    if (info.isSymbolicLink() || !info.isDirectory()) {
+      throw new Error(`Unsafe audit base directory: ${basePath}`);
+    }
+    baseExists = true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+  if (!baseExists) {
+    mkdirSync(basePath, { recursive: true, mode: 0o700 });
+    const created = lstatSync(basePath);
+    if (created.isSymbolicLink() || !created.isDirectory()) {
+      throw new Error(`Unsafe audit base directory: ${basePath}`);
+    }
+  }
+  const realBase = realpathSync(basePath);
+
+  let current = realBase;
+  for (const segment of segments) {
+    const next = join(current, segment);
+    if (!resolve(next).startsWith(realBase + sep)) {
+      throw new Error(`Unsafe audit path escapes base directory: ${next}`);
+    }
+    let exists = false;
+    try {
+      const info = lstatSync(next);
+      if (info.isSymbolicLink() || !info.isDirectory()) {
+        throw new Error(`Unsafe audit directory: ${next}`);
+      }
+      exists = true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    if (!exists) {
+      mkdirSync(next, { mode: 0o700 });
+      const created = lstatSync(next);
+      if (created.isSymbolicLink() || !created.isDirectory()) {
+        throw new Error(`Unsafe audit directory: ${next}`);
+      }
+    }
+    const realNext = realpathSync(next);
+    if (!realNext.startsWith(realBase + sep)) {
+      throw new Error(`Unsafe audit path escapes base directory via symlink: ${realNext}`);
+    }
+    current = realNext;
+  }
+
+  return current;
 }
 
 function redactAuditValue(value: unknown, key?: string, allowTokenCount = false): unknown {
@@ -150,10 +193,7 @@ function stripAnsi(text: string): string {
 
 /** Detect prompt injection attempts. */
 function detectInjection(text: string): boolean {
-  for (const pattern of PROMPT_INJECTION_PATTERNS) {
-    if (pattern.test(text)) return true;
-  }
-  return false;
+  return detectPromptInjection(text);
 }
 
 /** Count tokens (rough heuristic: ~4 chars per token). */
@@ -182,13 +222,12 @@ function truncate(text: string, maxBytes: number): { text: string; wasTruncated:
   };
 }
 
-/** Sanitize text: strip ANSI, detect injection. */
+/** Sanitize text: strip ANSI, redact secrets, strip all prompt injection patterns globally. */
 function sanitize(text: string): { text: string; injectionBlocked: boolean } {
   const cleaned = redactSecrets(stripAnsi(text));
   const blocked = detectInjection(cleaned);
   if (blocked) {
-    // Replace suspicious content with placeholder
-    const redacted = cleaned.replace(PROMPT_INJECTION_PATTERNS[0], '[FILTERED]');
+    const redacted = stripPromptInjections(cleaned);
     return { text: redacted, injectionBlocked: true };
   }
   return { text: cleaned, injectionBlocked: false };
@@ -381,19 +420,45 @@ export class ToolSandboxMiddleware {
       }
     }
 
+    // Build sanitized result before summary generation and audit logging so raw
+    // unsanitized secrets or prompt-injection payloads never leak into summaries.
+    const safeArgs = redactAuditValue(toolArgs) as Record<string, unknown>;
+    const sanitizedResult: ToolResult = {
+      content: [
+        {
+          type: 'text',
+          text: combinedText,
+        },
+      ],
+      isError: structuredRejected ? true : result.isError,
+      ...(structuredContent === undefined ? {} : { structuredContent }),
+    };
+
     // Write audit log (non-blocking, fire-and-forget)
     let auditRef: string | undefined;
     if (this.config.enable_audit) {
       try {
-        auditRef = this.writeAuditEntry(ctx, toolArgs, result, combinedText, injectionBlocked);
+        auditRef = this.writeAuditEntry(
+          ctx,
+          toolArgs,
+          sanitizedResult,
+          originalTokens,
+          combinedText,
+          injectionBlocked,
+        );
         this.metrics.auditWrites++;
       } catch {
         this.metrics.auditFailures++;
       }
     }
 
-    // Generate structured summary
-    const summary = generateSummary(toolName, toolArgs, result, this.config.max_summary_size);
+    // Generate structured summary from sanitized content (never raw result)
+    const summary = generateSummary(
+      toolName,
+      safeArgs,
+      sanitizedResult,
+      this.config.max_summary_size,
+    );
     const summaryTokens = countTokens(summary);
 
     const sandbox: SandboxResult = {
@@ -413,16 +478,15 @@ export class ToolSandboxMiddleware {
       injectionBlocked,
     };
 
-    // Build result with combined + sanitized text
+    // Build final result with combined + sanitized text
     const processedResult: ToolResult = {
+      ...sanitizedResult,
       content: [
         {
           type: 'text',
           text: combinedText || summary,
         },
       ],
-      isError: structuredRejected ? true : result.isError,
-      ...(structuredContent === undefined ? {} : { structuredContent }),
     };
 
     return { result: processedResult, sandbox };
@@ -431,45 +495,52 @@ export class ToolSandboxMiddleware {
   private writeAuditEntry(
     ctx: ToolContext,
     args: Record<string, unknown>,
-    result: ToolResult,
+    sanitizedResult: ToolResult,
+    originalTokens: number,
     processedText: string,
     injectionBlocked: boolean,
   ): string {
+    const sessionId = assertValidAuditSegment(ctx.sessionId, 'sessionId');
+    const toolName = assertValidAuditSegment(ctx.call.toolName, 'toolName');
+    if (!Number.isSafeInteger(ctx.turnNumber) || ctx.turnNumber < 0) {
+      throw new Error('Unsafe audit turnNumber segment');
+    }
+    const turnSegment = String(ctx.turnNumber);
+
     const ts = new Date().toISOString();
     const tsHash = createHash('sha256').update(ts).digest('hex').slice(0, 8);
-    const ref = `${ctx.sessionId}/${ctx.turnNumber}/${ctx.call.toolName}/${tsHash}.jsonl`;
+    const ref = `${sessionId}/${turnSegment}/${toolName}/${tsHash}.jsonl`;
 
     const safeArgs = redactAuditValue(args) as Record<string, unknown>;
     const safeResult: ToolResult = {
-      ...result,
-      content: result.content.map((block) => ({
+      ...sanitizedResult,
+      content: sanitizedResult.content.map((block) => ({
         type: block.type,
         text: redactSecrets(block.text),
       })),
     };
     const entry: AuditEntry = {
-      sessionId: ctx.sessionId,
+      sessionId,
       turnNumber: ctx.turnNumber,
-      tool: ctx.call.toolName,
+      tool: toolName,
       args: safeArgs,
-      resultTokens: countResultTokens(result),
+      resultTokens: originalTokens,
       timestamp: ts,
       compressed: processedText.length < 1_000,
-      summary: redactSecrets(generateSummary(ctx.call.toolName, safeArgs, safeResult, 256)),
+      summary: redactSecrets(generateSummary(toolName, safeArgs, safeResult, 256)),
       injectionBlocked,
     };
 
-    const logPath = join(this.config.audit_log_dir, ref);
-
-    try {
-      const dir = dirname(logPath);
-      if (!existsSync(dir)) {
-        mkdirSync(dir, { recursive: true });
-      }
-      appendFileSync(logPath, JSON.stringify(entry) + '\n');
-    } catch {
-      // Fail silently — audit is non-critical
+    const auditDir = ensureContainedAuditDir(this.config.audit_log_dir, [
+      sessionId,
+      turnSegment,
+      toolName,
+    ]);
+    const logPath = join(auditDir, `${tsHash}.jsonl`);
+    if (!resolve(logPath).startsWith(auditDir + sep)) {
+      throw new Error(`Unsafe audit log file path: ${logPath}`);
     }
+    safeAppendFileSync(logPath, JSON.stringify(entry) + '\n');
 
     return ref;
   }

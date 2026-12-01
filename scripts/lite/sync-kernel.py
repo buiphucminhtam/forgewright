@@ -67,9 +67,11 @@ def _read_kernel() -> str:
             # root-relative kernel/ link so agents can read them on demand.
             content = re.sub(
                 r"\[(?:kernel/)?([A-Z]+)\.md\]\((?:kernel/)?\1\.md\)",
-                lambda m: f"{m.group(1)} section"
-                if f"{m.group(1)}.md" in LITE_FILES
-                else f"[kernel/{m.group(1)}.md](kernel/{m.group(1)}.md)",
+                lambda m: (
+                    f"{m.group(1)} section"
+                    if f"{m.group(1)}.md" in LITE_FILES
+                    else f"[kernel/{m.group(1)}.md](kernel/{m.group(1)}.md)"
+                ),
                 content,
             )
             kernel_contents.append(
@@ -179,8 +181,9 @@ def sync(check=False):
         preserved_note = (
             " (preserved post-kernel sections)" if preserved_sections else ""
         )
+        action_label = "Checked" if check else "Generated"
         print(
-            f"Generated: {target_name} ({target_tokens} est. tokens) -> [{status}]{preserved_note}"
+            f"{action_label}: {target_name} ({target_tokens} est. tokens) -> [{status}]{preserved_note}"
         )
 
         if target_tokens >= 7000:

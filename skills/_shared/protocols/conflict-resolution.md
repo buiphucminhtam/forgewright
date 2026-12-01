@@ -50,7 +50,7 @@ When HARDEN phase skills find issues that require code changes:
 1. **Findings become tasks**: The orchestrator reads all HARDEN findings and creates remediation task entries tracked in `task.md`.
 2. **Remediation assigned to build agents**: Critical/High findings are assigned to the original build skill (software-engineer or frontend-engineer).
 3. **Re-scan after remediation**: After fixes are applied, the HARDEN skill re-scans the affected files.
-4. **Termination after 2 cycles**: If issues persist after 2 fix-rescan cycles, escalate to user via notify_user.
+4. **Termination after 2 cycles**: If issues persist after 2 fix-rescan cycles, escalate directly to the user with the unresolved findings.
 
 ## Specific Boundary Clarifications
 

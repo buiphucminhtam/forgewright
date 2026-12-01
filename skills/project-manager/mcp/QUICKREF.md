@@ -136,7 +136,7 @@ rovo sprint add PROJ-123 --sprint "Sprint 24"
 ```
 Auth expired → rovo login
 Permission denied → 检查权限配置
-AI timeout → 设置 ROVO_MODEL=claude-3-haiku
+AI timeout → 设置 ROVO_MODEL="${ROVO_MODEL_FAST:-<provider-fast>}"
 ```
 
 ---
@@ -178,7 +178,7 @@ GITHUB_TOKEN=ghp_xxxxx
 ROVO_SITE=company.atlassian.net
 ROVO_DEFAULT_PROJECT=PROJ
 ROVO_BRANCH_PREFIX=feature
-ROVO_MODEL=claude-3-5-sonnet
+ROVO_MODEL="${ROVO_MODEL:-<provider-balanced>}"
 ```
 
 ---

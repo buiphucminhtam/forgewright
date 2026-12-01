@@ -1,15 +1,19 @@
 ---
 name: goal-driven
-description: >
-  Autonomous goal-pursuit workflow for Forgewright. Inspired by Codex /goal
-  and Claude Code /goal. Set a goal once, and Forgewright works continuously
-  until the condition is met — no need to prompt each step.
+description: "Use for autonomous multi-step goal pursuit with verifiable end states, progress checkpoints, blocker handling, and requirement-locked verification gates. Excludes open-ended ideation (polymath) and parallel worktree dispatch (parallel-dispatch)."
 version: 1.1.0
+author: forgewright
+tags: [goal-driven, autonomous, checkpoints, verification, planning]
 ---
 
 # Goal-Driven Workflow v1.1
 
 > **Set it and forget it.** Inspired by Codex `/goal` and Claude Code `/goal`.
+
+## Scope & Exclusions (Not For)
+- **Owns:** Multi-turn autonomous pursuit of a clearly verifiable goal condition with progress checkpoints, blocker escalation, and requirement-locked verification gates (`python3 scripts/runtime/goal-evaluate.py`).
+- **Not For:** Open-ended research/ideation (`polymath`), parallel multi-worker dispatch (`parallel-dispatch`), or quick 1–2 step edits (`QUICK`).
+- **Deterministic Verifiers:** Evaluate each goal condition using `VERIFY.md` Schema v2 evidence (`tree_sha`, exact command, exit code, output SHA-256, negative paths); behavioral test oracles remain requirement-locked (Rule 5).
 
 ## Overview
 
@@ -279,9 +283,9 @@ cat auth/login.js
 # Log progress
 echo "| 1 | Add JWT to login | Complete | Test JWT generation |" >> .forgewright/goal-progress.md
 
-# Evaluate
+# Evaluate via VERIFY.md Schema v2 (exact command, exit code, output SHA-256, tree_sha)
 npm test -- test/auth/ 2>&1 | tail -20
-# Check exit code: 0 = pass, non-zero = fail
+# Non-zero exit blocks goal completion; record observed Schema v2 evidence before marking met
 ```
 
 2. **Handle Blockers:**

@@ -1,6 +1,8 @@
 ---
 name: art-director
-description: Direct and govern a production visual system across game art, product visuals, UI themes, characters, environments, props, illustration, motion, and generated asset families. Use for art direction, Style DNA, style frames, color scripts, shape language, visual hierarchy, material and lighting rules, family bibles, visual consistency, generation contracts, art reviews, and production-readability gates after a concept direction has been selected.
+description: "Use when concept selection is complete for Style DNA, style frames, color scripts, asset-family consistency, generation contracts, production readability, and multi-scale visual QA."
+version: 4.0.0
+tags: [art-direction, style-dna, color-script, visual-qa, asset-families, generation-contracts, game-art]
 ---
 
 # Art Director
@@ -265,3 +267,8 @@ bibles, color/state logic, generation/import contracts, real-context evidence,
 known exceptions, prohibited drift, and unresolved risks. Return a concept-level
 failure to `concept-artist`; return implementation constraints to the relevant
 technical owner as `DOMAIN_FINDING`.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** broad concept exploration (`concept-artist`), shader/asset import code (`technical-artist`), or web DOM implementation (`frontend-engineer`).
+- **Deterministic Verifier:** Validate creative handoffs with `scripts/art-direction/creative-handoff.py`, `scripts/art-direction/asset-card.py`, and `scripts/art-direction/identity-drift.py` (visual review governs).

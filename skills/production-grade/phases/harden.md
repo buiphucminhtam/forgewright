@@ -26,7 +26,7 @@ Read `skills/parallel-dispatch/SKILL.md` and follow its instructions for Group B
 1. Generate Task Contracts for T5, T6a, T6b
    — CRITICAL: T6a contract MUST include "SOLE OWASP authority" in constraints
    — CRITICAL: T6b contract MUST include "NO security review, READ-ONLY" in constraints
-2. Create git worktrees via scripts/worktree-manager.sh
+2. Create git worktrees via scripts/runtime/worktree-manager.sh
 3. Dispatch workers (one per worktree)
 4. Collect DELIVERY.json from each worker
 5. Validate via task-validator protocol (extra checks: authority boundary violations)
@@ -134,7 +134,7 @@ Quality Score: [XX]/100 (Grade [A-F])
 ```
 
 11. **Brownfield merge readiness check** (only when a merge/release is in scope):
-    - Read `skills/_shared/protocols/brownfield-safety.md` → merge readiness assessment
+    - Apply `middleware/07-brownfield-safety.md`, `skills/_shared/protocols/quality-gate.md`, and `kernel/VERIFY.md` Schema v2 merge-readiness checks
     - Verify applicable regression checks; full suite when required by the project contract
     - Verify all protected paths intact
     - Verify acceptance evidence and required reviews; scores are telemetry

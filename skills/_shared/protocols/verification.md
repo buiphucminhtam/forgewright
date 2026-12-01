@@ -105,21 +105,25 @@ A screenshot gate is not mandatory for every file that happens to touch UI; use 
 
 ## Evidence Report
 
-For code changes, copy the strict block emitted by `run-check`; the runtime
-validator correlates every field to the exact-turn schema-v2 record:
+For code changes, copy the strict Schema v2 block emitted by `run-check`; the runtime
+validator correlates every field (`tree_sha`, `output_sha256`, acceptance refs, and for
+`HARD`/payment scopes an independent keyless `review-2` binding) to the exact-turn
+Schema v2 record:
 
 ```text
 ACCEPTANCE: <exact acceptance ID>
 CLAIM: <exact mapped claim>
 COMMAND: <exact shlex-rendered argv>
+TREE: TREE:<exact tree_sha>
 OUTPUT: sha256:<exact stored-output digest>
-EXIT CODE: 0
-VERDICT: PASS
+EXIT CODE: <observed exit code from run-check>
+VERDICT: <PASS | FAIL | UNVERIFIED>
 ```
 
-Emit one block per material acceptance ID. Marker-only or narrative summaries
-cannot replace the machine record. Non-code `QUICK` reporting remains
-proportional to the verified fact/artifact.
+Never embed static pass verdicts or hardcoded exit-code values in templates; populate
+every field exclusively from observed current-turn `run-check` output. Emit one block per
+material acceptance ID. Marker-only or narrative summaries cannot replace the machine
+record. Non-code `QUICK` reporting remains proportional to the verified fact/artifact.
 
 The keyless review record is a local integrity binding, not a cryptographic
 identity attestation. Never describe its reviewer identity as authenticated.

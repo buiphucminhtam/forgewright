@@ -1,69 +1,29 @@
 ---
 name: game-accessibility-engineer
-description: "Orchestrates game accessibility audits, subtitle integrations, re-mappable input configurations, and colorblindness shader alignments. Use when the user requests game accessibility audits, custom UI sizing, closed-caption systems, or input remapping bindings for Phaser, Three.js, Unity, Unreal, or Godot games."
-version: 1.0.0
+description: "Use for game accessibility audits and features: remappable input, subtitles/closed captions, colorblind-safe cues, HUD scaling, reduced motion, and XAG/WCAG compliance. Excludes web-app accessibility (accessibility-engineer)."
+version: 2.0.0
 ---
 
 # Game Accessibility Engineer (LITE)
 
-## SOLVE Step 2: GROUND (Game Accessibility Engineer Domain Slots)
-| Assumption | Check command / file read | Result | Script-produced evidence |
-|---|---|---|---|
-| Target game development framework and visual packages are defined | `cat package.json \| jq '.dependencies["phaser"] // .dependencies["three"]'` | ... | Verified `Target game development framework and visual` facts from inspected file/command output |
-| Keyboard, gamepad, and input map configurations are active | `find src/input/ -name "*map*" -o -name "*binding*"` | ... | Observed command exit code & stdout confirming keyboard, gamepad, and input map |
-| Project-specific tech stack and game assets directory structure are mapped | `cat .forgewright/project-profile.json` | ... | Verified `Project-specific tech stack and game assets` facts from inspected file/command output |
+## Scope & Exclusions (Not For)
+- **Owns:** Remappable controls, closed captions/subtitles, colorblind-safe cues, scalable HUDs, reduced-motion/no-flash fallbacks, and XAG/WCAG 2.1 AA game checks across Phaser, Three.js, Unity, Unreal, and Godot.
+- **Not For:** Core mechanic design (`game-designer`), web-app WCAG (`accessibility-engineer`), or VFX/audio authoring (`game-asset-vfx`, `game-audio-engineer`).
 
-## SOLVE Step 3: DECOMPOSE (Game Accessibility Engineer Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## Domain Grounding
+- Inspect `package.json` or engine project manifests (`project.godot`, `ProjectSettings/`, `*.uproject`) to identify the actual engine, renderer, and input system.
+- Locate existing input action maps, HUD/UI layout scenes, audio/subtitle managers, and accessibility settings persistence.
+- Read the designer's [action card](../game-designer/references/game-feel.md) to identify essential vs decorative cues before altering feedback.
 
-1. AUDIT | Inspect canvas scaling, color contrast ratios, and visual readability | Verify that all game HUD components render in high-contrast modes without text clipping or overlaps.
-2. REMAP | Map abstract action models over hardcoded physical input controls | Confirm that all control bindings are completely re-mappable by the player via an input-mapping configuration layer.
-3. CC | Build closed-captions and adjustable subtitle rendering handlers | Ensure captions display speaking character names, sound effect alerts, and customizable background opacity settings.
-4. CUES | Consume essential meaning from the designer's [action card](../game-designer/references/game-feel.md) | Check mute/unavailable audio, reduced motion/no-flash and absent haptics, including combined modes. Keep essential state perceivable; camera comfort and flash patterns need applicable human/render review. Quality tiers and motion preferences are separate.
+## Domain Actions & Verifiers
+1. AUDIT | HUD scaling, contrast (`>= 4.5:1` text, `>= 3:1` controls), and color-only cues | Verify high-contrast, colorblind-safe icons/shapes/patterns, and large-text HUD states render without clipping or overlap.
+2. REMAP | Abstract physical inputs behind a persisted action-mapping layer | Verify keyboard, gamepad, and single-switch bindings remap cleanly without hardcoded keycodes or modal focus leaks.
+3. CC | Closed captions and configurable subtitles | Verify speaker attribution, critical SFX alerts, readable sizing, and adjustable background opacity.
+4. CUES | Consume essential meaning from the [action card](../game-designer/references/game-feel.md) | Verify mute/unavailable audio, reduced motion/no-flash, and absent haptics — including combined modes — keep essential state perceivable; keep quality tiers separate from motion preferences.
+5. VERIFY | Automated input-map/settings unit tests + rendered multi-mode inspection | Record `VERIFY.md` Schema v2 evidence for automated checks; mark untested camera comfort or flash-threshold reviews `UNVERIFIED` until human/rendered inspection completes.
 
-## Common Mistakes Checklist
-- **Hardcoded Input Triggers**: Reading keyboard event codes directly (e.g., `event.code === 'KeyW'`) inside update loops, blocking alternative controller or single-switch device mappings.
-- **Color-Only Informational Cues**: Delivering critical gameplay feedback (e.g., active health, team targets, or danger states) solely via green/red colors, excluding colorblind players.
-- **Fixed Font Canvas Scaling**: Rendering HUD text at hardcoded pixel dimensions within game loops, causing text to blur or clip when players select large-font overlays.
-- **Modal Input Focus Traps**: Failing to trap menu focus inside in-game pause overlays or dialog boxes, letting players trigger underlying game-world inputs via keyboard actions.
-- **Non-Compliant Naming Conventions**: Creating testing results or logs inside `docs/` using CamelCase, spaces, or absolute links instead of strictly lowercase kebab-case.
-
-### Step 1: Verify the game engine environment and budget baseline
-```bash
-cat .forgewright/project-profile.json
-cat .forgewright/budget.yaml
-```
-
-### Step 2: Implement a re-mappable input and subtitle controller under `src/input/accessible-input.ts`
-```typescript
-export interface InputActions {
-  moveUp: string;
-  moveDown: string;
-  interact: string;
-}
-
-export class AccessibleInputManager {
-  private bindings: InputActions;
-
-  constructor() {
-    // Ground default configuration matching remapping specs
-    this.bindings = {
-      moveUp: 'ArrowUp',
-      moveDown: 'ArrowDown',
-      interact: 'Space'
-    };
-  }
-
-  // Update action bindings safely at runtime
-  public remapAction(action: keyof InputActions, newKey: string): void {
-    this.bindings[action] = newKey;
-    console.log(`[REMAP] Action ${action} bound to ${newKey}`);
-  }
-
-  public handleInput(eventCode: string, onTrigger: (action: string) => void): void {
-    if (eventCode === this.bindings.moveUp) onTrigger('up');
-    if (eventCode === this.bindings.moveDown) onTrigger('down');
-    if (eventCode === this.bindings.interact) onTrigger('interact');
-  }
-}
-```
+## Common Mistakes
+- **Hardcoded Input Triggers:** Reading raw keycodes (e.g., `KeyW`) in update loops instead of abstract remappable actions.
+- **Color-Only State:** Conveying health, team, or danger solely via red/green hues without redundant shape, icon, or label cues.
+- **Fixed Canvas Font Sizes:** Pixel-locked HUD text that blurs or clips at elevated text/UI scale settings.
+- **Modal Focus Traps:** Leaving underlying gameplay inputs active when pause menus or dialogs are open.

@@ -4,7 +4,7 @@ description: Registered skill discovery, professional research questions and evi
 status: active
 owner: Forgewright skill maintainers
 scope: Canonical skill discovery and supporting specialist evaluation reference
-last_reviewed: 2026-10-15
+last_reviewed: 2026-12-01
 ---
 
 # Skill Catalog
@@ -21,7 +21,7 @@ preserving approved artifacts and the active phase's gates.
 
 ## Reading the evidence
 
-The 2026-10-15 source audit inspected all 84 canonical full/LITE pairs and all 3 aliases, asking 168 specialist questions. It retained 101 source records: 96 read/hashed records (86 external records, 84 distinct external URLs), with 5 inaccessible or insufficient sources explicitly unverified. A read source supports only its applicable claim; it is not proof that a skill improves outcomes.
+The catalog covers all 90 canonical full/LITE pairs and 3 aliases (93 skills; expanded from the 2026-10-15 source audit that asked 168 specialist questions). It retained 101 source records: 96 read/hashed records (86 external records, 84 distinct external URLs), with 5 inaccessible or insufficient sources explicitly unverified. A read source supports only its applicable claim; it is not proof that a skill improves outcomes.
 
 - **REFERENCE FIX:** one bounded source/example correction is applied with before/after evidence; other verifier targets in the row may remain unmet.
 - **CANDIDATE:** a concrete issue or material gap warrants further work; it is not an approved upgrade.

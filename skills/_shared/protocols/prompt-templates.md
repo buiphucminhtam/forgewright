@@ -137,7 +137,7 @@ Experiment: Give 3 variants ranging from minimal to bold.
 
 *Use for logic-heavy tasks, math, debugging, and multi-factor analysis where the AI needs to reason carefully before committing to an answer.*
 
-**Important:** Only use CoT for standard reasoning models (Claude, GPT-4o, Gemini). Do NOT add CoT instructions to o1, o3, or Claude extended thinking — they reason internally and CoT instructions degrade their output.
+**Important:** Only use explicit CoT scaffolding for standard non-thinking instruction models. Do NOT add manual CoT instructions to native internal-reasoning or extended-thinking model classes — they reason internally and manual CoT degrades their output.
 
 ```
 [Task statement]
@@ -160,7 +160,7 @@ Give your final answer in <answer> tags only.
 - Analysis where a wrong first impression is likely
 
 **When NOT to use:**
-- o1 / o3 / reasoning models (they think internally — adding CoT hurts)
+- Native internal-reasoning / thinking-mode models (they think internally — adding manual CoT hurts)
 - Simple tasks where the answer is clear (unnecessary overhead)
 - Creative tasks (CoT can kill natural voice)
 
@@ -411,7 +411,7 @@ Run these in order. Each output feeds the next.
 
 ## Template M — Strict Grounding
 
-*Use for Gemini 3.5 Flash agentic loops, MCP-based tools, RAG pipelines, and web scrapers where hallucination risk must be absolutely minimized.*
+*Use for fast/scout-tier agentic loops, MCP-based tools, RAG pipelines, and web scrapers where hallucination risk must be absolutely minimized.*
 
 ```
 You are a strictly grounded assistant limited to the information provided in the User Context. 
@@ -424,4 +424,3 @@ Context:
 [Inject retrieved documents or MCP tool output here]
 </context>
 ```
-

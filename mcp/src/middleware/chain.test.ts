@@ -263,9 +263,35 @@ describe('MiddlewareChain', () => {
     expect(processed.guardrail?.action).toBe('warn');
   });
 
+  it('fails closed when policyEvaluator is omitted on MiddlewareChain (GR-17)', async () => {
+    let executed = false;
+    const chain = new MiddlewareChain({
+      config: { tool_sandbox: { enabled: false } },
+    });
+
+    const processed = await chain.executeTool(
+      makeToolCall('Bash', { cmd: 'echo should-not-run' }),
+      'software-engineer',
+      'feature',
+      'build',
+      1,
+      'test-session',
+      'test',
+      async () => {
+        executed = true;
+        return { content: [{ type: 'text', text: 'executed' }] };
+      },
+    );
+
+    expect(executed).toBe(false);
+    expect(processed.result.isError).toBe(true);
+    expect(processed.guardrail?.action).toBe('config-error');
+  });
+
   it('sanitizes and compresses tool output before returning and caching it', async () => {
     const auditDir = mkdtempSync(join(tmpdir(), 'forgewright-chain-audit-'));
     const chain = new MiddlewareChain({
+      policyEvaluator: { evaluate: async () => ({ action: 'allow' }) },
       config: {
         session_deduplication: { enabled: true },
         tool_sandbox: {
@@ -306,6 +332,7 @@ describe('MiddlewareChain', () => {
     const auditDir = mkdtempSync(join(tmpdir(), 'forgewright-chain-audit-'));
     const offloadDir = mkdtempSync(join(tmpdir(), 'forgewright-chain-offload-'));
     const chain = new MiddlewareChain({
+      policyEvaluator: { evaluate: async () => ({ action: 'allow' }) },
       config: {
         session_deduplication: { enabled: true },
         tool_sandbox: {
@@ -336,6 +363,7 @@ describe('MiddlewareChain', () => {
   it('flags prompt-injection-looking output while preserving execution flow', async () => {
     const auditDir = mkdtempSync(join(tmpdir(), 'forgewright-chain-audit-'));
     const chain = new MiddlewareChain({
+      policyEvaluator: { evaluate: async () => ({ action: 'allow' }) },
       config: {
         session_deduplication: { enabled: false },
         tool_sandbox: {
@@ -362,6 +390,7 @@ describe('MiddlewareChain', () => {
   it('blocks errored tool output through the quality gate', async () => {
     const auditDir = mkdtempSync(join(tmpdir(), 'forgewright-chain-audit-'));
     const chain = new MiddlewareChain({
+      policyEvaluator: { evaluate: async () => ({ action: 'allow' }) },
       config: {
         session_deduplication: { enabled: false },
         tool_sandbox: {
@@ -386,6 +415,7 @@ describe('MiddlewareChain', () => {
 
   it('blocks empty successful output through verification', async () => {
     const chain = new MiddlewareChain({
+      policyEvaluator: { evaluate: async () => ({ action: 'allow' }) },
       config: {
         session_deduplication: { enabled: false },
         tool_sandbox: {
@@ -410,6 +440,7 @@ describe('MiddlewareChain', () => {
 
   it('can hard-block prompt-injection-looking output when configured', async () => {
     const chain = new MiddlewareChain({
+      policyEvaluator: { evaluate: async () => ({ action: 'allow' }) },
       config: {
         session_deduplication: { enabled: false },
         tool_sandbox: {

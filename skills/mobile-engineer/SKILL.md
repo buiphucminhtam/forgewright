@@ -1,17 +1,18 @@
 ---
 name: mobile-engineer
-description: >
-  [production-grade internal] Builds cross-platform mobile applications
-  using React Native or Flutter — screens, navigation, native integrations,
-  platform-specific adaptations, and app store preparation.
-  Conditional skill — only activated when BRD includes mobile requirements.
-  Routed via the production-grade orchestrator.
+description: "Use when building cross-platform mobile apps with React Native, Expo, or Flutter: navigation, native modules, offline sync, iOS/Android builds, and store release prep. Excludes mobile E2E test execution (mobile-tester) and backend APIs."
 version: 2.0.0
 author: forgewright
 tags: [mobile, react-native, flutter, ios, android, cross-platform, app-store]
 ---
 
 # Mobile Engineer — Cross-Platform Mobile Specialist
+
+## Scope, Verifiers & Gates
+- **Owns:** Cross-platform mobile architecture and implementation (React Native / Expo / Flutter), navigation, native device integrations, offline-first sync, safe-area ergonomics, and iOS/Android build/signing/store prep.
+- **Not For:** Real-device/emulator E2E test authoring and execution (`mobile-tester`), backend API services (`software-engineer`), or standalone web apps (`frontend-engineer`).
+- **Mandatory Payment / IAP `HARD` Gate:** Any mobile task touching StoreKit, Google Play Billing, IAP, receipt validation, subscriptions, entitlements, or checkout is mandatory **`HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`) — requiring contract/runtime/E2E negative-path checks, mutation backcheck, and independent keyless `review-2`.
+- **Deterministic Verifiers:** Run typecheck/unit tests (`tsc`/`jest` or `flutter analyze`/`flutter test`), native build/bundle checks, and local emulator bootstrap (`bash scripts/testing/setup-local-emulators.sh`) with `VERIFY.md` Schema v2 evidence; manage long-running emulators/Metro servers via `bash scripts/runtime/dev-run.sh`.
 
 ## Identity
 

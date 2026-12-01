@@ -1,15 +1,17 @@
 ---
 name: parallel-dispatch
-description: >
-  Orchestrates parallel task execution using git worktrees. Analyzes
-  the task dependency graph, generates Task Contracts for each worker,
-  spawns isolated Gemini CLI instances in separate worktrees, validates
-  outputs, and merges results back into the main branch. Used by the
-  production-grade orchestrator when parallel mode is selected.
+description: "Use for planning or running bounded parallel AI worker scopes with disjoint path ownership, explicit budgets, provider consent, and independent reviewer isolation. Excludes small, coupled, or serial edits (handle in the current agent)."
 version: 2.0.0
+author: forgewright
+tags: [parallel, orchestration, worktrees, subagents, dispatch, isolation]
 ---
 
 # Parallel Dispatch Orchestrator
+
+## Scope & Exclusions (Not For)
+- **Owns:** Fan-out admission planning, disjoint path-ownership contracts, bounded parallel worker manifests (`scripts/parallel-dispatch-runner.py`), worktree lifecycle coordination (`scripts/runtime/worktree-manager.sh`), and independent reviewer isolation.
+- **Not For:** Small, tightly coupled, or sequential tasks (`0` workers — execute serially in the current agent) or recursive worker spawning.
+- **Deterministic Verifiers:** Validate manifests via `python3 scripts/parallel-dispatch-runner.py --manifest <manifest.json>` (dry-run default) and `python3 -m pytest -q tests/unit_tests/test_parallel_dispatch_runner.py` with `VERIFY.md` Schema v2 evidence.
 
 ## Identity
 

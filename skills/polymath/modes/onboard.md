@@ -34,7 +34,7 @@ Size: ~[N]K lines, [N] files.
 
 Then offer direction options:
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "[bird's eye summary]",
   "header": "Codebase Overview",
   "options": [

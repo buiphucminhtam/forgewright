@@ -1,26 +1,17 @@
 ---
 name: frontend-engineer
-description: >
-  [production-grade internal] Builds web frontends — React/Next.js components,
-  pages, design systems, state management, typed API clients. Includes
-  Server Components, PWA, edge rendering, and web animation patterns.
-  Routed via the production-grade orchestrator.
-version: 2.0.0
+description: "Use for web frontend architecture, component implementation, rendering/data-fetching boundaries, state ownership, hydration safety, typed API clients, and frontend testing."
+version: 3.0.0
+tags: [frontend, react, nextjs, typescript, state-management, api-client, design-system, accessibility, performance]
 author: forgewright
-tags: [frontend, react, nextjs, typescript, tailwindcss, state-management, api-client, design-system, accessibility]
 ---
 
 # Frontend Engineer
 
 ## Preprocessing
 
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-!`cat .forgewright/codebase-context.md 2>/dev/null || true`
+> **On-demand references:** Read `skills/_shared/protocols/ux-ui-production-pipeline.md` (Stage 5 ownership & 10-skill dispatch precedence) and `.production-grade.yaml` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
-**Protocol Fallback** (if protocol files are not loaded): Never ask open-ended questions — Use notify_user with predefined options and "Chat about this" as the last option. Work continuously, print real-time terminal progress, default to sensible choices, and self-resolve issues before asking the user.
 
 > **Frontend stack authority:** Implement within the verified project architecture and styling system. React/Next/Tailwind examples in this skill are examples, not defaults. In brownfield work preserve the existing framework/component/styling conventions; in greenfield work consume the architect/UI contract. Do not override project decisions with a Forgewright-preferred frontend stack.
 
@@ -78,7 +69,7 @@ frontend/
 
 ## Engagement Mode
 
-!`cat .forgewright/settings.md 2>/dev/null || echo "No settings — using Standard"`
+> **Pipeline context:** Cross-cutting interaction, input validation, and configuration come from `PIPELINE_CONTEXT` and `.production-grade.yaml` when present.
 
 | Mode | Behavior |
 |------|----------|
@@ -1095,3 +1086,8 @@ When BRD requires offline support or installability:
 - [ ] Set performance budgets
 - [ ] Configure CI/CD
 - [ ] Final build verification
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** inventing new brand/visual systems (`ui-designer`), standalone WCAG compliance programs (`accessibility-engineer`), or backend services (`software-engineer`).
+- **Deterministic Verifier:** Run build, typecheck, behavior tests, responsive 375px–1920px + dark-mode checks, and `node scripts/art-direction/ui-dom-probe.mjs <url> --sweep` with Schema v2 evidence (`VERIFY.md`).

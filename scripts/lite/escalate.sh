@@ -28,6 +28,7 @@ export PROJECT_ROOT
 python3 - "$@" << 'PYEOF'
 import sys
 import os
+import hashlib
 import subprocess
 import json
 import re
@@ -134,13 +135,18 @@ def escalation_log_dir():
     return d
 
 
+def _safe_run_id():
+    raw = os.environ.get("FW_RUN_ID", "").strip()
+    if not raw:
+        return time.strftime("%Y%m%d")
+    sanitized = re.sub(r"[^A-Za-z0-9._-]", "-", raw).strip(".-")[:64]
+    return sanitized or time.strftime("%Y%m%d")
+
+
 def count_prior_escalations():
     """Count escalation records created this run (env-keyed so tests can reset)."""
     log_dir = escalation_log_dir()
-    run_id = os.environ.get("FW_RUN_ID", "")
-    if not run_id:
-        # Use today's date as a coarse run boundary
-        run_id = time.strftime("%Y%m%d")
+    run_id = _safe_run_id()
     count = 0
     try:
         for fname in os.listdir(log_dir):
@@ -156,22 +162,91 @@ def count_prior_escalations():
 # ---------------------------------------------------------------------------
 
 SECRET_PATTERNS = [
-    # Generic high-entropy tokens / keys
-    (re.compile(r'(?i)(api[_-]?key|secret|token|password|auth)\s*[:=]\s*\S+'), r'\1=***REDACTED***'),
-    # Environment variable assignments with secrets
-    (re.compile(r'(?i)\b(OPENAI|ANTHROPIC|GOOGLE|GITHUB|AWS|AZURE)_[A-Z_]*(?:KEY|TOKEN|SECRET)\s*=\s*\S+'),
-     r'\g<0>***REDACTED***'),
+    # PEM private key blocks (multi-line)
+    (
+        re.compile(
+            r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
+        ),
+        "***REDACTED_PEM_KEY***",
+    ),
+    # Modern provider API key / token prefixes (standalone)
+    (re.compile(r"\bsk-proj-[A-Za-z0-9_-]{12,}\b"), "***REDACTED***"),
+    (re.compile(r"\bsk-ant-[A-Za-z0-9_-]{12,}\b"), "***REDACTED***"),
+    (re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"), "***REDACTED***"),
+    (re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"), "***REDACTED***"),
+    (re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"), "***REDACTED***"),
+    (re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"), "***REDACTED***"),
     # Bearer / Basic auth headers
-    (re.compile(r'(?i)(Authorization:\s*(?:Bearer|Basic)\s+)\S+'), r'\1***REDACTED***'),
-    # Hex or base64-looking 32+ char strings after = or :
-    (re.compile(r'(?<=[=:])([A-Za-z0-9+/]{32,}={0,2})'), '***REDACTED***'),
+    (
+        re.compile(r"(?i)(Authorization:\s*(?:Bearer|Basic)\s+)\S+"),
+        r"\1***REDACTED***",
+    ),
+    # Provider environment variable assignments with secrets (capture name + = only)
+    (
+        re.compile(
+            r"(?i)\b((?:OPENAI|ANTHROPIC|GOOGLE|GITHUB|AWS|AZURE)_[A-Z0-9_]*(?:KEY|TOKEN|SECRET)(?:_[A-Z0-9_]*)?\s*=\s*)\S+"
+        ),
+        r"\1***REDACTED***",
+    ),
+    # Generic secret key/value assignments
+    (
+        re.compile(
+            r"(?i)\b([A-Za-z0-9_.-]*(?:api[_-]?key|secret|token|password|passwd|private[_-]?key)\s*[:=]\s*)\S+"
+        ),
+        r"\1***REDACTED***",
+    ),
 ]
+
+_SECRET_ENV_NAME = re.compile(
+    r"(?:^|_)(?:API[_-]?KEY|ACCESS[_-]?KEY|SECRET(?:[_-]?KEY)?|TOKEN|"
+    r"PASSWORD|PASSWD|CREDENTIALS?|PRIVATE[_-]?KEY|AUTH(?:ORIZATION)?)(?:_|$)",
+    re.IGNORECASE,
+)
 
 
 def redact(text):
     for pattern, replacement in SECRET_PATTERNS:
         text = pattern.sub(replacement, text)
     return text
+
+
+_PROVIDER_CREDENTIAL_ALLOWLIST = {
+    "claude": frozenset(
+        {"ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"}
+    ),
+    "codex": frozenset({"OPENAI_API_KEY", "OPENAI_ORG_ID", "OPENAI_PROJECT"}),
+    "gemini": frozenset({"GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_CLOUD_PROJECT"}),
+    "agy": frozenset(
+        {"GEMINI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY"}
+    ),
+}
+
+
+_NON_SECRET_ENV_ALLOWLIST = frozenset({"SSH_AUTH_SOCK"})
+
+
+def sanitize_env(environ, provider=None):
+    allowed = _PROVIDER_CREDENTIAL_ALLOWLIST.get(provider or "", frozenset()) | _NON_SECRET_ENV_ALLOWLIST
+    return {
+        key: value
+        for key, value in environ.items()
+        if key in allowed or not _SECRET_ENV_NAME.search(key)
+    }
+
+
+def sanitize_argv_for_log(argv_used, prompt_text=None):
+    prompt_hash = (
+        hashlib.sha256(prompt_text.encode("utf-8", errors="replace")).hexdigest()
+        if prompt_text is not None
+        else None
+    )
+    sanitized = []
+    for arg in argv_used:
+        if prompt_text is not None and arg == prompt_text:
+            sanitized.append(f"<prompt:sha256={prompt_hash[:16]}>")
+        else:
+            sanitized.append(redact(str(arg)))
+    return sanitized
 
 
 # ---------------------------------------------------------------------------
@@ -264,10 +339,11 @@ def runtime_lease_cli():
     return os.path.join(root, "scripts", "runtime", "runtime-lease.sh")
 
 
-def acquire_runtime_lease(pid, argv, timeout_seconds):
+def acquire_runtime_lease(pid, argv, timeout_seconds, prompt_text=None):
     lease_cli = runtime_lease_cli()
     if not os.path.isfile(lease_cli):
         return None, f"Runtime Lifecycle Guard CLI not found: {lease_cli}"
+    safe_cmd_argv = sanitize_argv_for_log(argv, prompt_text=prompt_text)
     command = [
         "bash",
         lease_cli,
@@ -285,7 +361,7 @@ def acquire_runtime_lease(pid, argv, timeout_seconds):
         "--policy",
         "reap",
         "--cmd",
-        shlex.join(argv),
+        shlex.join(safe_cmd_argv),
     ]
     try:
         result = subprocess.run(
@@ -347,7 +423,7 @@ def terminate_leased_process(proc):
     proc.wait(timeout=5)
 
 
-def run_provider(argv, env, timeout_seconds):
+def run_provider(argv, env, timeout_seconds, prompt_text=None):
     if os.name == "nt":
         # main has already enforced provider, confirmation and cost gates.
         # Native authority is HostAdmission + owned Job Object completion,
@@ -379,7 +455,9 @@ def run_provider(argv, env, timeout_seconds):
         env=env,
         start_new_session=True,
     )
-    lease_id, lease_error = acquire_runtime_lease(proc.pid, argv, timeout_seconds)
+    lease_id, lease_error = acquire_runtime_lease(
+        proc.pid, argv, timeout_seconds, prompt_text=prompt_text
+    )
     if not lease_id:
         if proc.stdin is not None:
             proc.stdin.close()
@@ -427,6 +505,7 @@ def main():
         task_desc = sys.stdin.read().strip()
     if not task_desc:
         task_desc = "No task provided."
+    task_desc = redact(task_desc)
 
     cfg = load_config()
     active_cli  = cfg["activeCli"]
@@ -465,19 +544,27 @@ def main():
                 sys.exit(3)
         return used
 
-    def write_escalation_record(cli_name, argv_used, returncode, latency_ms, suffix=""):
+    def write_escalation_record(
+        cli_name, argv_used, prompt_text, returncode, latency_ms, suffix=""
+    ):
         log_dir = escalation_log_dir()
-        run_id = os.environ.get("FW_RUN_ID", time.strftime("%Y%m%d"))
+        run_id = _safe_run_id()
         safe_task = re.sub(r'[^A-Za-z0-9_-]', '-', task_desc[:40])
         extra = f"-{suffix}" if suffix else ""
         record_path = os.path.join(
             log_dir, f"{run_id}-{int(time.time() * 1000)}{extra}-{safe_task}.json"
         )
+        prompt_sha256 = hashlib.sha256(
+            prompt_text.encode("utf-8", errors="replace")
+        ).hexdigest()
+        prompt_summary = redact(prompt_text)[:240]
         record = {
             "timestamp": time.time(),
             "cli": cli_name,
-            "task": task_desc,
-            "argv": argv_used,
+            "task": redact(task_desc),
+            "argv": sanitize_argv_for_log(argv_used, prompt_text=prompt_text),
+            "prompt_sha256": prompt_sha256,
+            "prompt_summary": prompt_summary,
             "exit_code": returncode,
             "latency_ms": latency_ms,
             "timeout_seconds": provider_timeout,
@@ -537,11 +624,13 @@ def main():
         print(f"[ESCALATE] CLI: {argv[0]}, budget {prior+1}/{max_calls}, packet: {packet_file}")
 
         start_time = time.time()
-        delegation_env = os.environ.copy()
+        delegation_env = sanitize_env(os.environ, provider=active_cli)
         delegation_env["FORGEWRIGHT_WORKSPACE"] = os.path.realpath(
             os.environ.get("PROJECT_ROOT", ".")
         )
-        result = run_provider(argv, delegation_env, provider_timeout)
+        result = run_provider(
+            argv, delegation_env, provider_timeout, prompt_text=prompt_text
+        )
         latency_ms = int((time.time() - start_time) * 1000)
 
         print(result.stdout)
@@ -549,7 +638,7 @@ def main():
             print(result.stderr, file=sys.stderr)
 
         record_path = write_escalation_record(
-            active_cli, argv, result.returncode, latency_ms, "primary"
+            active_cli, argv, prompt_text, result.returncode, latency_ms, "primary"
         )
 
         print(f"[ESCALATE] Done in {latency_ms}ms. Record: {record_path}")
@@ -563,16 +652,25 @@ def main():
             enforce_call_gates()
             print(f"[ESCALATE] Primary CLI exited {result.returncode}. Trying fallback: {fallback_cli}.")
             fallback_argv = build_argv(fallback_cli, prompt_text)
+            fallback_env = sanitize_env(os.environ, provider=fallback_cli)
+            fallback_env["FORGEWRIGHT_WORKSPACE"] = os.path.realpath(
+                os.environ.get("PROJECT_ROOT", ".")
+            )
             fb_start = time.time()
             fb_result = run_provider(
-                fallback_argv, delegation_env, provider_timeout
+                fallback_argv, fallback_env, provider_timeout, prompt_text=prompt_text
             )
             fb_latency_ms = int((time.time() - fb_start) * 1000)
             print(fb_result.stdout)
             if fb_result.stderr:
                 print(fb_result.stderr, file=sys.stderr)
             fb_record_path = write_escalation_record(
-                fallback_cli, fallback_argv, fb_result.returncode, fb_latency_ms, "fallback"
+                fallback_cli,
+                fallback_argv,
+                prompt_text,
+                fb_result.returncode,
+                fb_latency_ms,
+                "fallback",
             )
             print(f"[ESCALATE] Fallback done in {fb_latency_ms}ms. Record: {fb_record_path}")
             sys.exit(fb_result.returncode)

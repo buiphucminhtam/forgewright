@@ -64,8 +64,8 @@ if [ -n "$TARGET_BRANCH" ]; then
     
     for protected in $PROTECTED_BRANCHES; do
         if [ "$TARGET_BRANCH" = "$protected" ]; then
-            # Check if this is a force push
-            if echo "$COMMAND" | grep -qE '\-\-force|-f'; then
+            # Check if this is a force push (token-bounded --force or short flag containing f)
+            if echo "$COMMAND" | grep -qE '(^|[[:space:]])(--force([[:space:]=]|$)|-[a-zA-Z]*f[a-zA-Z]*([[:space:]]|$))'; then
                 BLOCKS="${BLOCKS}\n  SECURITY: Force push to protected branch '$TARGET_BRANCH' is blocked."
             else
                 WARNINGS="${WARNINGS}\n  WARNING: Pushing directly to protected branch '$TARGET_BRANCH'"
@@ -126,7 +126,7 @@ fi
 # =============================================================================
 # Check if build passes (if package.json exists)
 if [ -f "package.json" ]; then
-    if ! npm run build --dry-run 2>/dev/null | grep -q "error"; then
+    if npm run build --dry-run 2>&1 | grep -qi "error"; then
         WARNINGS="${WARNINGS}\n  WARNING: Build may have errors — run 'npm run build' before pushing"
     fi
 fi

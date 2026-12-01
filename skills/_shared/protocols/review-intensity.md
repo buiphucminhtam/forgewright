@@ -117,7 +117,7 @@ Override is per-invocation only and does not change the saved mode.
 When `production/review-mode.txt` doesn't exist, prompt user:
 
 ```
-notify_user:
+User prompt:
   "How much design review would you like as you work?
 
   1. **Full** — Director specialists review at every step. Best for teams, learning, or when you want thorough feedback on every decision.
@@ -257,7 +257,7 @@ BRD and Architecture are ready. Moving to BUILD phase.
 User can change mode at any time:
 
 ```
-notify_user:
+User prompt:
   "Current review mode: [mode]
 
   Change to:

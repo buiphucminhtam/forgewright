@@ -78,6 +78,24 @@ Small or serial tasks stay in the parent agent. Parallel work uses two or three
 workers only when scopes are genuinely independent; mechanical inventory may use
 one scout.
 
+## Cache-Boundary Routing Policy
+
+Prompt-cache hit rates dominate multi-turn latency and token cost. Apply three
+routing invariants across all hosts:
+
+1. **Never swap model families mid-warm-thread.** Inside an active multi-turn
+   context, keep the current model family stable; mid-thread family switches
+   invalidate the KV prefix cache and frequently cost more than staying on the
+   primary model.
+2. **Switch tiers only across fresh subagent boundaries.** Delegate across clean
+   contexts—for example, a read-only `scout` for bounded discovery, a fresh
+   `reviewer` receiving only requirements + diff + raw Schema v2 evidence, or a
+   `planner` → `builder` handoff with a concrete spec.
+3. **Scale intra-model reasoning effort first.** When the active runtime exposes
+   reasoning-effort controls (`low`/`medium`/`high`) for the current model, tune
+   effort for `QUICK` vs `STANDARD` vs `DEEP` before escalating across model
+   families.
+
 ## Native Codex Configuration
 
 Read `subagents.codex` from `.production-grade.yaml` before a native Codex

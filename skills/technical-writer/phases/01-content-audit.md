@@ -118,7 +118,7 @@ Before moving to Phase 2:
 - Every suite directory has been read and catalogued
 - Gap analysis covers all rows in the documentation matrix
 - README assessment is recorded with specific issues
-- Documentation plan is prioritized and approved by user via notify_user
+- Documentation plan is prioritized and approved by the user
 - No source artifact has been overlooked
 
 ## Quality Bar

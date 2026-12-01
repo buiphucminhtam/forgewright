@@ -1,25 +1,16 @@
 ---
 name: 3d-spatial-engineer
-description: >
-  [production-grade internal] Expert in 3D spatial design, coordinate transformations, 
-  blockout workflows, and engine-level performance optimizations.
-  Maintains structural coherence and optimization budgets across 3D pipelines.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use for 3D spatial layouts, scene-graph coordinate transforms, greybox blockouts, culling volumes, static batching, and LOD optimization across 3D game engines."
 version: 1.0.0
-author: forgewright
 tags: [3d, layout, coordinate-systems, blockout, optimization, matrices, rendering]
+author: forgewright
 ---
 
 # 3D Spatial Engineer — Spatial Experience & Math Specialist v1.0
 
 ## Protocols
 
-!`cat skills/_shared/protocols/3d-spatial-foundations.md 2>/dev/null || echo "=== 3D Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
+> **On-demand references:** Read `skills/_shared/protocols/3d-spatial-foundations.md`, `skills/_shared/protocols/quality-gate.md`, `skills/_shared/protocols/task-validator.md` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
 **Fallback:** Work continuously. Print progress constantly.
 
@@ -171,3 +162,8 @@ Every level layout must enforce active culling (Frustum, Occlusion, and Distance
 - [ ] LOD distance thresholds and triangle budgets established.
 - [ ] Texture atlases and material batching configured.
 - [ ] Level streaming boundaries set for large-scale environments.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** 2D UI layout (`ui-designer`), shader/VFX authoring (`technical-artist` / `game-asset-vfx`), skeletal rigging (`animation-engineer`), or gameplay progression (`game-designer`).
+- **Deterministic Verifier:** Verify reparented world transforms, spatial clearance/sightlines in target camera, and measured draw-call/LOD profiler counts (`UNVERIFIED` without capture).

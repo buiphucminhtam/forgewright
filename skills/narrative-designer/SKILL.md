@@ -1,10 +1,6 @@
 ---
 name: narrative-designer
-description: >
-  [production-grade internal] Designs narrative systems — branching dialogue,
-  character voice, lore architecture, environmental storytelling, and
-  narrative-gameplay integration. Uses Ink/Yarn/generic dialogue formats.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use for interactive game narrative design: branching dialogue trees (Ink/Yarn/JSON), quest state flags, character voice guides, lore architecture, and environmental storytelling. Excludes engine scripting and core economy systems."
 version: 1.1.0
 author: forgewright
 tags: [narrative, dialogue, branching, lore, character-voice, ink, yarn, storytelling]
@@ -12,18 +8,11 @@ tags: [narrative, dialogue, branching, lore, character-voice, ink, yarn, storyte
 
 # Narrative Designer — Interactive Storytelling Architect v1.1
 
-## Protocols
-
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-
-**Fallback:** Work continuously. Print progress constantly.
+## Scope, Verifiers & Conditional References
+- **Owns:** Branching dialogue specs (Ink, Yarn Spinner, or structured JSON), quest progression graphs, character voice pillars, lore bibles, and environmental storytelling beats mapped to gameplay state flags.
+- **Not For:** Core mechanics/economy design (`game-designer`), level geometry (`level-designer`), or engine UI/runtime code (`game-engineer`).
+- **Conditional References:** Read `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, and `.production-grade.yaml` when applicable.
+- **Deterministic Verifiers:** Validate Ink/Yarn compilation (`inklecate`/Yarn compiler) or dialogue JSON schema, verify all flag keys exist in the gameplay state contract, and check quest/dialogue graphs for orphan nodes or unresolvable deadlocks (`VERIFY.md` Schema v2).
 
 ---
 

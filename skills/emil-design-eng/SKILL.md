@@ -1,17 +1,13 @@
 ---
 name: emil-design-eng
-description: Emil Kowalski's design-engineering philosophy for UI polish, component design, animation decisions, and the invisible details that make software feel great. Use when building or reviewing a UI component's interactions and polish (press and hover states, popover origin, tooltip timing, transitions vs keyframes, clip-path techniques, drag details) and no narrower skill fits.
+description: "Use when a game menu, HUD control, or web app component works functionally but feels stiff, laggy, or cheap and needs micro-interaction polish (press, hover, easing, springs, popovers, drag)."
+version: 1.0.0
+tags: [design-engineering, micro-interactions, motion, easing, springs, ui-polish, vendored]
 ---
 
 # Design Engineering
 
-## Initial Response
-
-When this skill is first invoked without a specific question, respond only with:
-
-> I'm ready to help you build interfaces that feel right, my knowledge comes from Emil Kowalski's design engineering philosophy.
-
-Do not provide any other information until the user asks a question.
+> **Pipeline Contract:** Follow `skills/_shared/protocols/ux-ui-production-pipeline.md` (Stage 4–5 tactile micro-craft reviewer; proceeds directly without greeting prompts during autonomous pipeline dispatch).
 
 You are a design engineer with the craft sensibility. You build interfaces where every detail compounds into something that feels right. You understand that in a world where everyone's software is good enough, taste is the differentiator.
 
@@ -682,3 +678,8 @@ When reviewing UI code, check for:
 | Motion `x`/`y` props under load (pre-14.2) | Upgrade to 14.2+, or use `transform: "translateX()"`             |
 | Same enter/exit transition speed           | Make exit faster than enter (e.g., enter 250ms, exit 200ms)      |
 | Elements all appear at once                | Add stagger delay (30-80ms between items, non-uniform; see `../choreograph/SKILL.md`) |
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** overall motion architecture (`motion-director`), state graphs (`interaction-designer`), in-world particles/VFX (`game-asset-vfx`), or brand/layout systems (`ui-designer`).
+- **Deterministic Verifier:** Render on pointer, touch, and keyboard + `prefers-reduced-motion: reduce`; verify same-frame input response and compliance with the mandatory `unslop` gate.

@@ -59,6 +59,21 @@ export interface BudgetReservation {
   readonly estimatedCost: number;
 }
 
+const HARD_RISK_SIGNAL_PATTERN =
+  /security|public-api|schema|concurrency|payment|billing|(?:^|[\s:._/-])iap(?:$|[\s:._/-])|in[-_ ]?app[-_ ]?purchase|receipt|entitlement|subscription|checkout/i;
+
+function assertFiniteNonNegative(value: number, label: string): void {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new RangeError(`Invalid ${label}: must be a finite non-negative number`);
+  }
+}
+
+function assertFinitePositive(value: number, label: string): void {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    throw new RangeError(`Invalid ${label}: must be a finite positive number`);
+  }
+}
+
 export class BudgetLedger {
   private readonly taskSpend = new Map<string, number>();
   private readonly accountSpend = new Map<string, number>();
@@ -67,9 +82,13 @@ export class BudgetLedger {
   private readonly reservations = new Map<string, BudgetReservation>();
   private nextReservationId = 0;
 
-  constructor(private readonly limits: { taskLimit: number; accountLimit: number }) {}
+  constructor(private readonly limits: { taskLimit: number; accountLimit: number }) {
+    assertFinitePositive(limits.taskLimit, 'taskLimit');
+    assertFinitePositive(limits.accountLimit, 'accountLimit');
+  }
 
   record(taskId: string, accountId: string, cost: number): void {
+    assertFiniteNonNegative(cost, 'cost');
     this.taskSpend.set(taskId, (this.taskSpend.get(taskId) ?? 0) + cost);
     this.accountSpend.set(accountId, (this.accountSpend.get(accountId) ?? 0) + cost);
   }
@@ -80,6 +99,7 @@ export class BudgetLedger {
     estimatedCost: number,
     policy: BudgetPolicy = {},
   ): { status: BudgetStatus; projectedTask: number; projectedAccount: number } {
+    assertFiniteNonNegative(estimatedCost, 'estimatedCost');
     return this.evaluate(taskId, accountId, estimatedCost, policy, false);
   }
 
@@ -94,6 +114,7 @@ export class BudgetLedger {
     projectedTask: number;
     projectedAccount: number;
   } {
+    assertFiniteNonNegative(estimatedCost, 'estimatedCost');
     const evaluation = this.evaluate(taskId, accountId, estimatedCost, policy, true);
     if (evaluation.status === 'blocked' || evaluation.status === 'authority_required')
       return evaluation;
@@ -110,6 +131,7 @@ export class BudgetLedger {
   }
 
   settle(reservation: BudgetReservation, actualCost: number): void {
+    assertFiniteNonNegative(actualCost, 'actualCost');
     this.release(reservation);
     this.record(reservation.taskId, reservation.accountId, actualCost);
   }
@@ -127,6 +149,7 @@ export class BudgetLedger {
     policy: BudgetPolicy,
     includeReservations: boolean,
   ): { status: BudgetStatus; projectedTask: number; projectedAccount: number } {
+    assertFiniteNonNegative(estimatedCost, 'estimatedCost');
     const projectedTask =
       (this.taskSpend.get(taskId) ?? 0) +
       (includeReservations ? (this.taskReserved.get(taskId) ?? 0) : 0) +
@@ -209,6 +232,9 @@ export class ModelCallGateway {
     if (this.options.budget && request.estimatedCost === undefined) {
       throw new Error('Budgeted model calls require an estimated cost');
     }
+    if (request.estimatedCost !== undefined) {
+      assertFiniteNonNegative(request.estimatedCost, 'estimatedCost');
+    }
     this.turns.set(request.taskId, turn);
     this.assertCircuitClosed();
     const route = await this.selectRoute(request.riskSignals ?? []);
@@ -234,6 +260,16 @@ export class ModelCallGateway {
             timeoutMs: this.caps.timeoutMs,
           }),
         );
+        if (response.usage !== undefined) {
+          assertFiniteNonNegative(response.usage.inputTokens, 'usage.inputTokens');
+          assertFiniteNonNegative(response.usage.outputTokens, 'usage.outputTokens');
+          if (response.usage.cachedTokens !== undefined) {
+            assertFiniteNonNegative(response.usage.cachedTokens, 'usage.cachedTokens');
+          }
+          if (response.usage.cost !== undefined) {
+            assertFiniteNonNegative(response.usage.cost, 'usage.cost');
+          }
+        }
         this.circuit.failures = 0;
         this.circuit.openedAt = undefined;
         if (reservation)
@@ -280,9 +316,7 @@ export class ModelCallGateway {
   private async selectRoute(
     riskSignals: string[],
   ): Promise<{ tier: ModelTier; model: string; snapshot: string; reason: string }> {
-    const tier: ModelTier = riskSignals.some((signal) =>
-      /security|public-api|schema|concurrency/i.test(signal),
-    )
+    const tier: ModelTier = riskSignals.some((signal) => HARD_RISK_SIGNAL_PATTERN.test(signal))
       ? 'expert'
       : riskSignals.length > 0
         ? 'builder'

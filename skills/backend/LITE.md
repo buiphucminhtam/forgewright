@@ -1,23 +1,21 @@
 ---
 name: backend
-description: "Implements backend application servers, REST/GraphQL APIs, middleware layers, authentication, and database routing layers. Use when designing web servers, authentication systems, API endpoints, microservices, or integration middleware."
+description: "Use when the user asks generically for backend server, API, middleware, authentication, or service implementation; delegates directly to software-engineer."
+type: alias
+alias_target: software-engineer
 version: 1.0.0
-tags: [backend, server, api, rest, authentication, middleware, routing]
+tags: [backend, alias, routing]
 ---
 
-# Backend Developer (LITE)
+# Backend (Routing Alias — LITE)
 
-## SOLVE Step 2: GROUND (Backend Domain Slots)
-| Assumption | Check command / file read | Result | Script-produced evidence |
-|---|---|---|---|
-| Web framework is installed | Read package configuration (`package.json`, `go.mod`) | ... | Verified `Web framework is installed` facts from inspected file/command output |
-| DB connection configuration exists | Check `.env` files or database config module | ... | Verified `DB connection configuration exists` facts from inspected file/command output |
-| API router base path | Search for routing file or router registration | ... | Observed command exit code & stdout confirming api router base path |
-| Auth strategy / secrets set | Read environment setup for token secrets | ... | Verified `Auth strategy / secrets set` facts from inspected file/command output |
+> **Routing alias:** Load and follow [`skills/software-engineer/LITE.md`](../software-engineer/LITE.md) as the canonical execution overlay.
 
-## SOLVE Step 3: DECOMPOSE (Backend Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
-- `n. ACTION (register express routes) | TARGET (src/routes/users.ts) | CHECK (npm run build)`
-- `n. ACTION (write JWT middleware) | TARGET (src/middleware/auth.ts) | CHECK (npx jest tests/auth.test.ts)`
-- `n. ACTION (build database query logic) | TARGET (src/controllers/users.ts) | CHECK (npm run build)`
-- `n. ACTION (run integration tests) | TARGET (tests/api.test.ts) | CHECK (npm test)`
+## Scope & Exclusions
+Delegates all backend service, API implementation, middleware, auth, and persistence wiring to `software-engineer`. **Not for** standalone API schema governance (`api-designer`), deep OLTP query/index tuning (`database-engineer`), or formal security audits (`security-engineer`).
+
+## Backend Grounding Augmentation
+When applying `software-engineer/LITE.md` to backend code, verify:
+- **Runtime & framework:** Inspect `package.json` / `go.mod` / `pyproject.toml` / `Cargo.toml` and server entrypoint.
+- **Config & boundaries:** Inspect `.env.example`, DB/ORM config, router registration, and auth middleware without logging secrets.
+- **Verification:** Run the project's exact build, typecheck, and backend unit/integration tests and record Schema v2 evidence (`VERIFY.md`).

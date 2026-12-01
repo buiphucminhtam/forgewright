@@ -8,6 +8,8 @@ surface for quality, security, compatibility, review, indexing, and wiki gates.
 from __future__ import annotations
 
 import argparse
+import base64
+import csv
 import hashlib
 import json
 import os
@@ -52,6 +54,88 @@ TEST_GIT_ENV: dict[str, str | None] = dict.fromkeys(
 
 class GateFailure(RuntimeError):
     pass
+
+
+def verify_local_venv_integrity(venv_dir: Path | None = None) -> list[str]:
+    """Verify .dist-info/RECORD SHA-256 hashes for critical local-ci-venv entrypoints.
+
+    Detects tampering of ``pytest/__main__.py`` and ``ruff/__main__.py`` inside
+    ``.forgewright/local-ci-venv``. Returns a list of mismatch diagnostics
+    (empty when the venv does not exist or all present targets match RECORD).
+    """
+    target_venv = LOCAL_VENV if venv_dir is None else venv_dir
+    if not target_venv.is_dir():
+        return []
+    site_packages_dirs: list[Path] = []
+    win_sp = target_venv / "Lib" / "site-packages"
+    if win_sp.is_dir():
+        site_packages_dirs.append(win_sp)
+    site_packages_dirs.extend(sorted(target_venv.glob("lib/python*/site-packages")))
+    if not site_packages_dirs:
+        return []
+
+    errors: list[str] = []
+    targets = (
+        ("pytest", "pytest/__main__.py"),
+        ("ruff", "ruff/__main__.py"),
+    )
+    for sp in site_packages_dirs:
+        for pkg, rel_target in targets:
+            entry_file = sp / rel_target
+            if not entry_file.is_file():
+                continue
+            record_files = sorted(sp.glob(f"{pkg}-*.dist-info/RECORD"))
+            if not record_files:
+                errors.append(
+                    f"venv integrity error: missing .dist-info/RECORD for {rel_target} in {sp}"
+                )
+                continue
+            expected_digest: str | None = None
+            expected_size: int | None = None
+            for rec in record_files:
+                try:
+                    with rec.open("r", encoding="utf-8", newline="") as handle:
+                        for row in csv.reader(handle):
+                            if not row:
+                                continue
+                            rec_path = row[0].replace("\\", "/")
+                            if rec_path == rel_target and len(row) >= 2:
+                                hash_spec = row[1].strip()
+                                if hash_spec.startswith("sha256="):
+                                    expected_digest = hash_spec.removeprefix("sha256=")
+                                if len(row) >= 3 and row[2].strip().isdigit():
+                                    expected_size = int(row[2].strip())
+                                break
+                except OSError as exc:
+                    errors.append(f"venv integrity error: could not read {rec}: {exc}")
+                if expected_digest is not None:
+                    break
+            if not expected_digest:
+                errors.append(
+                    f"venv integrity error: {rel_target} missing sha256 entry in {pkg} RECORD"
+                )
+                continue
+            try:
+                raw = entry_file.read_bytes()
+            except OSError as exc:
+                errors.append(
+                    f"venv integrity error: could not read {entry_file}: {exc}"
+                )
+                continue
+            actual_digest = (
+                base64.urlsafe_b64encode(hashlib.sha256(raw).digest())
+                .rstrip(b"=")
+                .decode("ascii")
+            )
+            if actual_digest != expected_digest or (
+                expected_size is not None and len(raw) != expected_size
+            ):
+                errors.append(
+                    f"venv integrity mismatch for {entry_file}: "
+                    f"expected sha256={expected_digest} size={expected_size}, "
+                    f"got sha256={actual_digest} size={len(raw)}"
+                )
+    return errors
 
 
 @dataclass
@@ -488,7 +572,18 @@ class LocalCI:
                 return current
             raise
 
-    def preflight(self) -> None:
+    def _verify_local_venv_integrity(self) -> None:
+        if self.dry_run:
+            return
+        errors = verify_local_venv_integrity(LOCAL_VENV)
+        if errors:
+            raise GateFailure(
+                "local-ci-venv integrity check failed (rebuild with "
+                "`rm -rf .forgewright/local-ci-venv && npm run ci:bootstrap`): "
+                + "; ".join(errors)
+            )
+
+    def preflight(self, *, check_venv: bool = True) -> None:
         if sys.version_info < (3, 11):
             raise GateFailure(
                 f"Python >= 3.11 is required; found {platform.python_version()}"
@@ -499,6 +594,8 @@ class LocalCI:
         _ = self.bash
         self.primary_node = self._resolve_primary_node()
         effective_major = self._raw_node_major(self.primary_node)
+        if check_venv:
+            self._verify_local_venv_integrity()
         print(
             f"[local-ci] preflight PASS: node={effective_major} ({self.primary_node}), "
             f"python={platform.python_version()}, os={platform.system()}"
@@ -564,6 +661,7 @@ class LocalCI:
     def _require_python_dependencies(self, *modules: str) -> None:
         if self.dry_run:
             return
+        self._verify_local_venv_integrity()
         code = "import " + ", ".join(modules)
         try:
             self.capture([self.python, "-c", code], timeout=20)
@@ -1343,7 +1441,7 @@ def main() -> int:
     )
     try:
         if not args.no_preflight:
-            runner.preflight()
+            runner.preflight(check_venv=args.mode != "bootstrap")
         if args.mode == "doctor":
             runner.doctor()
         elif args.mode == "bootstrap":

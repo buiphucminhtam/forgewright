@@ -1,13 +1,9 @@
 ---
 name: fullstack-engineer
-description: >
-  Consolidated web engineering skill combining backend and frontend development.
-  Implements backend services, APIs, business logic, and web frontends (React/Next.js).
-  Includes clean architecture, TDD, error handling, and state management patterns.
-  Combines: software-engineer + frontend-engineer
+description: "Use for end-to-end vertical-slice web features spanning UI components, API routes, shared TypeScript/schema types, server business logic, and database persistence."
 version: 1.0.0
-author: forgewright
 tags: [fullstack, backend, frontend, react, nextjs, typescript, clean-architecture, tdd]
+author: forgewright
 consolidated_from:
   - software-engineer
   - frontend-engineer
@@ -51,11 +47,7 @@ deprecated_aliases:
 
 ## Protocols
 
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/code-intelligence.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+> **On-demand references:** Read `.production-grade.yaml` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
 ---
 
@@ -192,3 +184,9 @@ This skill consolidates `software-engineer` and `frontend-engineer`:
 | `frontend-engineer` | Use `fullstack-engineer` |
 
 The orchestrator automatically redirects old skill names via the alias loader.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** large independent multi-team backend/frontend splits (`software-engineer` + `frontend-engineer`), greenfield brand design (`ui-designer` / `unslop`), or deep OLTP query tuning (`database-engineer`).
+- **Deterministic Verifier:** Run typecheck, build, API integration tests, and UI/E2E checks with Schema v2 evidence (`VERIFY.md`: exact `argv`, `tree_sha`, negative paths).
+- **Mandatory Payment/IAP `HARD`/`DEEP` Gate:** Any work touching payment, billing, IAP/in-app purchase, receipt validation, entitlements, subscription, or checkout is `HARD` and `DEEP` regardless of file count (no `QUICK` escape); require observed `RED → GREEN` plus controlled mutation backcheck on fixes and an independent keyless `review-2` bound to exact `tree_sha` and Schema v2 evidence (`kernel/VERIFY.md`).

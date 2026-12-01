@@ -1,46 +1,29 @@
 ---
 name: token-tracker
-description: "Orchestrates LLM usage logging, budget alert configurations, token cost analysis, and API cost optimization tips. Use when the user requests token usage reports, budget audits, cost dashboards, or API cost optimization reviews."
-version: 1.0.0
+description: "Use for LLM token usage analysis, local JSONL telemetry inspection, budget threshold checks, cost-attribution reports, and token-efficiency reviews. Excludes live billing integration or hardcoded model pricing tables."
+version: 2.1.0
 ---
 
 # Token Tracker (LITE)
 
-## SOLVE Step 2: GROUND (Token Tracker Domain Slots)
+## Scope & Exclusions (Not For)
+Own **LLM token telemetry analysis, project/skill attribution, budget monitoring, and token-efficiency diagnostics** using Forgewright's local telemetry tools (`scripts/telemetry/token-analyzer.py`).
+
+**Not For:** production payment/billing gateways (mandatory `HARD`/`DEEP`), static model pricing tables, or hardcoding provider model snapshots (follow `skills/_shared/protocols/model-tier.md`: verify live official provider pricing or mark cost estimates `UNVERIFIED`).
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Built-in cost control and local token tracking are activated | `forge token status` or `forge token on` | ... | Observed command exit code & stdout confirming built-in cost control and local token |
-| Active project budget configuration is established | `cat .forgewright/budget.yaml` | ... | Verified `Active project budget configuration is` facts from inspected file/command output |
-| Structured token usage log directory and JSONL files exist | `ls -la ~/.forgewright/usage/` | ... | Observed command exit code & stdout confirming structured token usage log directory and |
-| Offline context caching thresholds are configured | `cat .production-grade.yaml` | ... | Verified `Offline context caching thresholds are` facts from inspected file/command output |
+| Token analyzer CLI exists | `python3 scripts/telemetry/token-analyzer.py --help` | ... | verified CLI flags (`--project`, `--period`, `--format`, `--list-projects`, `--output`, `--days`, `--dashboard-data`) |
+| Usage telemetry logs exist | `ls -la ~/.forgewright/usage/ 2>/dev/null \|\| true` | ... | tracked project directories and daily `.jsonl` log files |
+| Budget & tracking config | Inspect `.forgewright/budget.yaml` and `.production-grade.yaml` (if present) | ... | declared budget caps, alert thresholds, and retention settings |
 
-## SOLVE Step 3: DECOMPOSE (Token Tracker Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## SOLVE Step 3: DECOMPOSE & VERIFY
+1. ANALYZE USAGE | Run `python3 scripts/telemetry/token-analyzer.py --project "$(pwd)" --period week --format table` (or `--list-projects`) | Capture observed token totals, calls, and breakdown; never fabricate usage stats when logs are absent (`UNVERIFIED`).
+2. AUDIT BUDGET & EFFICIENCY | Compare observed usage against `.forgewright/budget.yaml`; inspect high-cost skills, context bloat, and prompt-cache reuse | Verify live official provider rates before dollar estimates (`model-tier.md`).
+3. EXPORT (WHEN REQUESTED) | Run `python3 scripts/telemetry/token-analyzer.py --project "$(pwd)" --period month --format markdown --output <path>` or inspect `scripts/telemetry/token-dashboard.html` | Sanitize file paths/prompts/secrets before external sharing; follow `documentation-governance.md`.
 
-1. AUDIT | Parse raw usage logs (`~/.forgewright/usage/{project}/{date}.jsonl`) | Extract input/output token counts, model types, execution latency, and financial costs.
-2. COMPARE | Map current expenditures against boundaries configured in `budget.yaml` | Trigger budget alert notifications if cumulative spending crosses warn thresholds (e.g., 90%).
-3. ANALYZE | Identify premium model waste and recommend structural optimization techniques | Assess whether SHA-256 deduplication, minimal signature files, and progressive disclosure are active.
-4. EXPORT | Generate a clean, kebab-case markdown usage report under `docs/05-operations/` | Verify file name compliance and execute sync hooks to propagate reports to the Shared Obsidian Vault.
-
-## Common Mistakes Checklist
-- **Disabled tracking**: Running high-overhead autonomous agent tasks without running `forge token on` first, rendering API spend completely invisible.
-- **Missing or invalid budget schema**: Forgetting to define or validate `.forgewright/budget.yaml`, causing budget alerts to fail silently.
-- **Loading raw log dumps directly**: Appending raw, heavy JSONL logs into the active chat session instead of offloading summaries, resulting in immediate context window bloat.
-- **Ignoring routing/caching evidence**: Using expensive/high-capability routes for routine low-risk steps without checking current runtime tiers, caching support, or measured benefit.
-- **Non-compliant log reports**: Writing local token tracking reports under `docs/` with camelCase or spaces instead of strictly lowercase kebab-case.
-
-### Step 1: Ensure local token tracking is active
-```bash
-# Activate the built-in local token tracking system
-forge token on
-```
-
-### Step 2: Inspect the project budget limits
-```bash
-cat .forgewright/budget.yaml
-```
-
-### Step 3: Fetch real-time token usage summary via API
-```bash
-curl -s http://localhost:3000/api/usage
-```
+## Failure Modes
+- Invoking nonexistent CLIs or deprecated root-level shim scripts instead of `scripts/telemetry/token-analyzer.py`.
+- Relying on stale/hardcoded 2024–2025 model snapshots or static pricing tables instead of live official rates.
+- Dumping raw JSONL usage logs into chat context or leaking sensitive prompts/paths in shared reports.

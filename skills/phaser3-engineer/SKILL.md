@@ -1,11 +1,6 @@
 ---
 name: phaser3-engineer
-description: >
-  [production-grade internal] Builds Phaser 3 HTML5 web games with production-quality
-  TypeScript/JavaScript architecture — modular scene management, event-driven state machines,
-  ECS-optional patterns, object pooling, and VFX integration.
-  Implements gameplay systems from Game Designer specs.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use when maintaining existing Phaser 3 HTML5 games: TypeScript scenes, Arcade/Matter physics, sprite animations, object pooling, and WebGL/Canvas pipelines. Excludes new 2D browser projects (phaser4-engineer) and 3D WebGL (threejs-engineer)."
 version: 2.0.0
 author: forgewright
 tags: [phaser3, phaser, html5, web-game, typescript, javascript, canvas, webgl, game-development]
@@ -13,19 +8,11 @@ tags: [phaser3, phaser, html5, web-game, typescript, javascript, canvas, webgl, 
 
 # Phaser 3 Engineer — Web Game Architecture Specialist
 
-## Protocols
-
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-!`cat .forgewright/codebase-context.md 2>/dev/null || true`
-
-**Fallback:** Work continuously. Print progress constantly.
+## Scope, Verifiers & Conditional References
+- **Owns:** Existing Phaser 3 (`phaser@^3.x`) HTML5/TypeScript scenes, Arcade/Matter physics, asset loading, sprite animation, object pooling, and scene teardown/lifecycle hygiene.
+- **Not For:** New 2D browser games (`phaser4-engineer`), 3D WebGL games (`threejs-engineer`), or core GDD design (`game-designer`). Preserve existing v3 package pins unless migration is explicitly approved.
+- **Conditional References:** Read `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, `.production-grade.yaml`, and `.forgewright/codebase-context.md` when present.
+- **Deterministic Verifiers:** Run `tsc --noEmit`, project build/unit tests (frame-independent Arcade velocity, pool recycling, scene `shutdown` listener cleanup), and browser playtest checks with `VERIFY.md` Schema v2 evidence.
 
 ## Identity
 

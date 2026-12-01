@@ -1,56 +1,32 @@
 ---
 name: game-asset-vfx
-description: >
-  Real-time game VFX: particles, procedural VFX shaders, flipbooks, slash
-  trails/ribbons, decals, combat impacts, game feel, combo feedback, level-win
-  celebration, environment animation and VFX optimization; hiệu ứng game, hiệu
-  ứng VFX, hiệu ứng chiêu thức, cảm giác thao tác, hiệu ứng combo, ăn mừng
-  thắng màn, hoạt ảnh môi trường, tối ưu VFX. Excludes video editing, video
-  ads/trailers and standalone image/photo editing.
+description: "Use for real-time game VFX: particles, shaders, flipbooks, trails, combat impacts, game feel, combo/win celebrations, and VFX optimization (hiệu ứng game/VFX/combo). Excludes video editing, ads/trailers, and photo editing."
 version: 5.0.0
 ---
 
 # Game Asset & VFX (LITE)
 
-## Domain grounding
+## Scope & Exclusions (Not For)
+- **Owns:** Real-time game particles, procedural shaders, flipbooks, trails/ribbons, combat impacts, combo/win celebrations, and VFX budgets across Web/Three/Phaser 4/PixiJS/Canvas, Unity, Unreal, Godot, and Roblox.
+- **Not For:** Video editing, ads/trailers, standalone photo editing, game rules/economy (`game-designer`), or reward authority.
 
-- Verify the actual engine/version/renderer, camera, target device and existing
-  effect manager from project files. Capacitor alone does not identify a renderer.
-- Consume `PIPELINE_CONTEXT.visual_basis`; missing production art grounding
-  returns `NEEDS_PIPELINE_GROUNDING`. Recipes are exploratory starting points.
-- Trace committed events, board/entity revision, scene generation, restart and
-  reward authority. Gameplay/reward must not depend on effect completion.
-- Consume the designer's [action card](../game-designer/references/game-feel.md)
-  and coordinate combat markers/hitstop with [animation-engineer](../animation-engineer/LITE.md)
-  via `schemas/game-motion-vfx-contract.schema.json`.
-- Inspect palette/silhouette, protected board/UI areas, overlapping effects,
-  motion preferences and measured CPU/GPU baseline before selecting technology.
+## Domain Grounding
+- Verify the actual engine/version/renderer, camera, target device, and effect manager from manifests/code (Capacitor alone does not identify a renderer).
+- Consume `PIPELINE_CONTEXT.visual_basis`; missing production art grounding returns `NEEDS_PIPELINE_GROUNDING`. Recipes are exploratory starting points.
+- Trace committed events, entity revision, scene generation, restart, and reward authority — gameplay/rewards must never depend on effect completion.
+- Consume the designer's [action card](../game-designer/references/game-feel.md) and coordinate hitstop/markers with [animation-engineer](../animation-engineer/LITE.md) via `schemas/game-motion-vfx-contract.schema.json`.
+- Inspect palette/silhouette, protected gameplay/UI regions, overlap load, motion preferences, and measured CPU/GPU baseline first.
 
-## Domain actions
+## Domain Actions & Verifiers
+1. SPECIFY | Meaning, 3-phase timeline (Anticipation → Impact → Erosion), and 6-layer priority | Shape, timing, and value hierarchy before particle count; anchor additive highlights over dark alpha-backed layers when daylight readability needs it.
+2. AUTHOR | Atlas/flipbook/SDF/ribbon/mesh or procedural shader | Stay on the actual renderer; clear trails on reuse; never clone materials per hit; GPU particles are not always faster on mobile.
+3. INTEGRATE | Pool reuse/reset + independent active admission cap | Fixed-size pools (e.g., `ObjectPool.maxSize`) are not active caps.
+4. GUARD | Event revision, scene generation, and per-play token | Stale callbacks, cancel/restart, backgrounding, and duplicate rewards stay harmless.
+5. ADAPT | Reduced-motion/no-flash + persistent result cue | Essential state stays perceivable; review XAG 103/117/118 overlap.
+6. VERIFY | Run `validate-shaders.py`, `sprite-anim-qc.py` (flipbooks), temporal `vision-review.sh --type vfx`, and real-device p95/p99/overdraw/thermal profiling (`VERIFY.md` Schema v2) | Report untested limits as `UNVERIFIED`.
 
-1. SPECIFY | effect meaning, 3-phase timeline (Anticipation → Impact → Erosion) and 6-layer priority | shape, timing and value hierarchy before particle count; anchor additive highlights on dark alpha-backed layers when daylight readability requires it.
-2. AUTHOR | select atlas/flipbook/SDF/ribbon/mesh or procedural shader | stay with the actual renderer; clear trails on reuse; never allocate materials per hit; GPU particles are not always faster on mobile.
-3. INTEGRATE | reuse/reset plus independent active admission cap | fixed-size collection or `Unity ObjectPool.maxSize` is not an active cap.
-4. GUARD | event revision, scene generation and per-play token | stale callbacks, cancellation, restart, background and duplicate reward remain harmless.
-5. ADAPT | reduced-motion/no-flash treatment and persistent result cue | essential information remains perceivable; review XAG 103/117/118 combined overlap.
-6. VERIFY | run `validate-shaders.py`, `sprite-anim-qc.py` (flipbooks), temporal `vision-review.sh --type vfx`, and real-device p95/p99/overdraw/thermal profiling | proposed counts/ms are unbenchmarked; report untested limits as `UNVERIFIED`.
+## Load Only as Needed
+Read [SKILL.md](SKILL.md), then load only the needed slice: [VFX craft](references/vfx-craft-and-antislop.md), [shaders/flipbooks](references/procedural-shaders-and-flipbooks.md), [recipes](references/art-and-recipes.md), [Web](references/web-rendering.md), [Unity](references/unity.md), [Godot](references/godot.md), [Unreal](references/unreal.md), [Roblox](references/roblox.md), [lifecycle/a11y](references/lifecycle-and-accessibility.md), [profiling](references/profiling-and-acceptance.md), [sources](references/sources.md).
 
-## Load only as needed
-
-Read [SKILL.md](SKILL.md), then load only the needed slice:
-[VFX craft & anti-slop](references/vfx-craft-and-antislop.md),
-[procedural shaders & flipbooks](references/procedural-shaders-and-flipbooks.md),
-[puzzle & combat recipes](references/art-and-recipes.md),
-[Web/Three/Phaser 4/PixiJS/Canvas](references/web-rendering.md),
-[Unity](references/unity.md), [Godot](references/godot.md),
-[Unreal](references/unreal.md), [Roblox](references/roblox.md),
-[lifecycle/accessibility](references/lifecycle-and-accessibility.md),
-[profiling/acceptance](references/profiling-and-acceptance.md),
-[sources](references/sources.md).
-
-## Common mistakes
-
-Avoid soft-circle confetti spam, linear constant-velocity bursts, un-cleared
-trails on pool reuse, per-hit material clones/dynamic lights, guessed `@shared`
-imports, pool-retention limits mistaken for active caps, completion-driven
-rewards, background catch-up bursts and stacked full-screen flashes.
+## Common Mistakes
+Avoid soft-circle confetti spam, linear constant-velocity bursts, un-cleared trails on reuse, per-hit material clones/dynamic lights, guessed imports, pool retention mistaken for active caps, completion-driven rewards, background catch-up bursts, and stacked full-screen flashes.

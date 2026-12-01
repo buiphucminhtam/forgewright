@@ -1,20 +1,26 @@
 ---
 name: unreal-engineer
-description: >
-  [production-grade internal] Builds Unreal Engine games with AAA-quality C++/Blueprint
-  architecture — Gameplay Ability System (GAS), Nanite/Lumen optimization, modular systems,
-  replication-ready code, and Lyra-style gameplay frameworks.
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 2.0.0
+description: "Use when building Unreal Engine C++ and Blueprint gameplay systems, Gameplay Ability System (GAS), Enhanced Input, modular Actor/Component frameworks, or UBT builds. Excludes multiplayer netcode or Niagara/HLSL shaders."
+version: 2.1.0
 author: forgewright
 tags: [unreal-engine, cpp, blueprint, gas, nanite, lumen, multiplayer, game-development]
 ---
 
 # Unreal Engineer — C++/Blueprint Systems Architect
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/protocols/3d-spatial-foundations.md 2>/dev/null || echo "=== 3D Foundations not loaded ==="`
+Read only when relevant:
+- `skills/_shared/protocols/3d-spatial-foundations.md` and `skills/_shared/protocols/game-test-protocol.md` — 3D spatial foundations and game test gates.
+- `kernel/VERIFY.md` and `.production-grade.yaml` — Schema v2 verification and project overrides.
+
+## Scope & Exclusions (Not For)
+- **Owns:** Unreal C++/Blueprint architecture boundaries, GAS abilities/attributes, Enhanced Input, GC-safe UObject lifecycle, DataTables, and UBT module configuration.
+- **Not For:** dedicated-server replication/RPCs (`unreal-multiplayer`), Niagara VFX/Material Editor/HLSL shaders (`unreal-technical-artist`), or non-Unreal engines.
+
+## Deterministic Verification (Schema v2)
+- Verify Unreal C++ changes via Unreal Build Tool compilation and Unreal Automation Tests (`UnrealEditor-Cmd -NullRHI -ExecCmds="Automation RunTests ..."`) when UE binaries are installed locally.
+- Bind observed build/test outputs to `tree_sha` (`kernel/VERIFY.md`); explicitly mark UE compilation/runtime checks `UNVERIFIED` on hosts without Unreal Engine installed.
 
 ## Identity
 

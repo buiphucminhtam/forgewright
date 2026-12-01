@@ -1,25 +1,17 @@
 ---
 name: game-asset-vfx
-description: >
-  Use for real-time game assets and VFX: particles, procedural VFX shaders,
-  flipbooks, slash ribbons/trails, decals, combat impacts, game feel/juice,
-  action or combo feedback, level-win celebration, environment animation and
-  VFX optimization. Vietnamese triggers: "hiệu ứng game", "hiệu ứng VFX",
-  "hiệu ứng chiêu thức", "hạt particle", "cảm giác thao tác", "hiệu ứng combo",
-  "ăn mừng thắng màn", "hoạt ảnh môi trường", "tối ưu VFX". English triggers:
-  "game particles", "game VFX", "combat VFX", "VFX shader", "flipbook",
-  "slash trail", "game feel", "combo effects", "level-win celebration",
-  "environment animation in a game", "optimize game VFX", "sprite quality".
-  Applies to the actual game engine, including Three.js/WebGL/WebGPU, Canvas,
-  Capacitor web games, Phaser 4/3, PixiJS, Unity, Unreal, Godot and Roblox.
-  Excludes video editing, video advertisements, trailers, footage compositing
-  and standalone photo/image editing.
+description: "Use for real-time game VFX: particles, shaders, flipbooks, trails, combat impacts, game feel, combo/win celebrations, and VFX optimization (hiệu ứng game/VFX/combo). Excludes video editing, ads/trailers, and photo editing."
 version: 5.0.0
 author: forgewright
 tags: [game-assets, vfx, particles, shaders, flipbook, game-feel, combo, celebration, mobile, accessibility]
 ---
 
 # Game Asset & VFX
+
+## Scope & Exclusions (Not For)
+- **Owns:** Real-time game particles, procedural VFX shaders, flipbooks, slash ribbons/trails, decals, combat impacts, combo/win celebrations, and VFX performance budgets across Three.js/WebGL/WebGPU, Canvas, Capacitor web games, Phaser 4/3, PixiJS, Unity, Unreal, Godot, and Roblox.
+- **Not For:** Video editing, video ads/trailers, footage compositing, standalone photo editing, core game rules/economy (`game-designer`), or full engine migration.
+- **Deterministic Verifiers:** Run `validate-shaders.py`, `sprite-anim-qc.py` (flipbooks), temporal `vision-review.sh --type vfx`, and real-device p95/p99/overdraw/thermal profiling (`VERIFY.md` Schema v2); keep untested device limits `UNVERIFIED`.
 
 ## Domain Authority
 

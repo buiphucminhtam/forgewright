@@ -1,70 +1,30 @@
 ---
 name: accessibility-engineer
-description: "Orchestrates accessibility audits, WCAG 2.1/2.2 AA compliance testing, and automated ARIA/semantic HTML remediation. Use when the user requests frontend UI updates, accessibility audits, design system reviews, or screen reader and keyboard navigation validation."
-version: 1.0.0
+description: "Use for web WCAG 2.1/2.2 AA accessibility audits, ARIA semantics, keyboard navigation, focus management, contrast verification, and automated axe-core remediation."
+version: 2.0.0
 ---
 
 # Accessibility Engineer (LITE)
 
-## SOLVE Step 2: GROUND (Accessibility Engineer Domain Slots)
+## Scope & Exclusions
+Own web/DOM accessibility compliance (WCAG 2.1/2.2 AA, semantic HTML, ARIA, keyboard focus, contrast, screen-reader announcements). **Not for** game-engine accessibility (`game-accessibility-engineer`), brand visual direction (`ui-designer` / `unslop`), or backend API contracts (`api-designer`).
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target accessibility testing tools (axe-core or playwright) are installed | `cat package.json \| jq '.devDependencies["@axe-core/playwright"]'` | ... | Verified `Target accessibility testing tools (axe-core` facts from inspected file/command output |
-| Standardized QA/testing templates are present | `cat docs/04-testing/TEMPLATE-TEST-PLAN.md` | ... | Verified `Standardized QA/testing templates are present` facts from inspected file/command output |
-| Existing accessibility documentation or audits are located | `find docs/04-testing/ -name "*accessibility*" -o -name "*wcag*"` | ... | Observed command exit code & stdout confirming existing accessibility documentation or |
+| Installed a11y/browser test tools | Read `package.json` (`@axe-core/playwright`, `jest-axe`, `playwright`) | ... | Exact installed packages and test script names |
+| Target routes & interactive components | Locate affected pages, dialogs, forms, and nav components | ... | Verified file paths and reachable UI states |
+| Existing a11y baseline / probe | Run project a11y tests or `node scripts/art-direction/ui-dom-probe.mjs <url> --hover-focus` | ... | Observed violations, unmarked focus stops, and exit code |
 
-## SOLVE Step 3: DECOMPOSE (Accessibility Engineer Domain Slots)
+## SOLVE Step 3: DECOMPOSE
 Format: `n. ACTION | TARGET | CHECK`
 
-1. AUDIT | Execute automated axe-core checks on UI routes | Capture WCAG 2.1/2.2 AA violations categorized by impact severity (critical, serious, moderate).
-2. REMEDIATE | Correct non-semantic HTML layout tags, missing ARIA bindings, and keyboard traps | Verify focus visibility, modal dialog trap states, and keyboard sequences operate correctly.
-3. CAPTURE | Run Playwright visual regression (VRT) checks locally or in virtual framebuffer | Ensure rendering changes comply with contrast rules and match visual baseline screenshots.
+1. AUDIT | Affected routes & interactive widgets | Run axe-core / Playwright a11y suite or `ui-dom-probe.mjs --hover-focus` and classify WCAG violations by severity.
+2. REMEDIATE | Non-semantic controls, missing labels, focus traps, contrast gaps | Replace clickable `<div>`/`<span>` with native `<button>`/`<a>`, wire modal focus trap + trigger restoration on Escape/close, and meet contrast >= 4.5:1 (normal) / 3:1 (large).
+3. VERIFY | Keyboard-only flow, reduced-motion, & automated a11y suite | Re-run the unchanged test/probe command and record observed Schema v2 evidence (`VERIFY.md`: exact command, `tree_sha`, observed output).
 
-## Common Mistakes Checklist
-- **Keyboard Trap Ingestion**: Launching overlays or modal frames without capturing focus within the modal container or neglecting to restore focus to the trigger on close.
-- **Div-Soup Controls**: Creating interactive clickable objects using `<div>` or `<span>` without assigning a `role="button"`, `tabindex="0"`, and keyboard handlers (Enter/Space).
-- **Non-Compliant File Names**: Writing audits or reports using camelCase, capital letters, or spaces instead of strictly lowercase kebab-case (e.g., `accessibility-compliance-report.md`) under `docs/04-testing/`.
-- **Contrast Ratio Under-spec**: Applying background-foreground color schemas that fall below WCAG AA thresholds (4.5:1 for standard text, 3:1 for large text).
-- **Verbose Tool Output Bloat**: Appending raw, multi-megabyte axe-core JSON logs directly into the chat session instead of offloading logs to `.forgewright/offload/`.
-
-### Step 1: Check testing environment dependencies and template guidelines
-```bash
-cat package.json | grep -E "(axe-core|playwright)"
-cat docs/04-testing/TEMPLATE-TEST-PLAN.md
-```
-
-### Step 2: Implement a semantic, keyboard-accessible modal component inside `src/Modal.tsx`
-```typescript
-import React, { useEffect, useRef } from 'react';
-
-export const AccessibleModal = ({ isOpen, onClose, title }: { isOpen: boolean; onClose: () => void; title: string }) => {
-  const closeBtnRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      closeBtnRef.current?.focus();
-    }
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  return (
-    <div role="dialog" aria-modal="true" aria-labelledby="modal-title" className="modal-overlay">
-      <div className="modal-content">
-        <h2 id="modal-title">{title}</h2>
-        <button ref={closeBtnRef} onClick={onClose} aria-label="Close dialog">
-          Close
-        </button>
-        <div className="modal-body">
-          <p>This panel captures tab focuses correctly.</p>
-        </div>
-      </div>
-    </div>
-  );
-};
-```
-
-### Step 3: Run Playwright WCAG automated testing suite
-```bash
-npx playwright test tests/accessibility.spec.ts
-```
+## Common Mistakes
+- **Broken Modal Focus:** Opening dialogs without moving focus inside, trapping Tab, handling Escape, and restoring focus to the opener on close.
+- **ARIA Over Native HTML:** Reaching for `role="button"` + manual key handlers when native `<button>` gives semantics and keyboard support free.
+- **Color-Only State Cues:** Relying solely on hue for error/status states without text, icon, or `aria-invalid`/`aria-live` semantics.
+- **Hidden Focus Indicators:** Suppressing `:focus-visible` outlines without an accessible visible replacement.

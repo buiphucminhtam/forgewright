@@ -1,11 +1,11 @@
 ---
 name: code-reviewer-rust
-description: Use when reviewing Rust code, ownership, lifetimes, concurrency, or Cargo projects.
+description: "Use when reviewing Rust code, ownership, lifetimes, unsafe soundness invariants, Send/Sync concurrency, async Tokio usage, or Cargo projects."
+version: 1.0.0
+tags: [rust, code-review, quality, patterns, anti-patterns, safety, ownership]
 extends: code-reviewer
 language: rust
-version: 1.0.0
 author: forgewright
-tags: [rust, code-review, quality, patterns, anti-patterns, safety, ownership]
 file_patterns: ["*.rs", "Cargo.toml", "Cargo.lock", "rustfmt.toml", ".rustfmt.toml"]
 linter: clippy
 linter_config: [clippy.toml, rustfmt.toml]
@@ -502,3 +502,8 @@ proptest! {
 - [ ] No unnecessary allocations
 - [ ] Iterators preferred over loops where applicable
 - [ ] `String` vs `&str` used appropriately
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** implementing Rust crates from scratch (`software-engineer-rust`), cross-system architecture (`solution-architect`), or formal security pentesting (`security-engineer`).
+- **Deterministic Verifier:** Run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test`, verifying `// SAFETY:` proofs on all `unsafe` blocks and recording Schema v2 `tree_sha` (`VERIFY.md`).

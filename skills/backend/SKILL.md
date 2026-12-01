@@ -1,19 +1,16 @@
 ---
 name: backend
-description: >
-  Routing alias for backend development work. Delegates all execution
-  to the software-engineer skill. Use when the user says "backend"
-  without specifying a particular skill.
-type: alias
-alias_target: software-engineer
+description: "Use when the user asks generically for backend server, API, middleware, authentication, or service implementation; delegates directly to software-engineer."
 version: 1.0.0
 tags: [backend, alias, routing]
+type: alias
+alias_target: software-engineer
 ---
 
 # Backend (Routing Alias)
 
 > **This is a routing alias.** All backend work is handled by the
-> [software-engineer](file:///skills/software-engineer/SKILL.md) skill.
+> [software-engineer](../software-engineer/SKILL.md) skill.
 
 ## When This Skill Is Selected
 
@@ -41,3 +38,8 @@ IF selected_skill == "backend":
 - The LITE.md in this directory provides backend-specific domain slots
   (framework checks, DB config, API router, auth strategy) that augment
   the generic software-engineer workflow
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** standalone API schema governance (`api-designer`), deep OLTP query tuning (`database-engineer`), or formal security audits (`security-engineer`).
+- **Deterministic Verifier:** Delegate to `skills/software-engineer/SKILL.md` and verify with project build/test commands + Schema v2 evidence (`VERIFY.md`).

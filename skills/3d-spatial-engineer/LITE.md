@@ -1,38 +1,30 @@
 ---
 name: 3d-spatial-engineer
-description: "Expert in 3D spatial design, coordinate transformations, blockout workflows, and engine-level performance optimizations. Use when the user requests 3D scene organization, coordinate transformations, layout optimizations, culling setups, or LOD metrics."
+description: "Use for 3D spatial layouts, scene-graph coordinate transforms, greybox blockouts, culling volumes, static batching, and LOD optimization across 3D game engines."
 version: 1.0.0
 ---
 
 # 3D Spatial Engineer (LITE)
 
-## SOLVE Step 2: GROUND (3D Spatial Engineer Domain Slots)
+## Scope & Exclusions
+Own 3D scene hierarchy, coordinate-space math, spatial metrics/blockouts, culling, and LOD budgets. **Not for** 2D UI layout (`ui-designer`), shader/VFX authoring (`technical-artist` / `game-asset-vfx`), skeletal rigging (`animation-engineer`), or gameplay progression (`game-designer`).
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target scene assets/prefabs exist | `ls Assets/Prefabs` / engine tools | ... | Observed command exit code & stdout confirming target scene assets/prefabs exist |
-| Metric system of target engine is known | Engine docs (Unity: Y-up LHS, Godot: Y-up RHS, Unreal: Z-up LHS) | ... | Observed command exit code & stdout confirming metric system of target engine is known |
+| Target engine & coordinate convention | Inspect engine project manifest (Unity Y-up LHS, Godot Y-up RHS, Unreal Z-up LHS, Three.js Y-up RHS) | ... | Recorded engine type, axis handedness, and unit scale |
+| Scene assets, prefabs, and metrics exist | List scene/prefab directories and level metric docs | ... | Verified asset paths and humanoid/camera metrics |
+| Draw-call & LOD budget targets | Read project performance contract or profiler capture | ... | Cited target platform budget or `UNVERIFIED` |
 
-## SOLVE Step 3: DECOMPOSE (3D Spatial Engineer Domain Slots)
+## SOLVE Step 3: DECOMPOSE
 Format: `n. ACTION | TARGET | CHECK`
 
-1. BLOCKOUT | Construct layout using primitive metrics aligned to humanoid scale (1.75m) | Verify door clearance (2.2m) and corridor height (3m).
-2. TRANSFORMS | Solve parent-child scene graph matrix transformations | Recalculate local transforms relative to new parents: $T'_L = T_G^{-1} \cdot T_{world\_global\_of\_L}$.
-3. OPTIMIZE | Configure culling volumes, static batching, and LOD cutoffs | Verify draw call budget and LOD distance thresholds.
+1. BLOCKOUT | Construct primitive spatial layout aligned to project character/camera metrics (default humanoid reference 1.75m, door 2.2m, corridor 3.0m) | Verify clearance, sightlines, and traversal in target camera.
+2. TRANSFORMS | Recompute parent-child transforms via inverse parent matrix ($T'_L = T_G^{-1} \cdot T_{world}$) on reparenting | Confirm world-space position/rotation/scale stay invariant.
+3. OPTIMIZE | Configure frustum/occlusion culling, mesh/material batching, and LOD screen-size cutoffs | Measure draw-call count and frame time before/after in engine profiler or headless scene check.
 
-## Common Mistakes Checklist
-- **Cauldrons of Space**: Creating layouts that are cavernous or out of proportion with the player scale. Snap to standard humanoid scales (1.75m).
-- **Matrix Order Mismatch**: Multiplying matrices in local-to-projection order instead of the reversed pipeline: $V_{clip} = M_{projection} \cdot M_{view} \cdot M_{model} \cdot V_{local}$.
-- **Disjointed Scene Graph**: Moving child objects across parents without recalculating offset transforms relative to the new parent's inverse global transform.
-- **Draw Call Splitting**: Generating separate materials for similar meshes instead of combining textures into atlases and batching draw calls.
-- **Missing Occlusion Baking**: Letting the GPU render hidden interiors; bake occlusion cells or trigger levels dynamically.
-
-### Recalculate transform matrix on parent change
-```gdscript
-# Godot 4.x example: Detach node from old parent and attach to new parent while preserving global position
-func reparent_node(node: Node3D, new_parent: Node3D):
-    var global_transform = node.global_transform
-    node.get_parent().remove_child(node)
-    new_parent.add_child(node)
-    # Recalculate local transform relative to the new parent's inverse transform
-    node.transform = new_parent.global_transform.affine_inverse() * global_transform
-```
+## Common Mistakes & Verifiers
+- **Matrix Order Mismatch:** Keep clip projection order aligned to engine column/row-major convention ($V_{clip} = M_{proj} \cdot M_{view} \cdot M_{model} \cdot V_{local}$).
+- **Disjointed Scene Graph:** Reparenting without inverse-parent recalculation snaps children to wrong world offsets.
+- **Draw-Call Fragmentation:** Splitting shared geometry into unique materials breaks instancing/batching; atlas shared surfaces.
+- **Unverified Performance Claims:** Never claim FPS/draw-call gains without observed profiler or engine test output (`UNVERIFIED` otherwise).

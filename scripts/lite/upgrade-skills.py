@@ -38,33 +38,48 @@ def get_remaining_skills(skills_dir: str) -> List[str]:
     return sorted(skills)
 
 
-def query_notebooklm(skill_name: str) -> str:
-    """Query NotebookLM CLI to research and generate the LITE.md content"""
-    prompt = (
-        f"You are a Forgewright Skill Distiller. The user is upgrading the '{skill_name}' skill to Forgewright Lite (Stage E3 overlay).\n"
-        f"Research the '{skill_name}' specialty in the notebook. Distill the senior domain expertise into a minimal LITE.md under 200 lines.\n"
-        f"ARCHITECTURE BOUNDARY: the Forgewright pipeline already owns outcome/scope consulting, cross-domain hidden-risk scanning, generic research/instruction-boundary safety, VERIFY/AUDIT/LEARN, and generic visual-basis gating. Assume the skill receives PIPELINE_CONTEXT. Do NOT duplicate those generic operating loops.\n"
-        f"The overlay must expose specialist depth: domain authority/inputs, real discipline heuristics, domain artifacts, domain failure modes, domain verifiers, and handoff/cross-domain DOMAIN_FINDING behavior. If text could be pasted unchanged into an unrelated skill, it is too generic.\n"
-        f"The output must strictly follow the Forgewright Lite markdown template:\n\n"
+def build_lite_template(skill_name: str) -> str:
+    """Return the compact LITE v2 overlay markdown template for a skill."""
+    title = skill_name.replace("-", " ").title()
+    return (
         f"---\n"
         f"name: {skill_name}\n"
-        f'description: "Use when <trigger conditions only; do not describe the workflow, implementation steps, or skill behavior>."\n'
+        f'description: "Use when <trigger conditions only; <= 280 chars; no workflow steps>."\n'
         f"version: 1.0.0\n"
         f"---\n\n"
-        f"# {skill_name.replace('-', ' ').title()} (LITE)\n\n"
-        f"## SOLVE Step 2: GROUND ({skill_name.replace('-', ' ').title()} Domain Slots)\n"
-        f"| Assumption | Check command / file read | Result | VERIFIED? |\n"
+        f"# {title} (LITE)\n\n"
+        f"## SOLVE Step 2: GROUND ({title} Domain Slots)\n"
+        f"| Assumption | Check command / file read | Result | Script-produced evidence |\n"
         f"|---|---|---|---|\n"
-        f"<3-6 specialist input/grounding checks unique to this domain; consume PIPELINE_CONTEXT rather than recreating it>\n\n"
-        f"## SOLVE Step 3: DECOMPOSE ({skill_name.replace('-', ' ').title()} Domain Slots)\n"
+        f"| <Domain assumption> | <Deterministic check command or file read> | ... | <Observed command output or artifact path> |\n\n"
+        f"## SOLVE Step 3: DECOMPOSE ({title} Domain Slots)\n"
         f"Format: `n. ACTION | TARGET | CHECK`\n"
         f"<3-7 specialist action templates using real domain vocabulary, artifacts and verifiers>\n\n"
         f"## Domain Failure Modes\n"
         f"<4-8 mistakes a non-specialist or weak model commonly misses in this discipline, with evidence/sign and correction>\n\n"
         f"## Domain Handoff\n"
-        f"<what this skill hands downstream; scope-changing/cross-domain facts return to the pipeline as DOMAIN_FINDING>\n\n"
+        f"<what this skill hands downstream; scope-changing/cross-domain facts return to the pipeline as DOMAIN_FINDING>"
+    )
+
+
+def build_upgrade_prompt(skill_name: str) -> str:
+    """Build the NotebookLM distillation prompt aligned with the compact LITE v2 contract."""
+    template = build_lite_template(skill_name)
+    return (
+        f"You are a Forgewright Skill Distiller. The user is upgrading the '{skill_name}' skill to Forgewright Lite (Stage E3 overlay).\n"
+        f"Research the '{skill_name}' specialty in the notebook. Distill the senior domain expertise into a compact LITE.md under 6144 bytes (target <= 150 lines).\n"
+        f"ARCHITECTURE BOUNDARY: the Forgewright pipeline already owns outcome/scope consulting, cross-domain hidden-risk scanning, generic research/instruction-boundary safety, VERIFY/AUDIT/LEARN, and generic visual-basis gating. Assume the skill receives PIPELINE_CONTEXT. Do NOT duplicate those generic operating loops.\n"
+        f"The overlay must expose specialist depth: domain authority/inputs, real discipline heuristics, domain artifacts, domain failure modes, domain verifiers, and handoff/cross-domain DOMAIN_FINDING behavior. If text could be pasted unchanged into an unrelated skill, it is too generic.\n"
+        f"CONTRACT RULES: use 'Script-produced evidence' in the GROUND table with '...' in Result (never self-attested Y/N columns); never embed Claude-only !`cat ...` macros or host-specific tool names (notify_user, write_to_file, task_boundary, replace_file_content); ensure all backticks are balanced and no sentence is truncated.\n"
+        f"The output must strictly follow the Forgewright Lite markdown template:\n\n"
+        f"{template}\n\n"
         f"Ensure the output is clean Markdown starting with the '---' block. Do not add any conversational text or commentary outside the markdown."
     )
+
+
+def query_notebooklm(skill_name: str) -> str:
+    """Query NotebookLM CLI to research and generate the LITE.md content"""
+    prompt = build_upgrade_prompt(skill_name)
 
     cmd = ["nlm", "notebook", "query", NOTEBOOK_ID, prompt]
     log_info(f"Running NotebookLM query for skill '{skill_name}'...")

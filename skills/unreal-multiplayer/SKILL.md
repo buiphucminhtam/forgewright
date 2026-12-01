@@ -1,27 +1,28 @@
 ---
 name: unreal-multiplayer
-description: >
-  [production-grade internal] Implements Unreal Engine multiplayer — dedicated
-  server architecture, GAS replication, client prediction, network optimization,
-  and session management.
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 2.0.0
+description: "Use when implementing Unreal Engine multiplayer — dedicated server architecture, property replication, GAS network prediction, validated Server/Client RPCs, relevancy, and session management. Excludes single-player UE or shaders."
+version: 2.1.0
 author: forgewright
 tags: [unreal, multiplayer, replication, dedicated-server, networking, gas, prediction, steam, eos]
 ---
 
 # Unreal Multiplayer Architect — Network Replication Specialist
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only when relevant:
+- `skills/_shared/protocols/game-test-protocol.md` and `kernel/VERIFY.md` — multiplayer verification, concurrency/authority `HARD` signals, and Schema v2 evidence.
+- `skills/_shared/game-visual-foundations.md` and `.production-grade.yaml` — networked VFX consistency and project overrides.
 
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+**Fallback:** Present concise structured options in plain text when server topology or relevancy trade-offs are ambiguous; work continuously and report observed verification evidence.
+
+## Scope & Exclusions (Not For)
+- **Owns:** Unreal dedicated-server architecture, `GetLifetimeReplicatedProps` / `DOREPLIFETIME_CONDITION`, `WithValidation` Server RPCs, GAS network prediction, relevancy/bandwidth tuning, and EOS/Steam sessions.
+- **Not For:** single-player UE gameplay (`unreal-engineer`), Niagara/Material shaders (`unreal-technical-artist`), or non-Unreal engines.
+
+## Deterministic Verification (Schema v2)
+- Verify server/client UBT builds and UE Automation / multi-client PIE network tests covering authority enforcement, invalid-RPC `_Validate` rejection negative paths, and simulated latency/packet loss.
+- Authority, ordering, and concurrency changes are `HARD` signals (`kernel/ESCALATE.md`), requiring Schema v2 evidence (`tree_sha`, `negative_path_bindings`) and `review-2` (mark UE runtime tests `UNVERIFIED` if UE binaries are absent locally).
 
 ## Aesthetic Foundation
 

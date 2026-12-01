@@ -165,4 +165,3 @@ Max iterations per mode apply to `STANDARD` / `DEEP` work (see threshold table a
 
 *Source: skills/_shared/protocols/plan-quality-loop.md*
 *Synced to: AGENTS.md, CLAUDE.md*
-

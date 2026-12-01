@@ -7,9 +7,15 @@
  */
 
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, realpathSync, type Stats } from 'node:fs';
 import { basename, join, resolve, sep } from 'node:path';
 import type { ToolContext, ToolResult } from './types.js';
+import {
+  redactSecrets,
+  safeAppendFileSync,
+  safeReadFileSync,
+  safeWriteFileSync,
+} from './security-utils.js';
 
 export interface ContextOffloadConfig {
   enabled?: boolean;
@@ -63,17 +69,7 @@ const DEFAULT_CONFIG: Required<ContextOffloadConfig> = {
   max_canvas_events: 50,
 };
 
-const REDACT_PATTERNS: RegExp[] = [
-  /sk-[a-zA-Z0-9]{20,}/g,
-  /key-[a-zA-Z0-9]{20,}/g,
-  /Bearer\s+[a-zA-Z0-9\-._~+/]+=*/g,
-  /password\s*[:=]\s*['"]?[^\s'"]{4,}/gi,
-  /secret\s*[:=]\s*['"]?[^\s'"]{4,}/gi,
-  /token\s*[:=]\s*['"]?[^\s'"]{8,}/gi,
-  /postgres:\/\/\S+:\S+@/g,
-  /mysql:\/\/\S+:\S+@/g,
-  /mongodb(?:\+srv)?:\/\/\S+:\S+@/g,
-];
+const SAFE_SEGMENT_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/;
 
 const STATUS_CLASSES = new Set<OffloadStatus>(['queued', 'running', 'done', 'error', 'skipped']);
 
@@ -86,14 +82,6 @@ function stripAnsi(text: string): string {
       .replace(/\x1b\(B/g, '')
       .replace(/\r$/g, '')
   );
-}
-
-function redactSecrets(text: string): string {
-  let redacted = text;
-  for (const pattern of REDACT_PATTERNS) {
-    redacted = redacted.replace(pattern, '[REDACTED]');
-  }
-  return redacted;
 }
 
 function normalizeArgs(args: Record<string, unknown>): string {
@@ -118,8 +106,15 @@ function shortHash(value: string): string {
 }
 
 function safeSegment(value: string): string {
-  const safe = value.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
-  return safe || 'unknown';
+  const trimmed = value.trim();
+  if (trimmed === '.' || trimmed === '..') {
+    throw new Error(`Unsafe offload segment: ${value}`);
+  }
+  const safe = trimmed.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120);
+  if (!safe || safe === '.' || safe === '..' || !SAFE_SEGMENT_PATTERN.test(safe)) {
+    throw new Error(`Unsafe offload segment: ${value}`);
+  }
+  return safe;
 }
 
 function countTokens(text: string): number {
@@ -142,13 +137,93 @@ function summarize(text: string, maxSummarySize: number): string {
 function ensureWithin(baseDir: string, targetPath: string): void {
   const resolvedBase = resolve(baseDir);
   const resolvedTarget = resolve(targetPath);
-  if (resolvedTarget !== resolvedBase && !resolvedTarget.startsWith(resolvedBase + sep)) {
+  if (!resolvedTarget.startsWith(resolvedBase + sep)) {
     throw new Error(`Unsafe offload path: ${resolvedTarget}`);
   }
 }
 
+function resolveDataBaseDir(dataDir: string, createIfMissing: boolean): string | null {
+  const basePath = resolve(dataDir);
+  let info: Stats | undefined;
+  try {
+    info = lstatSync(basePath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+  }
+  if (info) {
+    if (info.isSymbolicLink() || !info.isDirectory()) {
+      throw new Error(`Unsafe offload base directory: ${basePath}`);
+    }
+  } else {
+    if (!createIfMissing) return null;
+    mkdirSync(basePath, { recursive: true, mode: 0o700 });
+    const created = lstatSync(basePath);
+    if (created.isSymbolicLink() || !created.isDirectory()) {
+      throw new Error(`Unsafe offload base directory: ${basePath}`);
+    }
+  }
+  return realpathSync(basePath);
+}
+
+function resolveContainedSubdir(
+  realBase: string,
+  segments: readonly string[],
+  createIfMissing: boolean,
+): string | null {
+  let current = realBase;
+  for (const segment of segments) {
+    const next = join(current, segment);
+    ensureWithin(realBase, next);
+    let info: Stats | undefined;
+    try {
+      info = lstatSync(next);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    if (info) {
+      if (info.isSymbolicLink() || !info.isDirectory()) {
+        throw new Error(`Unsafe offload directory: ${next}`);
+      }
+    } else {
+      if (!createIfMissing) return null;
+      mkdirSync(next, { mode: 0o700 });
+      const created = lstatSync(next);
+      if (created.isSymbolicLink() || !created.isDirectory()) {
+        throw new Error(`Unsafe offload directory: ${next}`);
+      }
+    }
+    const realNext = realpathSync(next);
+    ensureWithin(realBase, realNext);
+    current = realNext;
+  }
+  return current;
+}
+
+function readContainedFile(
+  realBase: string,
+  parentDir: string,
+  fileName: string,
+): string | undefined {
+  const targetPath = join(parentDir, fileName);
+  ensureWithin(realBase, targetPath);
+  let info: Stats;
+  try {
+    info = lstatSync(targetPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+  if (info.isSymbolicLink() || !info.isFile()) {
+    throw new Error(`Unsafe offload file: ${targetPath}`);
+  }
+  const realTarget = realpathSync(targetPath);
+  ensureWithin(realBase, realTarget);
+  return safeReadFileSync(realTarget);
+}
+
 function mermaidId(nodeId: string): string {
-  return `m_${safeSegment(nodeId).replace(/[^a-zA-Z0-9_]/g, '_')}`;
+  const safe = nodeId.replace(/[^a-zA-Z0-9_]/g, '_').slice(0, 120) || 'unknown';
+  return `m_${safe}`;
 }
 
 function mermaidLabel(event: OffloadEvent): string {
@@ -233,51 +308,58 @@ export class ContextOffloadMiddleware {
     }
 
     const argsHash = shortHash(normalizeArgs(ctx.call.toolArgs));
-    const nodeId = safeSegment(
-      `n-${ctx.turnNumber}-${ctx.call.toolName}-${argsHash}-${shortHash(String(ctx.call.startTime))}`,
-    );
-    const sessionId = safeSegment(ctx.sessionId);
-    const sessionDir = join(this.config.data_dir, sessionId);
-    const refsDir = join(sessionDir, 'refs');
-    const resultRef = this.config.write_raw_refs ? `refs/${nodeId}.md` : undefined;
     const processedText = resultText(processedResult);
 
-    const event: OffloadEvent = {
-      node_id: nodeId,
-      session_id: sessionId,
-      turn_number: ctx.turnNumber,
-      tool: ctx.call.toolName,
-      args_hash: argsHash,
-      summary: summarize(processedText || sanitizedText, this.config.max_summary_size),
-      status: originalResult.isError ? 'error' : 'done',
-      result_ref: resultRef,
-      tokens_original: tokensOriginal,
-      tokens_summary: countTokens(processedText),
-      created_at: new Date().toISOString(),
-      source: 'mcp-context-offload',
-    };
-
     try {
-      mkdirSync(sessionDir, { recursive: true });
-      ensureWithin(this.config.data_dir, sessionDir);
+      const nodeId = safeSegment(
+        `n-${ctx.turnNumber}-${ctx.call.toolName}-${argsHash}-${shortHash(String(ctx.call.startTime))}`,
+      );
+      const sessionId = safeSegment(ctx.sessionId);
+      const resultRef = this.config.write_raw_refs ? `refs/${nodeId}.md` : undefined;
+
+      const event: OffloadEvent = {
+        node_id: nodeId,
+        session_id: sessionId,
+        turn_number: ctx.turnNumber,
+        tool: ctx.call.toolName,
+        args_hash: argsHash,
+        summary: summarize(processedText || sanitizedText, this.config.max_summary_size),
+        status: originalResult.isError ? 'error' : 'done',
+        result_ref: resultRef,
+        tokens_original: tokensOriginal,
+        tokens_summary: countTokens(processedText),
+        created_at: new Date().toISOString(),
+        source: 'mcp-context-offload',
+      };
+
+      const realBase = resolveDataBaseDir(this.config.data_dir, true);
+      if (!realBase) throw new Error('Unable to resolve offload base directory');
+      const sessionDir = resolveContainedSubdir(realBase, [sessionId], true);
+      if (!sessionDir) throw new Error('Unable to resolve offload session directory');
 
       if (resultRef) {
-        mkdirSync(refsDir, { recursive: true });
-        const refPath = join(sessionDir, resultRef);
-        ensureWithin(sessionDir, refPath);
-        writeFileSync(refPath, sanitizedText);
+        const refsDir = resolveContainedSubdir(realBase, [sessionId, 'refs'], true);
+        if (!refsDir) throw new Error('Unable to resolve offload refs directory');
+        const refPath = join(refsDir, `${nodeId}.md`);
+        ensureWithin(realBase, refPath);
+        safeWriteFileSync(refPath, sanitizedText);
       }
 
-      appendFileSync(join(sessionDir, 'events.jsonl'), JSON.stringify(event) + '\n');
+      const eventsPath = join(sessionDir, 'events.jsonl');
+      ensureWithin(realBase, eventsPath);
+      safeAppendFileSync(eventsPath, JSON.stringify(event) + '\n');
+
       if (this.config.write_canvas) {
         const events = this.loadEvents(sessionId);
-        writeFileSync(
-          join(sessionDir, 'canvas.mmd'),
-          generateMermaidCanvas(events, this.config.max_canvas_events),
-        );
+        const canvasPath = join(sessionDir, 'canvas.mmd');
+        ensureWithin(realBase, canvasPath);
+        safeWriteFileSync(canvasPath, generateMermaidCanvas(events, this.config.max_canvas_events));
       }
-      writeFileSync(
-        join(sessionDir, 'state.json'),
+
+      const statePath = join(sessionDir, 'state.json');
+      ensureWithin(realBase, statePath);
+      safeWriteFileSync(
+        statePath,
         JSON.stringify(
           {
             session_id: sessionId,
@@ -298,10 +380,14 @@ export class ContextOffloadMiddleware {
 
   loadEvents(sessionId: string): OffloadEvent[] {
     const safeSessionId = safeSegment(sessionId);
-    const eventsPath = join(this.config.data_dir, safeSessionId, 'events.jsonl');
-    if (!existsSync(eventsPath)) return [];
+    const realBase = resolveDataBaseDir(this.config.data_dir, false);
+    if (!realBase) return [];
+    const sessionDir = resolveContainedSubdir(realBase, [safeSessionId], false);
+    if (!sessionDir) return [];
+    const content = readContainedFile(realBase, sessionDir, 'events.jsonl');
+    if (content === undefined) return [];
 
-    return readFileSync(eventsPath, 'utf8')
+    return content
       .split('\n')
       .filter(Boolean)
       .flatMap((line) => {
@@ -315,19 +401,21 @@ export class ContextOffloadMiddleware {
 
   readRef(sessionId: string, resultRef: string): string | undefined {
     const safeSessionId = safeSegment(sessionId);
-    const safeRef = join('refs', basename(resultRef));
-    const refPath = join(this.config.data_dir, safeSessionId, safeRef);
-    ensureWithin(join(this.config.data_dir, safeSessionId), refPath);
-    if (!existsSync(refPath)) return undefined;
-    return readFileSync(refPath, 'utf8');
+    const refFileName = safeSegment(basename(resultRef));
+    const realBase = resolveDataBaseDir(this.config.data_dir, false);
+    if (!realBase) return undefined;
+    const refsDir = resolveContainedSubdir(realBase, [safeSessionId, 'refs'], false);
+    if (!refsDir) return undefined;
+    return readContainedFile(realBase, refsDir, refFileName);
   }
 
   readCanvas(sessionId: string): string | undefined {
     const safeSessionId = safeSegment(sessionId);
-    const canvasPath = join(this.config.data_dir, safeSessionId, 'canvas.mmd');
-    ensureWithin(join(this.config.data_dir, safeSessionId), canvasPath);
-    if (!existsSync(canvasPath)) return undefined;
-    return readFileSync(canvasPath, 'utf8');
+    const realBase = resolveDataBaseDir(this.config.data_dir, false);
+    if (!realBase) return undefined;
+    const sessionDir = resolveContainedSubdir(realBase, [safeSessionId], false);
+    if (!sessionDir) return undefined;
+    return readContainedFile(realBase, sessionDir, 'canvas.mmd');
   }
 
   getMetrics(): Readonly<OffloadMetrics> {

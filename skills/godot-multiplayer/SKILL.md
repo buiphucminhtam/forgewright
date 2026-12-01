@@ -1,10 +1,6 @@
 ---
 name: godot-multiplayer
-description: >
-  [production-grade internal] Implements Godot multiplayer networking —
-  MultiplayerSpawner/Synchronizer, ENet/WebSocket/WebRTC,
-  server-authoritative logic, client prediction, and lobby systems.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use for Godot 4 multiplayer networking: ENet/WebSocket/WebRTC topologies, MultiplayerSpawner, MultiplayerSynchronizer, server-authoritative RPCs, client prediction, and lobbies. Excludes single-player Godot architecture (godot-engineer)."
 version: 2.0.0
 author: forgewright
 tags: [godot, multiplayer, networking, enet, websocket, prediction, replication]
@@ -14,16 +10,11 @@ tags: [godot, multiplayer, networking, enet, websocket, prediction, replication]
 
 > **Version 2.0** — Comprehensive production-grade skill with full networking architecture, code templates, and anti-patterns.
 
-## Protocols
-
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+## Scope, Verifiers & Conditional References
+- **Owns:** Godot 4 high-level multiplayer API (ENet/WebSocket/WebRTC), `MultiplayerSpawner`/`MultiplayerSynchronizer`, server-authoritative `@rpc` validation, client-side prediction/reconciliation, and lobby lifecycles.
+- **Not For:** Single-player Godot scene architecture/shaders (`godot-engineer`), live-service backend/economy ops (`liveops-engineer`), or non-Godot netcode (`unity-multiplayer`, `unreal-multiplayer`).
+- **Conditional References:** Read `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, and `.production-grade.yaml` when applicable.
+- **Deterministic Verifiers:** Validate server-authority rejection of spoofed peer RPCs, clean peer disconnect/rejoin cleanup, and multi-instance headless sync tests with `VERIFY.md` Schema v2 evidence. Treat authority/ordering/concurrency races as `HARD` signals per `kernel/ESCALATE.md`. For clarifications, present concise structured options with a clear default.
 
 ---
 

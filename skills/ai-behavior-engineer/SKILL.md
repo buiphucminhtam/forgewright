@@ -1,14 +1,9 @@
 ---
 name: ai-behavior-engineer
-description: >
-  [production-grade internal] Designs and implements game AI behavior systems — behavior trees,
-  GOAP (Goal-Oriented Action Planning), utility AI, state machines, pathfinding, perception,
-  and decision-making frameworks for NPCs and non-player entities.
-  Integrates with all engine-specific skills (Unity/Unreal/Godot).
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use for game AI and NPC decision systems: finite state machines, behavior trees, utility AI, GOAP, perception, navigation, tactical steering, and encounter tuning."
 version: 2.0.0
-author: forgewright
 tags: [ai, behavior-tree, goap, utility-ai, pathfinding, perception, npc, game-ai, steering]
+author: forgewright
 ---
 
 # AI Behavior Engineer — Intelligent Agent Systems Architect
@@ -1194,3 +1189,8 @@ class AILODManager {
 - [ ] AI behavior documented per NPC type
 - [ ] Test scenarios for each difficulty level
 ```
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** LLM/RAG/agent API integration (`ai-engineer`), engine animation rigs (`animation-engineer`), or level greybox layout (`level-designer`).
+- **Deterministic Verifier:** Run deterministic NPC state/perception/navigation unit tests plus in-engine encounter playtesting and profiler checks where performance claims are made.

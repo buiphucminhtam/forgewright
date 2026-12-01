@@ -1,90 +1,31 @@
 ---
 name: code-reviewer-go
-description: "Orchestrates static analysis, style audits, error-handling validation, and concurrency safety reviews for Go (Golang) codebases. Use when the user requests Go code reviews, staticcheck verification, race detection audits, or goroutine leak analysis."
+description: "Use for Go (Golang) code reviews, staticcheck and go vet audits, error-handling checks, context cancellation, goroutine leak detection, and race-condition analysis."
 version: 1.0.0
 ---
 
 # Code Reviewer Go (LITE)
 
-## SOLVE Step 2: GROUND (Code Reviewer Go Domain Slots)
+## Scope & Exclusions
+Own Go-specific code review: idiomatic error wrapping, `context.Context` propagation, goroutine/channel lifecycle, race safety, and Go static analysis. **Not for** writing Go features from scratch (`software-engineer-go`), cross-service architecture (`solution-architect`), or formal OWASP audits (`security-engineer`).
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target Go module and toolchain version are defined | `cat go.mod` | ... | Verified `Target Go module and toolchain version are` facts from inspected file/command output |
-| Active Go installation and environment variables are verified | `go version && go env GOPATH` | ... | Observed command exit code & stdout confirming active go installation and environment |
+| Go module & toolchain version | Read `go.mod` and run `go version` | ... | Verified Go version, module path, and direct dependencies |
+| Active Go static/test tooling | Check availability of `go vet`, `staticcheck`, `golangci-lint` | ... | Recorded available local commands and config files |
+| Changed Go packages & diff scope | Run `git diff --stat -- '*.go'` | ... | Exact changed packages and symbols under review |
 
-## SOLVE Step 3: DECOMPOSE (Code Reviewer Go Domain Slots)
+## SOLVE Step 3: DECOMPOSE
 Format: `n. ACTION | TARGET | CHECK`
 
-1. AUDIT | Run static analysis checkers, linters, and formatting audits on Go packages | Ensure `go vet`, `gofmt -s`, and `staticcheck` return zero compilation or style warnings.
-2. VERIFY | Review error handling patterns and defer resource cleanups | Ensure all functions returning error parameters are explicitly handled (`if err != nil`) and database/file connections close safely.
-3. DETECT | Check concurrency structures, channel operations, and state race conditions | Verify that goroutines terminate cleanly to prevent leaks and run tests with the `-race` detector enabled.
+1. STATIC GATE | Changed Go packages | Run `gofmt -l .`, `go vet ./...`, and `staticcheck ./...` (or `golangci-lint run`); flag zero-tolerance errors and ignored lint directives.
+2. ERRORS & RESOURCES | Error paths, `defer`, HTTP/DB handles | Verify every returned `error` is checked/wrapped (`%w`), `defer` is not trapped inside unbounded loops, and `resp.Body`/`rows` close reliably.
+3. CONCURRENCY & RACES | Goroutines, channels, mutexes, contexts | Confirm every goroutine has a bounded exit path (`ctx.Done()`), no unguarded shared writes, and run `go test -race ./...`.
+4. EVIDENCE | Review report (`P0`–`P3` by `file:line`) | Record exact command outputs and Schema v2 `tree_sha` (`VERIFY.md`) for code-gate reviews; never write transient review dumps into canonical `docs/`.
 
-## Common Mistakes Checklist
-- **Unchecked Errors**: Ignoring returned `error` values from API or database operations (e.g. calling `json.Unmarshal(data, &v)` without verifying the error), resulting in silent failures.
-- **Leaking Goroutines or Channels**: Spawning unbuffered channels or long-running goroutines without a cancellation context (`context.Context`) or timeout mechanism, causing progressive memory exhaustion.
-- **Loop Variable Capturing inside Goroutines**: Passing loop iterator variables directly into concurrent closures inside loops instead of passing them explicitly as arguments, leading to race-corrupted reference values.
-- **Unhandled Defer Statements inside Loops**: Placing resource-reclaiming `defer` calls (e.g. `defer rows.Close()`) inside high-frequency `for` loops, delaying deallocation until the outer function terminates and exhausting system connections.
-- **Non-Compliant File Names**: Creating review logs or architectural ADRs under `docs/` using CamelCase, spaces, or uppercase characters instead of strictly lowercase kebab-case (e.g. `docs/04-testing/GoReview.md` instead of `docs/04-testing/go-review-audit.md`).
-
-### Step 1: Ground the active Go workspace configurations
-```bash
-cat go.mod
-go version
-```
-
-### Step 2: Review concurrent worker pool script `internal/worker/pool.go` for common mistakes
-```go
-package worker
-
-import (
-	"context"
-	"fmt"
-	"sync"
-)
-
-type Job struct {
-	ID    int
-	Value string
-}
-
-func ProcessJobs(ctx context.Context, jobs []Job) error {
-	var wg sync.WaitGroup
-	errChan := make(chan error, len(jobs)) // Safe: Buffered channel prevents writer blocks
-
-	for _, job := range jobs {
-		wg.Add(1)
-		// Corrected: Explicitly passing the iterator variable to prevent closure capturing
-		go func(j Job) {
-			defer wg.Done()
-
-			if err := process(ctx, j); err != nil {
-				errChan <- fmt.Errorf("job %d failed: %w", j.ID, err)
-			}
-		}(job)
-	}
-
-	wg.Wait()
-	close(errChan)
-
-	// Explicitly check for returned errors
-	for err := range errChan {
-		if err != nil {
-			return err // Return first error encountered
-		}
-	}
-	return nil
-}
-
-func process(ctx context.Context, j Job) error {
-	// Simulated high-integrity process
-	return nil
-}
-```
-
-### Step 3: Run the static analysis and race detector tests
-```bash
-go fmt ./...
-go vet ./...
-staticcheck ./...
-go test -race -v ./...
-```
+## Common Mistakes
+- **Swallowed Errors:** Ignoring returned `error` values (`_ = ...`, unchecked `Close()` on writable streams, or missing `rows.Err()`).
+- **Goroutine & Channel Leaks:** Spawning goroutines without cancellation/timeout or writing to unbuffered channels with abandoned receivers.
+- **Defer Inside Loops:** Calling `defer rows.Close()` or `defer file.Close()` inside long loops, exhausting FDs/connections until function exit.
+- **Skipping `-race`:** Approving concurrent Go changes without observed `go test -race` evidence.

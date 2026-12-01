@@ -1,8 +1,9 @@
 ---
 name: unslop
-description: Turns vibecoded, AI-looking UI into a designed interface with its own character. Finds a direction from the product itself, then fixes spacing, color, icons, copy, type, layout, details, visuals and motion in that order, and can generate a real hero visual with an image tool when one is available. Use when the user asks to unslop, polish, clean up or redesign a screen so it stops looking AI-generated, or when a UI shows the usual tells like purple gradients, glows, gradient text, emoji labels, "New ✨" badges, glossy blobs, uppercase tracked labels, pulsing elements or uneven spacing. Works on React, Tailwind, HTML and CSS, for dashboards, apps and landing pages.
-version: 1.0.0
+description: "Use when auditing or refining vibecoded AI-looking web/app UI, locking a 5-line Direction or Keep-Brand Color Role Table, and running the 9-pass craft redline and Template Check. Excludes backend logic or inventing product features."
+version: 1.1.0
 license: CC-BY-4.0
+tags: [ui-design, craft, redline, anti-slop, design-review, frontend, typography, layout]
 metadata:
   author: Damir Sokolovsky
   x: https://x.com/heydamir
@@ -23,9 +24,11 @@ Work like a designer doing a redline pass, one layer at a time, across the whole
 
 ## Forgewright Design Pipeline Integration (Always-On Design & Design-Plan Contract)
 
-> **Mandatory Design & Planning Rule:** Whenever Forgewright designs a UI/screen or creates a design plan (`design` mode, `FEATURE affecting UI`, `T1.5` in `DEFINE`, or any UI/UX planning task), `unslop` MUST be applied alongside `ui-designer`.
+> **Mandatory Design & Planning Rule:** Whenever Forgewright designs a UI/screen or creates a design plan (`design` mode, `FEATURE affecting UI`, `T1.5` in `DEFINE`, or any UI/UX planning task), `unslop` MUST be applied alongside `ui-designer` under `skills/_shared/protocols/ux-ui-production-pipeline.md` (Stages 2, 6 & 7).
 > - **Precedence & Keep-Brand Harmony:** Explicit user requirements, validated `PIPELINE_CONTEXT.visual_basis` / `PIPELINE_CONTEXT.ui_style_profile`, existing project brand tokens (`Color Role Table` in Mode `V`), and WCAG accessibility outrank generic recipes. In **Light Slop / Keep-Brand** mode, preserve the existing brand palette, font, and layout and fix only audited slop items.
 > - **Cross-Skill Ownership (No Conflict, No Gap):** `ux-researcher` supplies the user job/criteria (`U1`/`U2`) for the `Product` line; `ui-designer` + `unslop` own the Slop Audit, Triage (`Heavy Slop` / `Light Slop` / `No Slop`), 5-line **Direction** (`Product`, `Character`, `World`, `Moments`, `Signature`), and Passes 1–7 (`Spacing`, `Color`, `Icons`, `Copy`, `Type`, `Layout`, `Details`); `concept-artist` + `art-director` govern Pass 8 (`Visuals`) when generated scenes/objects are needed (requiring user confirmation before paid generation); `interaction-designer` + `motion-director` own Pass 9 (`Motion`), zero-shift states (`N1`), tri-modal targets (`N9`), interruption safety, and `prefers-reduced-motion: reduce`; `frontend-engineer` implements clean stack code without leaking `.s1`/`.swap`/`data-slop` story classes; and `vision-review` + `scripts/art-direction/ui-dom-probe.mjs --sweep` verify Gate 3 (`Cổng 3`) and the Template Check.
+> - **Scope & Exclusions (Not For):** Do not use `unslop` for backend/API architecture, database work, inventing unverified product features/claims, renaming products, or redesigning screens already classified as **No Slop**.
+> - **Deterministic Verification (Schema v2):** Verify changes with rendered evidence (`scripts/art-direction/unslop-snapshot.mjs` baseline/after renders + `node scripts/art-direction/ui-dom-probe.mjs <url> --sweep` checking 375–1920px overflow, contrast, focus, and zero layout shift) bound to current workspace `tree_sha` per `kernel/VERIFY.md`.
 
 ## What good looks like
 

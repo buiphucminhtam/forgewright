@@ -17,7 +17,7 @@ superseded_by: null
 ---
 # QA Testing & Test Case Design Protocol — Shared Reference
 
-> **Mọi game skill (qa-engineer, autonomous-testing, eval-engineer, software/frontend/mobile specialists) đều tham chiếu document này.** Cung cấp nền tảng lý thuyết kiểm thử, quy trình viết test case tối ưu độ bao phủ, cách viết kịch bản BDD/Gherkin chuẩn và các kỹ thuật Shift-Left/Shift-Right trong CI/CD.
+> **Mọi QA, software, frontend, mobile và engineering skill (qa-engineer, autonomous-testing, eval-engineer, software/frontend/mobile specialists) đều tham chiếu document này.** Cung cấp nền tảng lý thuyết kiểm thử, quy trình viết test case tối ưu độ bao phủ, cách viết kịch bản BDD/Gherkin chuẩn và các kỹ thuật Shift-Left/Shift-Right trong CI/CD.
 
 ---
 

@@ -22,7 +22,7 @@ Read `skills/parallel-dispatch/SKILL.md` and follow its instructions for Group A
 
 ```
 1. Generate Task Contracts for T3a, T3b, T3c (based on skip conditions)
-2. Create git worktrees via scripts/worktree-manager.sh
+2. Create git worktrees via scripts/runtime/worktree-manager.sh
 3. Dispatch workers (one Gemini CLI instance per worktree)
 4. Collect DELIVERY.json from each worker
 5. Validate via task-validator protocol

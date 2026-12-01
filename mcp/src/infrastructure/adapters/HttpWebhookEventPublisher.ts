@@ -125,11 +125,43 @@ function ipv6Words(address: string): number[] | null {
   return [...left, ...Array<number>(omitted).fill(0), ...right];
 }
 
+function canonicalIpv6Words(address: string): number[] | null {
+  if (address.includes('%') || isIP(address) !== 6) return null;
+  if (!address.includes('.')) return ipv6Words(address);
+  const lastColon = address.lastIndexOf(':');
+  if (lastColon === -1) return null;
+  const ipv4 = ipv4Parts(address.slice(lastColon + 1));
+  if (ipv4 === null) return null;
+  const high = ((ipv4[0] << 8) | ipv4[1]).toString(16);
+  const low = ((ipv4[2] << 8) | ipv4[3]).toString(16);
+  return ipv6Words(`${address.slice(0, lastColon + 1)}${high}:${low}`);
+}
+
 function isLoopback(address: string): boolean {
   const normalized = normalizeHost(address);
   const ipv4 = ipv4Parts(normalized);
   if (ipv4 !== null) return ipv4[0] === 127;
-  return normalized === '::1' || normalized.startsWith('::ffff:127.');
+  const words = canonicalIpv6Words(normalized);
+  if (words === null) return false;
+  const isV6Loopback =
+    words[0] === 0 &&
+    words[1] === 0 &&
+    words[2] === 0 &&
+    words[3] === 0 &&
+    words[4] === 0 &&
+    words[5] === 0 &&
+    words[6] === 0 &&
+    words[7] === 1;
+  if (isV6Loopback) return true;
+  return (
+    words[0] === 0 &&
+    words[1] === 0 &&
+    words[2] === 0 &&
+    words[3] === 0 &&
+    words[4] === 0 &&
+    words[5] === 0xffff &&
+    words[6] >> 8 === 127
+  );
 }
 
 function isPublicAddress(address: string): boolean {

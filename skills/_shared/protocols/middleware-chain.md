@@ -157,7 +157,7 @@ Per-Skill hooks (run once per skill invocation):
   ⑪ RecoveryResearch.on_error() only for a material unknown after failure
 
 Per-Tool hooks (run on EVERY tool call within a skill):
-  ④ Guardrail.before_tool()    ← runs before each write_to_file, run_command, etc.
+  ④ Guardrail.before_tool()    ← runs before each file-write/edit tool, run_command, etc.
   ⑦ BrownfieldSafety.before_write()  ← runs before each file write
 ```
 
@@ -248,7 +248,7 @@ When a chain summary is useful, report only measured execution; skipped optional
 ━━━ Middleware Chain Summary ━━━━━━━━━━━━━━━━━━━━
   ① SessionData:      ⊘ skip   (parent context current)
   ② ContextLoader:    ⊘ skip   (no history needed)
-  ③ SkillRegistry:    ✓ 8ms    (loaded 5/52 skills)
+  ③ SkillRegistry:    ✓ 8ms    (loaded 5 active skills from catalog)
   ④ Guardrail:        ✓ 2ms    (0 blocked, 0 warned)
   ⑤ Summarization:    ⊘ skip   (context within budget)
   ═══ Skill: qa-engineer (42.3s) ═══

@@ -21,7 +21,7 @@ superseded_by: null
 
 Update `.forgewright/quality-metrics.json` with the latest quality gate results (from quality-gate.md).
 
-Display mini-status in task_boundary:
+Display mini-status in the host's progress/status indicator:
 ```
 TaskStatus: "T3a complete — Quality: 92/100 (A) ✓"
 ```
@@ -44,7 +44,7 @@ Generated at pipeline completion. Replaces the existing `Final Summary Template`
 
 ```
 ╔══════════════════════════════════════════════════════════════╗
-║              FORGE17 v7.0.0 — QUALITY DASHBOARD              ║
+║            FORGEWRIGHT — LEGACY QUALITY DASHBOARD            ║
 ╠══════════════════════════════════════════════════════════════╣
 ║                                                              ║
 ║  📊 Overall Quality Score: [XX]/100  [progress bar]          ║

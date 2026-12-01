@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 from functools import partial
 import hashlib
+import inspect
 import json
 import os
 import re
@@ -34,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from evidence_common import (
     MAX_EVIDENCE_BYTES,
     read_evidence_bytes,
+    redact,
     worktree_fingerprint,
 )
 from windows_secure_io import (
@@ -74,6 +76,7 @@ VALID_PLATFORMS = {"CLAUDE", "GEMINI", "CURSOR", "CODEX", ""}
 SKIP_SUFFIXES = {".md", ".txt"}
 SKIP_NAMES = {".gitignore", ".gitattributes", ".memignore", ".cursorignore"}
 SKIP_PREFIXES = (".forgewright/", ".gitnexus/", ".forgenexus/")
+PROTECTED_CODE_PATHS = frozenset({".forgewright/execution-policy.yaml"})
 DOCS_SOURCE_EXTENSIONS = {
     ".md",
     ".markdown",
@@ -201,7 +204,9 @@ def _payload_files(payload: dict[str, Any]) -> list[str]:
 
 
 def _is_code_path(value: str) -> bool:
-    normalized = value.removeprefix("./")
+    normalized = value.replace("\\", "/").removeprefix("./")
+    if normalized in PROTECTED_CODE_PATHS:
+        return True
     path = Path(normalized)
     if normalized in SKIP_NAMES or path.suffix.lower() in SKIP_SUFFIXES:
         return False
@@ -432,7 +437,7 @@ def _identity(root: Path, payload: dict[str, Any]) -> tuple[str, str]:
         or "unknown-session"
     )
     turn = _safe_selector(payload.get("turn")) or "unknown-turn"
-    tree = worktree_fingerprint(root)
+    tree = worktree_fingerprint(root, use_disk_cache=False)
     scope = _canonical_hash(
         {
             "workspace": _sha256_bytes(str(root).encode("utf-8")),
@@ -775,6 +780,10 @@ def _validator_once(root: Path, payload: dict[str, Any]) -> tuple[bool, str]:
     ].decode("utf-8", errors="replace")
     if result.returncode == 0:
         return True, diagnostic
+    redacted_diag = redact(diagnostic).strip()
+    if redacted_diag:
+        bounded = redacted_diag[:512]
+        print(f"[VERIFY-GATE] Validator diagnostic: {bounded}", file=sys.stderr)
     return False, "Forgewright rule validator rejected the response payload."
 
 
@@ -883,7 +892,10 @@ def main() -> int:
         or any(not _safe_selector(value) for value in selectors)
         or len({_safe_selector(value) for value in selectors}) != 1
     )
-    stub_errors = _check_stubs(files)
+    if "root" in inspect.signature(_check_stubs).parameters:
+        stub_errors = _check_stubs(files, root=root)
+    else:
+        stub_errors = _check_stubs(files)
     if native_identity_invalid:
         valid, reason = (
             False,

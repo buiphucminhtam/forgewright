@@ -72,6 +72,7 @@ def _fixture(tmp_path: Path) -> Path:
     )
     for name in ("alpha", "beta", "alias"):
         _write(tmp_path, f"skills/{name}/SKILL.md", f"# {name}\n")
+    _write(tmp_path, "kernel/INDEX.md", "# Skill Index\n")
     return tmp_path
 
 

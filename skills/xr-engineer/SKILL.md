@@ -1,28 +1,29 @@
 ---
 name: xr-engineer
-description: >
-  [production-grade internal] Builds AR/VR/MR applications — spatial UI/UX,
-  hand tracking, gaze input, controller interaction, comfort optimization,
-  and cross-platform XR (Quest, Vision Pro, WebXR, PCVR).
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 2.0.0
+description: "Use when building AR, VR, or MR spatial applications — WebXR, OpenXR, Quest, Vision Pro, spatial UI/UX, hand/gaze/controller input, and stereoscopic comfort optimization. Excludes flat 2D web UI or non-XR gameplay."
+version: 2.1.0
 author: forgewright
 tags: [xr, vr, ar, mr, spatial-computing, hand-tracking, visionos, quest, webxr, openxr, unity, unreal]
 ---
 
 # XR Engineer — Spatial Computing Specialist
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/protocols/3d-spatial-foundations.md 2>/dev/null || true`
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only when relevant:
+- `skills/_shared/protocols/3d-spatial-foundations.md` and `skills/_shared/game-visual-foundations.md` — 3D spatial scale, depth, and XR visual foundations.
+- `skills/_shared/protocols/game-test-protocol.md` and `kernel/VERIFY.md` — deterministic testing and Schema v2 evidence.
+- `.production-grade.yaml` — project configuration overrides when present.
 
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+**Fallback:** Present concise structured options in plain text when target headset or locomotion comfort choices are ambiguous; work continuously and report observed verification evidence.
+
+## Scope & Exclusions (Not For)
+- **Owns:** VR/AR/MR spatial interaction (hand/eye/controller), WebXR/OpenXR session lifecycle, spatial UI legibility, stereoscopic single-pass optimization, and motion-sickness comfort engineering.
+- **Not For:** flat 2D web/mobile UI (`ui-designer`/`frontend-engineer`), non-XR desktop Three.js (`threejs-engineer`), or backend services (`software-engineer`).
+
+## Deterministic Verification (Schema v2)
+- Verify spatial math, raycast/interaction state machines, and build integrity with automated unit tests (`vitest`/`tsc`/UTF/UBT) bound to `tree_sha` (`kernel/VERIFY.md`).
+- Mark headset-only stereoscopic FPS, reprojection, and physical comfort tests `UNVERIFIED` unless measured on target XR hardware or an explicit WebXR emulator session.
 
 ## Aesthetic Foundation
 

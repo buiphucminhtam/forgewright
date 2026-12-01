@@ -37,7 +37,7 @@ dependencies:
 
 ```bash
 # 1. Create a backup
-bash scripts/skill-backup.sh <skill-name>
+bash scripts/skills/skill-backup.sh <skill-name>
 
 # 2. Check current version
 cat skills/<skill-name>/VERSION
@@ -64,13 +64,13 @@ git tag -a skills/<skill-name>/v2.3.1 -m "Release <skill-name> v2.3.1"
 
 ```bash
 # 1. List available versions
-bash scripts/skill-rollback.sh --list <skill-name>
+bash scripts/skills/skill-rollback.sh --list <skill-name>
 
 # 2. Rollback to previous version
-bash scripts/skill-rollback.sh <skill-name>
+bash scripts/skills/skill-rollback.sh <skill-name>
 
 # 3. Rollback to specific version
-bash scripts/skill-rollback.sh <skill-name> 2.2.0
+bash scripts/skills/skill-rollback.sh <skill-name> 2.2.0
 ```
 
 ## Version Compatibility Matrix
@@ -99,13 +99,13 @@ bash scripts/skill-rollback.sh <skill-name> 2.2.0
 ### Automatic Rollback (Previous Version)
 
 ```bash
-bash scripts/skill-rollback.sh <skill-name>
+bash scripts/skills/skill-rollback.sh <skill-name>
 ```
 
 ### Specific Version Rollback
 
 ```bash
-bash scripts/skill-rollback.sh <skill-name> 2.2.0
+bash scripts/skills/skill-rollback.sh <skill-name> 2.2.0
 ```
 
 ### Verification After Rollback
@@ -115,10 +115,10 @@ bash scripts/skill-rollback.sh <skill-name> 2.2.0
 cat skills/<skill-name>/VERSION
 
 # 2. Verify files are correct
-bash scripts/skill-backup.sh --verify <skill-name>
+bash scripts/skills/skill-backup.sh --verify <skill-name>
 
 # 3. Test the skill
-bash scripts/skill-health.sh <skill-name>
+bash scripts/skills/skill-health.sh <skill-name>
 ```
 
 ## Version Increment Guidelines
@@ -227,7 +227,7 @@ fi
 
 ## Best Practices
 
-1. **Always backup before changes** — `bash scripts/skill-backup.sh <skill>`
+1. **Always backup before changes** — `bash scripts/skills/skill-backup.sh <skill>`
 2. **Update VERSION after changes** — Don't forget changelog entries
 3. **Tag releases** — Use git tags for version tracking
 4. **Test after rollback** — Verify skill still works

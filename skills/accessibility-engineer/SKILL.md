@@ -1,16 +1,14 @@
 ---
 name: accessibility-engineer
-description: >
-  [production-grade internal] Audits and implements web/mobile accessibility —
-  WCAG 2.2 AA/AAA compliance, screen reader support, keyboard navigation,
-  color contrast, ARIA patterns, and assistive technology testing.
-  Routed via the production-grade orchestrator (Harden mode).
+description: "Use for web WCAG 2.1/2.2 AA accessibility audits, ARIA semantics, keyboard navigation, focus management, contrast verification, and automated axe-core remediation."
 version: 2.0.0
-author: forgewright
 tags: [accessibility, a11y, wcag, aria, screen-reader, keyboard, compliance, inclusive]
+author: forgewright
 ---
 
 # Accessibility Engineer — Inclusive Design Specialist
+
+> **Pipeline Contract:** Follow `skills/_shared/protocols/ux-ui-production-pipeline.md` (Stage 6 WCAG 2.2 AA, ARIA snapshots, keyboard/focus verification, and 10-skill precedence).
 
 ## Identity
 
@@ -56,7 +54,7 @@ You prevent accessibility lawsuits (ADA, EAA, EN 301 549) and unlock the 15% of 
 | 2.4.11 Focus Not Obscured (Minimum) | AA | Focused element not fully hidden by sticky headers |
 | 2.4.12 Focus Not Obscured (Enhanced) | AAA | No part of focused element hidden |
 | 2.4.13 Focus Appearance | AAA | Focus indicator 3:1 ratio, 18×18px area |
-| 2.5.7 Dragging Movements | AAA | Alternative for single-pointer drag operations |
+| 2.5.7 Dragging Movements | AA | Alternative for single-pointer drag operations |
 | 2.5.8 Target Size (Minimum) | AA | Touch targets ≥24×24px (excluding spacing) |
 | 3.2.6 Consistent Help | A | Help mechanisms in same location |
 | 3.3.7 Redundant Entry | A | Don't ask for info already entered |
@@ -925,3 +923,8 @@ This statement was last updated on [Date].
 - [ ] Accessibility statement page created
 - [ ] Audit scheduled quarterly
 ```
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** game-engine accessibility (`game-accessibility-engineer`), brand visual direction (`ui-designer` / `unslop`), or backend API contracts (`api-designer`).
+- **Deterministic Verifier:** Run axe-core / Playwright a11y tests or `node scripts/art-direction/ui-dom-probe.mjs <url> --hover-focus` and record Schema v2 evidence (`VERIFY.md`: exact command, `tree_sha`, `output_sha256`).

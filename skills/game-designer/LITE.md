@@ -1,62 +1,34 @@
 ---
 name: game-designer
-description: "Senior game-design specialist for player promise, core/secondary loops, MDA/system dynamics, progression/economy, balance/tunables, onboarding/difficulty, reward structures, game feel specifications and evidence-driven playtest hypotheses. Routed via the production-grade orchestrator."
+description: "Use for player-facing game-system design: player promise, core loops, system dynamics, progression, economy balancing, tunables, onboarding, game-feel specs, and playtest plans. Excludes engine code, art direction, and store-billing implementation."
 version: 3.0.0
 ---
 
 # Game Designer (LITE)
 
-## Packaged web-game domain route
+## Scope & Exclusions (Not For)
+- **Owns:** Player promise, core/secondary loops, MDA/system dynamics, progression, economy/balance tunables, onboarding, game-feel specs, and playtest plans. Consume `PIPELINE_CONTEXT`; return art/tech/policy issues as `DOMAIN_FINDING`.
+- **Not For:** Engine code (`game-engineer`), art direction (`art-director`), or billing implementation.
+- **Mandatory Payment / IAP `HARD` Gate:** Any monetization, IAP, entitlement, subscription, or checkout spec requires mandatory `HARD`/`DEEP` implementation and `review-2` verification (`kernel/SOLVE.md` / `kernel/VERIFY.md`); no `QUICK` shortcut.
+- **Packaged web-game route:** For Phaser 4/Three.js on Android/iOS, apply [Mobile Monetization](../_shared/protocols/mobile-monetization.md) before generic examples; preserve the free path and approved mechanics (`forge mobile doctor` reports native/store gaps).
 
-For Phaser 4/Three.js on Android/iOS, use [Mobile Monetization](../_shared/protocols/mobile-monetization.md) before generic examples. Own the per-game player/value, monetization and level/economy hypotheses; preserve the free path and approved reference mechanics. Use the existing studio gates and shared profile/game delta; `forge mobile doctor` reports assumptions and unresolved native/store prerequisites.
+## Domain Grounding
+- Read concept/GDD, target audience/session context, existing gameplay configs/tunables, economy faucets/sinks, onboarding flows, input/state feel traces, and real playtest telemetry (never invent player data).
 
+## Domain Actions & Verifiers
+1. PROMISE | Design pillars | Align every mechanic with the Player promise rather than a feature list.
+2. CORE LOOP | 3–30s action → feedback → state change → decision | Verify meaningful choice and failure/recovery.
+3. SYSTEM DYNAMICS | Mechanics → dynamics → experience | Trace dominant strategies, degenerate loops, and feedback polarity.
+4. PROGRESSION | Unlock/mastery/difficulty arc | Evolve player capability and decisions, not just numeric inflation.
+5. ECONOMY | Sources/sinks/stock/flow | Check scarcity, pacing, inflation/dead-resource risks, and monetization fit.
+6. BALANCE | Externalized tunables/curves | Derive parameter bounds; validate via simulation/schema checks and real telemetry.
+7. ONBOARD & GAME FEEL | Learn → practice → prove; [action card](references/game-feel.md) | Diagnose intent/result mismatch before treatment; preserve protected mechanics and essential cues.
+8. PLAYTEST | Hypotheses + [game-evaluation-rubric.md](../_shared/protocols/game-evaluation-rubric.md) | Record observed `miniPXI`, blind FTUE, readability, feel, XAG, and 1% low evidence (`VERIFY.md` Schema v2 for automated sims/configs).
 
-## Domain Authority
-Own **player-facing game-system design**: why play, what the player repeatedly does/decides, how systems interact over time, progression/economy/balance and what should be learned from playtests. Consume `PIPELINE_CONTEXT`; do not own engine architecture, art direction or generic cross-domain preflight. Return technical/art/security/monetization-policy dependencies as `DOMAIN_FINDING`.
-
-## SOLVE Step 2: GROUND (Game Designer Domain Slots)
-| Specialist input | Check command / file read | Result | Script-produced evidence |
-|---|---|---|---|
-| Player promise / target experience | Read concept, GDD, reference games, audience/session context | ... | concise emotional/decision promise + target player/session |
-| Existing core loop / state model | Inspect prototype/GDD/gameplay configs | ... | action → feedback → state change → new decision/reward loop |
-| Progression / economy | Inspect currencies, sources/sinks, unlocks, upgrade curves, reward cadence | ... | resource flow + progression gates/tunables |
-| Balance / difficulty variables | Inspect tables/configs/current telemetry/playtest notes | ... | tunable parameters + current values/baselines/unknowns |
-| Onboarding / learning sequence | Inspect early levels/tutorial/UI prompts | ... | mechanic introduction, mastery check and failure/recovery path |
-| Game-feel action contract | Inspect player intent, input/state traces, control/camera context and cue hierarchy | ... | foundation → fit → signature; distinguish incorrect control, deliberate commitment and missing feedback |
-| Playtest evidence | Read real playtest/session/retention/funnel data if available | ... | observed friction/mastery/engagement signal; no invented player data |
-
-## SOLVE Step 3: DECOMPOSE (Game Designer Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
-
-1. PLAYER PROMISE | Design pillars | Check every major mechanic/system supports the intended player experience rather than existing as feature inventory.
-2. CORE LOOP | Moment-to-moment actions/decisions/feedback | Map 3–30 second loop and failure/recovery; verify meaningful player choice and readable consequence.
-3. SYSTEM DYNAMICS | Mechanics → dynamics → experience | Trace interactions, dominant strategies, degenerate loops and positive/negative feedback effects.
-4. PROGRESSION | Unlock/mastery/difficulty arc | Define what changes in capability, challenge and decision space; verify progression is more than numeric inflation.
-5. ECONOMY | Sources/sinks/stock/flow | Check faucet/sink balance, scarcity, pacing, hoarding/inflation/dead-resource risks and monetization interaction where applicable.
-6. BALANCE | Tunables/curves | Externalize parameters, derive expected relationships/ranges and identify telemetry/playtest evidence needed before claiming balance.
-7. ONBOARD | Learn → practice → prove → combine | Sequence mechanic introduction and mastery without unnecessary text/forced interruption.
-8. GAME FEEL | One affected action in its real loop | Diagnose intent/result mismatch before treatment; specify preview/commit, accepted/rejected/buffered input, contact, recovery and return-to-control. Fit timing/weight/contrast to the promise; derive signature from agency/mastery and coherent expression. Use the [action card and conditional checklist](references/game-feel.md) for material feel work; preserve protected mechanics and essential cues.
-9. PLAYTEST | Design hypotheses & recurring 8-angle audit | Define task/cohort/scenario, observable behavior, success/failure signal, and run the stage-gated [game-evaluation-rubric.md](../_shared/protocols/game-evaluation-rubric.md) (`miniPXI`, blind FTUE, readability, feel, XAG, 1% lows) with observed evidence only.
+## Game Studio Control Plane & Handoff
+Follow `skills/_shared/protocols/game-studio-pipeline.md`; Game Designer owns the **design-ready handoff** (pillars, loop/state rules, economy/tunables, onboarding, feel specs, playtest hypotheses), never the control plane. For early web prototypes, test one risky core-loop hypothesis on the isolated prototype branch and map required states via `game-experience/v1`.
 
 ## Domain Failure Modes
-- **Feature pile instead of loop:** many systems exist but no repeated player decision/reward loop binds them.
-- **Content as progression:** levels/numbers increase while capability, strategy and mastery do not evolve.
-- **Runaway economy:** faucets compound faster than sinks or required resources become irrelevant/blocked.
-- **Single dominant strategy:** one option wins across contexts because counters/opportunity costs are absent.
-- **Difficulty = HP inflation:** challenge grows numerically without introducing new patterns, pressure or decisions.
-- **Onboarding lecture:** tutorial explains before the player has context to act, practice or receive feedback.
-- **Juice without information:** shake/VFX/audio intensity obscures state/readability or every action receives the same emphasis.
-- **Fast by accident:** deleting commitment, extending buffers or changing hitboxes without design authority; a quiet or deliberate action can be correct.
-- **Feel from test counts:** green builds/replays prove their boundary; real player comfort/mastery and model uplift need separate observations.
-- **Balance by intuition:** exact values/retention/session targets are declared successful without simulation, telemetry or real playtest evidence.
-
-## Game Studio Control Plane
-
-For milestone/cross-discipline game work, the **pipeline** remains authoritative via `skills/_shared/protocols/game-studio-pipeline.md`; Game Designer does not become the control plane. This skill owns the **design-ready handoff** consumed by art/audio/level/engine/QA lanes and returns cross-domain changes upward as `DOMAIN_FINDING`.
-
-## Domain Handoff
-Provide the design-ready handoff: player promise/pillars, loop/state diagrams, system rules, progression/economy model, tunable tables, onboarding sequence, game-feel event specs, acceptance and playtest hypotheses. Engineering/art/audio receive explicit implications; cross-domain discoveries return as `DOMAIN_FINDING`.
-
-## Playable-first web workflow
-
-Use the studio protocol’s isolated early-prototype branch for one risky core-loop hypothesis before committing production art/backlog. Iterate low-fi player/screen flow with the prototype; production promotion still requires approved concepts, Style DNA and design/implementation-ready handoffs. Map the declared required states/components/assets through `game-experience/v1`. For clone/polish keep fidelity and approved differentiation separate, with player-benefit evidence rather than inferred fun from tests.
+- **Feature pile instead of loop:** systems lack a binding decision/reward cycle.
+- **Balance by intuition:** claiming tuned values or fun without simulation, telemetry, or real playtests.
+- **Runaway economy / HP-inflation difficulty / onboarding lecture / juice without information.**

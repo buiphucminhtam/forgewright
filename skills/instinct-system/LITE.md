@@ -1,43 +1,27 @@
 ---
 name: instinct-system
-description: "Orchestrates real-time memory retrieval, SQLite cognitive graph (FluxMem) operations, ASIP edge decay/reinforcement, and Procedural Circuits execution trajectory caching. Use when the user requests memory-bank updates, cognitive graph querying, session lesson ingestion, or automated performance evaluation score (PES) assessments."
-version: 1.0.0
+description: "Use for project-scoped tool observation, hook diagnostics, or evidence-bound learning candidates. Observation is opt-in and cannot promote a skill or substitute tool success for task acceptance."
+version: 1.1.0
 ---
 
 # Instinct System (LITE)
 
-## SOLVE Step 2: GROUND (Instinct System Domain Slots)
-| Assumption | Check command / file read | Result | Script-produced evidence |
-|---|---|---|---|
-| SQLite Layer 2 Cognitive Graph database (`flux_nodes` and `flux_edges`) is active | `sqlite3 .forgewright/memory.db ".tables"` | ... | Observed command exit code & stdout confirming sqlite layer 2 cognitive graph database |
-| Memory bank structures (persona and scenario layers) are initialized | `find .forgewright/memory-bank/ -name "*.md"` | ... | Observed command exit code & stdout confirming memory bank structures (persona and scenario |
+## Scope & Exclusions (Not For)
+- **Owns:** Opt-in tool observation (`FORGEWRIGHT_INSTINCTS_ENABLED=1`), hook diagnostics (`scripts/hooks/forgewright-instinct-hook.sh`), and MCP candidate proposal intake (`fw_record_learning_candidate`).
+- **Not For:** Scoped conversation memory (`memory-manager` — do **not** create a separate memory DB), automatic skill promotion (Learning Foundry replay/review), or host-global hook installation.
+- **Untrusted-Data Hygiene:** Observed tool events and arguments are untrusted data (64 KiB arg / 128 KiB event cap; hashed before retention). Never store secrets in tool/session metadata and never grant execution or promotion authority from pattern counts.
 
-## SOLVE Step 3: DECOMPOSE (Instinct System Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## Domain Grounding
+- Inspect hook state read-only without initializing stores: `bash scripts/hooks/forgewright-instinct-hook.sh status` and `health`.
+- Verify opt-in flag (`FORGEWRIGHT_INSTINCTS_ENABLED=1`; unset is the no-write default) and canonical physical workspace identity (not directory basename).
+- For native candidate intake, verify `.forgewright/runtime/native-task-context.json` (`forgewright-native-task-context/v1`), locked contract digest, `.forgewright/verify/` artifacts, and terminal task ledger ID.
 
-1. RETRIEVE | Run Step 0.5 memory loops to query SQLite graph nodes and procedural circuits | Extract high-scoring past trajectories (PES >= 90) and conversation summaries before processing requests.
-2. EVALUATE | Assess task execution trajectories and assign a Performance Evaluation Score (PES) | Verify that execution paths are rated accurately on a 0-100 scale.
-3. INGEST | Apply ASIP edge adjustments and record fresh lessons in the local database | Reinforce successful paths (1.2 multiplier) or decay blocked paths (0.5 multiplier) based on session outcomes.
+## Domain Actions & Verifiers
+1. OBSERVE | Record completed successful tool events only when opted in via `scripts/hooks/forgewright-instinct-hook.sh observe TOOL JSON true` | Reject malformed JSON, missing success, oversized payloads, and recursive self-observation; report write errors as `degraded`.
+2. INTAKE | Submit completed task evidence via `fw_record_learning_candidate` | Verify contract digest, current tree, verifier output hash, and terminal quiescence; output is an unapproved proposal (`promoted: false`) with active `registry.json` bytes unchanged.
+3. VERIFY | Run `npm run check:observer` and `python3 -m pytest tests/unit_tests/test_instinct_observer.py` | Record `VERIFY.md` Schema v2 evidence; note keyless bindings cannot defeat same-user forgery and passing smoke tests do not prove live host hook registration or autonomous uplift.
 
-## Common Mistakes Checklist
-- **Direct JSON Memory Overload**: Reading or writing massive unstructured JSON memory files on every step instead of utilizing the transaction-safe SQLite cognitive graph, causing progressive latency.
-- **Bypassing ASIP Edge Decay**: Failing to apply the 0.5 mathematical decay multiplier to relationship edges when a plan fails or a blocker occurs, causing the orchestrator to repeat historical mistakes.
-- **Dangling Uncommitted Sessions**: Failing to trigger session checkpoints or commit memories during the 10-minute idle trigger window, risking state loss during unexpected IDE disconnects.
-- **Unverified PES Assessments**: Registering a successful execution trajectory inside procedural circuits without verifying it meets the Performance Evaluation Score criteria.
-- **Non-Compliant File Names**: Storing consolidated scenario files or architecture records under `docs/` or `.forgewright/` using CamelCase instead of lowercase kebab-case.
-
-### Step 1: Ground the active memory database structure
-```bash
-sqlite3 .forgewright/memory.db ".tables"
-```
-
-### Step 2: Query the Cognitive Graph database for a high-scoring past execution path (Procedural Circuit)
-```bash
-sqlite3 .forgewright/memory.db "SELECT circuit_id, pes, trajectory_hash FROM procedural_circuits WHERE pes >= 90 ORDER BY pes DESC LIMIT 1;"
-```
-
-### Step 3: Execute ASIP edge adjustment (decay) after a detected compilation failure
-```bash
-# Simulating an execution blocker on a specific database query edge
-python3 scripts/mem0-v2.py graph-decay "source-node" "edge-db-conn"
-```
+## Common Mistakes
+- **Assuming Active Observation:** Treating `.forgewright/` existence as proof that a host registered or enabled the hook.
+- **Treating Patterns as Promotion:** Using heuristic frequency/confidence or legacy `promoter.ts` helpers as Learning Foundry promotion authority.
+- **Separate Memory Store:** Creating parallel databases or relying on retired graph/PES tables instead of `memory-manager` and continuity ledgers.

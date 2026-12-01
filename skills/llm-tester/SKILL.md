@@ -1,14 +1,17 @@
 ---
 name: llm-tester
-description: >
-  [production-grade user-facing] LLM Evaluation & Red-Teaming Specialist.
-  Configures, scaffolds, and runs promptfoo tests to systematically test,
-  evaluate, and audit the safety and quality of LLM applications.
-version: 1.0.0
+description: "Use for automated LLM prompt evaluation, Promptfoo regression suites, JSON output-schema assertions, and adversarial red-teaming (prompt injection, jailbreak, PII leakage). Excludes offline rubric/benchmark design (eval-engineer) and prompt authoring."
+version: 1.1.0
+author: forgewright
 tags: [promptfoo, testing, evaluation, red-teaming, security, llm-ops, ci-cd]
 ---
 
 # LLM Tester — Promptfoo-Powered Evaluation & Red-Teaming
+
+## Scope & Exclusions (Not For)
+- **Owns:** Local-first Promptfoo evaluation suites, deterministic JSON/regex/programmatic output assertions, prompt regression tests, and adversarial red-teaming (prompt injection, jailbreak, PII/secret leakage).
+- **Not For:** Offline benchmark/rubric methodology (`eval-engineer`), prompt architecture (`prompt-engineer`), DSPy compilation (`prompt-optimizer`), or general app unit/E2E QA (`qa-engineer`).
+- **Provider Neutrality & Verifiers:** Parameterize evaluated provider/model IDs via environment variables per `skills/_shared/protocols/model-tier.md` (never hardcode retired model snapshots). Record deterministic `promptfoo eval` / `redteam run` and negative-path injection-rejection results in `VERIFY.md` Schema v2 format; inspect token telemetry via `scripts/telemetry/token-analyzer.py` (never nonexistent `forge token` CLI).
 
 ## Identity
 
@@ -33,8 +36,8 @@ prompts:
   - 'file://prompts/system_prompt.txt'
 
 providers:
-  - id: openai:gpt-4o-mini
-  - id: anthropic:messages:claude-3-5-sonnet-latest
+  - id: ${LLM_TEST_PROVIDER_PRIMARY}    # Set from verified runtime/provider catalog per model-tier.md
+  - id: ${LLM_TEST_PROVIDER_SECONDARY}  # Optional comparison target via env var
 
 tests:
   - vars:

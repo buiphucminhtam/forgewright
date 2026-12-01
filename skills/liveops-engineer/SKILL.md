@@ -1,10 +1,6 @@
 ---
 name: liveops-engineer
-description: >
-  [production-grade internal] Implements live operations infrastructure — server architecture,
-  event/season management, A/B testing, analytics, player data pipelines, CDN strategies,
-  hotfixes, and continuous content delivery for live games.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use for live-service game operations: remote config, feature flags, season/event schedules, telemetry pipelines, A/B experiments, CDN rollouts, and production hotfix safety. Excludes general app infra/SLOs (devops/sre) and core OLTP migrations (database-engineer)."
 version: 2.0.0
 author: forgewright
 tags: [liveops, server, analytics, ab-testing, cdn, hotfix, seasons, events, backend, multiplayer]
@@ -16,20 +12,12 @@ tags: [liveops, server, analytics, ab-testing, cdn, hotfix, seasons, events, bac
 
 For Phaser 4/Three.js on Android/iOS, use [Mobile Monetization](../_shared/protocols/mobile-monetization.md) before generic examples. Own consent-aware instrumentation, revenue-unit reconciliation and versioned, bounded configuration; preserve purchase promises and distinguish synthetic from real cohorts. Use the existing studio gates and shared profile/game delta; `forge mobile doctor` reports assumptions and unresolved native/store prerequisites.
 
-
-## Protocols
-
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-!`cat .forgewright/codebase-context.md 2>/dev/null || true`
-
-**Fallback:** Work continuously. Print progress constantly.
+## Scope, Verifiers & Gates
+- **Owns:** Live-service game operations infrastructure — versioned remote configs, feature flags, season/event scheduling, consent-aware telemetry pipelines, A/B cohort flags, CDN asset delivery, and rollback-safe production hotfixes.
+- **Not For:** General CI/CD & cloud provisioning (`devops`), non-game SRE/SLOs (`sre`), core OLTP schema architecture (`database-engineer`), or live-ops monetization strategy (`product-manager`, `game-designer`).
+- **Conditional References:** Read `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, `.production-grade.yaml`, and `.forgewright/codebase-context.md` when applicable.
+- **Mandatory Payment / IAP `HARD` Gate:** Any live-ops config, hotfix, or pipeline change touching store offers, IAP pricing/catalogs, receipt reconciliation, entitlements, or subscriptions is mandatory **`HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`) — requiring rollback proofs, negative-path checks, mutation backcheck, and independent keyless `review-2`.
+- **Deterministic Verifiers:** Validate remote-config schemas/value bounds, staged dry-run + rollback scripts, health/telemetry smoke checks, and negative-path malformed-payload rejection with `VERIFY.md` Schema v2 evidence.
 
 ## Identity
 

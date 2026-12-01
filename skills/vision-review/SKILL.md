@@ -1,20 +1,20 @@
 ---
 name: vision-review
-description: >
-  Provider-neutral rendered visual quality gate for UI/UX, game art and generated assets.
-  Reviews deterministic constraints plus reference fidelity, hierarchy, readability, anatomy/material/lighting and technical artifacts against a validated Visual Basis.
-version: 3.0.0
+description: "Use when reviewing rendered UI, game art, animation strips, or generated assets against a GROUNDED Visual Basis, deterministic checks, and reference evidence. Excludes inventing visual direction or editing Style DNA."
+version: 3.1.0
 author: forgewright
 tags: [vision, quality-gate, review, critique, art-review, reference-fidelity, asset-review]
 ---
 
 # Vision Review — Evidence-Grounded Visual Quality Gate
 
-## Authority Boundary
+## Authority Boundary & Exclusions (Not For)
 
 Vision Review evaluates rendered output; it does not invent visual direction.
 Consume the same validated `PIPELINE_CONTEXT.visual_basis`, Visual Evidence Cards,
 applicable `PIPELINE_CONTEXT.ui_style_profile`, Style DNA, target context and deterministic constraints used by the creator.
+
+**Not For:** creating visual concepts (`concept-artist`), authoring Style DNA (`art-director`), implementing UI code (`frontend-engineer`), or issuing ungrounded approvals without deterministic check output.
 
 Model prior, model familiarity, model consensus and generic taste have evidence
 weight zero. They may suggest hypotheses only. A reviewer must not reject a
@@ -107,16 +107,16 @@ When reviewing an **Unslop Redline** pass (`skills/ui-designer/references/unslop
 `SUBJECTIVE_PREFERENCE` cannot block production by itself unless the user/brand
 owner makes it an explicit requirement.
 
-A finding includes:
+A finding records observed visual/tool evidence (bound to current workspace `tree_sha` and observed command outputs per `kernel/VERIFY.md` Schema v2 — never static `PASS` or ungrounded approval):
 
 ```text
 CLASS: <category>
 ARTIFACT/CONTEXT: <what was inspected and at what scale/state>
 EXPECTED: <basis/style/UI rule + evidence ref>
-OBSERVED: <specific visible deviation>
+OBSERVED: <specific visible deviation or deterministic check output>
 IMPACT: <why it matters>
 CORRECTION: <mechanism-level action>
-NEXT EVIDENCE: <render/check needed>
+REQUIRED RE-VERIFICATION: <render/check command required before re-review>
 ```
 
 ## Scores Are Telemetry, Not Authority

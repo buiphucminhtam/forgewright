@@ -1,11 +1,11 @@
 ---
 name: code-reviewer-python
-description: Use when reviewing Python code, Python packaging, or Python-specific correctness and quality.
+description: "Use when reviewing Python code, static typing, exception boundaries, context-manager resource safety, async hygiene, or pytest suites."
+version: 1.0.0
+tags: [python, code-review, quality, patterns, anti-patterns, pythonic]
 extends: code-reviewer
 language: python
-version: 1.0.0
 author: forgewright
-tags: [python, code-review, quality, patterns, anti-patterns, pythonic]
 file_patterns: ["*.py", "pyproject.toml", "requirements*.txt", "Pipfile", "setup.py"]
 linter: pylint
 linter_config: [pyproject.toml, .pylintrc, setup.cfg]
@@ -428,3 +428,8 @@ def test_user_email(test_user):
 - [ ] SQL uses parameterized queries (not string formatting)
 - [ ] Secrets from environment, not hardcoded
 - [ ] Input validation with Pydantic or equivalent
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** implementing Python services (`software-engineer-python`), ML modeling (`data-scientist`), or formal security pentesting (`security-engineer`).
+- **Deterministic Verifier:** Run `ruff check`, formatter checks, `mypy`/`pyright`, and `pytest`, recording exact `file:line` findings and Schema v2 `tree_sha` (`VERIFY.md`).

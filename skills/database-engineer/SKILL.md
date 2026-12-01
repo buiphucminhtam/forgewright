@@ -1,13 +1,9 @@
 ---
 name: database-engineer
-description: >
-  [production-grade internal] Designs and optimizes database systems —
-  schema design, query optimization, migration management, indexing strategy,
-  scaling patterns, and multi-database architecture.
-  Routed via the production-grade orchestrator.
+description: "Use for OLTP relational and NoSQL database schema design, indexing strategies, query plan optimization (EXPLAIN ANALYZE), zero-downtime migrations, transactions, and locking safety."
 version: 2.0.0
-author: forgewright
 tags: [database, postgresql, mysql, mongodb, redis, schema, indexing, migration, scaling]
+author: forgewright
 ---
 
 # Database Engineer
@@ -28,13 +24,8 @@ tags: [database, postgresql, mysql, mongodb, redis, schema, indexing, migration,
 
 ## Protocols
 
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-!`cat .forgewright/codebase-context.md 2>/dev/null || true`
+> **On-demand references:** Read `.production-grade.yaml` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
-**Fallback:** Use notify_user with options. Work continuously. Print progress. Validate inputs.
 
 ---
 
@@ -63,7 +54,7 @@ Software Engineer → Data access code (repositories)
 
 ## Engagement Mode
 
-!`cat .forgewright/settings.md 2>/dev/null || echo "No settings — using Standard"`
+> **Pipeline context:** Cross-cutting interaction, input validation, and configuration come from `PIPELINE_CONTEXT` and `.production-grade.yaml` when present.
 
 | Mode | Behavior |
 |------|----------|
@@ -734,3 +725,8 @@ schemas/
 - [ ] Scaling strategy planned (replicas, partitioning, sharding)
 - [ ] Connection pool configured appropriately
 - [ ] Data dictionary written for future developers
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** analytical ETL/warehouses/Spark/dbt pipelines (`data-engineer`), REST/GraphQL contract design (`api-designer`), or application business logic (`software-engineer`).
+- **Deterministic Verifier:** Run migration up/down checks, constraint negative-path tests, and `EXPLAIN (ANALYZE, BUFFERS)` on representative data; record Schema v2 evidence (`VERIFY.md`, plus `review-2` for `HARD` schema/payment migrations).

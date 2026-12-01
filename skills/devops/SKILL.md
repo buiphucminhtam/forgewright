@@ -1,23 +1,20 @@
 ---
 name: devops
 description: "Use for local-first CI/CD, build or release gates, containers, packaging, deployment scripts, publishing, or operational automation."
+version: 1.1.0
+tags: [devops, ci-cd, local-first, docker, packaging, deployment, automation, release]
 ---
 
 # DevOps
 
 ## Protocols
 
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-!`cat .forgewright/codebase-context.md 2>/dev/null || true`
+> **On-demand references:** Read `.production-grade.yaml` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly. Validate inputs before starting — classify missing as Critical (stop), Degraded (warn, continue partial), or Optional (skip silently). Use parallel tool calls for independent reads. Use view_file_outline before full Read.
 
 ## Engagement Mode
 
-!`cat .forgewright/settings.md 2>/dev/null || echo "No settings — using Standard"`
+> **Pipeline context:** Cross-cutting interaction, input validation, and configuration come from `PIPELINE_CONTEXT` and `.production-grade.yaml` when present.
 
 | Mode | Behavior |
 |------|----------|
@@ -109,7 +106,7 @@ digraph devops {
 
 ## Phase 1: Infrastructure Assessment
 
-Use notify_user to gather (batch into 2-3 calls max):
+Ask the user only for material unknowns that cannot be resolved from the workspace (batch into 2–3 structured questions max):
 
 1. **Current state** — Existing infra? Greenfield? Migration? What's already running?
 2. **Application profile** — Language/framework, stateful/stateless, background jobs, WebSockets?
@@ -484,3 +481,8 @@ docker-compose.test.yml     # Project root
 | Alert fatigue | SLO-based alerting (SLOs from SRE), aggregate similar alerts, escalation tiers |
 | Generating SLO definitions | SLOs are the SRE's responsibility — DevOps provides monitoring infra only |
 | Writing operational runbooks | Runbooks belong to SRE at docs/runbooks/ — DevOps links alerts to runbook paths |
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** SLO/error-budget/incident postmortem design (`sre`), app-store EAS/Fastlane uploads (`auto-publish`), or game-engine multi-platform asset packaging (`build-release-engineer`).
+- **Deterministic Verifier:** Run canonical local CI commands (`node scripts/ci/local-ci.mjs` or project equivalents) with Schema v2 evidence (`VERIFY.md`) and reclaim all started containers/processes.

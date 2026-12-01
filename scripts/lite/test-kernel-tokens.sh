@@ -94,7 +94,7 @@ echo "PASS"
 echo ""
 echo "=== sync-kernel.py generated-file check ==="
 cd "$PROJECT_ROOT"
-if python3 scripts/lite/sync-kernel.py; then
+if python3 scripts/lite/sync-kernel.py --check; then
     echo "Generated kernel files: OK"
 else
     echo "FAIL: sync-kernel.py reported an error." >&2

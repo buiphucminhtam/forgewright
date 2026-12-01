@@ -135,28 +135,68 @@ def _workspace() -> Path:
     return Path.cwd().resolve()
 
 
+def _index_matches_worktree(workspace: Path) -> bool:
+    """Return True only when the git index matches the working tree.
+
+    Prevents split index/worktree tampering (e.g., staging modified code into
+    the index and restoring the working-tree file, or staging a cached deletion
+    while keeping the file on disk) from reusing a ``content_sha`` match.
+    """
+    try:
+        wt_diff = subprocess.run(
+            ["git", "diff", "--name-only", "-z"],
+            cwd=workspace,
+            capture_output=True,
+            timeout=10,
+            check=False,
+        )
+        if wt_diff.returncode != 0 or wt_diff.stdout:
+            return False
+        staged_deleted = subprocess.run(
+            ["git", "diff", "--cached", "--diff-filter=D", "--name-only", "-z"],
+            cwd=workspace,
+            capture_output=True,
+            timeout=10,
+            check=False,
+        )
+        if staged_deleted.returncode != 0:
+            return False
+        for raw in staged_deleted.stdout.split(b"\0"):
+            if not raw:
+                continue
+            rel = raw.decode("utf-8", "surrogateescape")
+            if (workspace / rel).exists() or (workspace / rel).is_symlink():
+                return False
+        return True
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def _current_tree_sha(workspace: Path, evidence: dict[str, Any] | None = None) -> str:
     """Return the current exact fingerprint, as seen by ``evidence``.
 
     When ``evidence`` records a ``content_sha`` and only HEAD/index changed (for
-    example the evidenced work was committed), the current content digest
-    still equals it and the evidence's own ``tree_sha`` is returned. Any
-    covered content change, or evidence without ``content_sha``, keeps the
-    exact comparison.
+    example the evidenced work was committed) while the git index matches the
+    working tree, the current content digest still equals it and the evidence's
+    own ``tree_sha`` is returned. Any covered content change, split index/worktree
+    divergence, or evidence without ``content_sha`` keeps the exact comparison.
     """
     expected_content = evidence.get("content_sha") if evidence is not None else None
     if not (
         isinstance(expected_content, str)
         and CONTENT_FINGERPRINT_RE.fullmatch(expected_content)
     ):
-        return worktree_fingerprint(workspace)
-    current_tree, current_content = worktree_fingerprints(workspace)
+        return worktree_fingerprint(workspace, use_disk_cache=False)
+    current_tree, current_content = worktree_fingerprints(
+        workspace, use_disk_cache=False
+    )
     expected_tree = evidence.get("tree_sha")
     if (
         current_tree != expected_tree
         and isinstance(expected_tree, str)
         and expected_tree.startswith("TREE:")
         and current_content == expected_content
+        and _index_matches_worktree(workspace)
     ):
         return expected_tree
     return current_tree
@@ -442,14 +482,18 @@ def _canonical_json(value: Any) -> bytes:
     ).encode("utf-8")
 
 
-def _check_stubs(files: list[str]) -> list[str]:
+def _check_stubs(files: list[str], root: Path | None = None) -> list[str]:
     errors: list[str] = []
+    base_root = root.resolve() if root is not None else None
     for filename in files:
+        normalized = filename.replace("\\", "/").removeprefix("./")
         path = Path(filename)
+        if not path.is_absolute() and base_root is not None:
+            path = base_root / path
         if path.suffix.lower() in _STUB_EXTS or path.suffix.lower() in _BINARY_EXTS:
             continue
         if (
-            any(filename.startswith(prefix) for prefix in _SKIP_STUB_PREFIXES)
+            any(normalized.startswith(prefix) for prefix in _SKIP_STUB_PREFIXES)
             or not path.is_file()
         ):
             continue
@@ -466,6 +510,11 @@ def _check_stubs(files: list[str]) -> list[str]:
 
 def _lint_text(text: str, name: str) -> list[str]:
     errors: list[str] = []
+    lint_env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin")}
+    if os.name == "nt":
+        for key in ("SYSTEMROOT", "WINDIR", "COMSPEC"):
+            if key in os.environ:
+                lint_env[key] = os.environ[key]
     for index, line in enumerate(text.splitlines(), 1):
         check = re.search(r"\bCHECK\s*:\s*`([^`]*)`", line)
         if not check:
@@ -476,9 +525,10 @@ def _lint_text(text: str, name: str) -> list[str]:
             continue
         try:
             result = subprocess.run(
-                ["bash", "-c", f"set -n; {command}"],
+                ["bash", "-n", "-c", "--", command],
                 capture_output=True,
                 text=True,
+                env=lint_env,
                 timeout=2,
                 check=False,
             )
@@ -495,12 +545,17 @@ def _lint_text(text: str, name: str) -> list[str]:
     return errors
 
 
-def _lint_check_commands(files: list[str], response_content: str) -> list[str]:
+def _lint_check_commands(
+    files: list[str], response_content: str, root: Path | None = None
+) -> list[str]:
     errors: list[str] = []
+    base_root = root.resolve() if root is not None else None
     if response_content:
         errors.extend(_lint_text(response_content, "Response"))
     for filename in files:
         path = Path(filename)
+        if not path.is_absolute() and base_root is not None:
+            path = base_root / path
         if filename.endswith(".md") and path.is_file():
             try:
                 errors.extend(
@@ -1123,7 +1178,7 @@ def main() -> None:
     turn = os.environ.get("FORGEWRIGHT_TURN", os.environ.get("TURN", ""))
     all_errors: list[str] = []
 
-    stub_errors = _check_stubs(files_to_check)
+    stub_errors = _check_stubs(files_to_check, root=project_root)
     if stub_errors:
         all_errors.append("STUBS")
         _err("Code contains forbidden stubs:")
@@ -1155,7 +1210,9 @@ def main() -> None:
                     for error in errors:
                         print(f"   {error}", file=sys.stderr)
 
-    lint_errors = _lint_check_commands(files_to_check, response_content)
+    lint_errors = _lint_check_commands(
+        files_to_check, response_content, root=project_root
+    )
     if lint_errors:
         _warn("Plan CHECK command linting found advisory issues")
 

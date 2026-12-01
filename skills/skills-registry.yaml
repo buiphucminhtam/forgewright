@@ -9,7 +9,7 @@
 #   canonical — A standalone skill with its own SKILL.md
 #   alias     — A routing shim that delegates to a canonical skill
 #
-# Regenerate: bash scripts/verify-skill-count.sh
+# Regenerate: bash scripts/ci/verify-skill-count.sh
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 # Directories excluded from skill counting:
@@ -29,49 +29,49 @@ skills:
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: ai-behavior-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: ai-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: animation-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: api-designer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: art-director
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 4.0.0
 
   - name: auto-publish
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: autonomous-testing
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: backend
     type: alias
@@ -84,25 +84,25 @@ skills:
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: business-analyst
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: code-quality-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: code-reviewer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: code-reviewer-go
     type: canonical
@@ -132,37 +132,37 @@ skills:
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: data-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: data-scientist
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: database-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: debugger
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: devops
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: emil-design-eng
     type: canonical
@@ -181,6 +181,7 @@ skills:
     alias_target: frontend-engineer
     has_skill_md: true
     has_lite_md: true
+    version: 2.0.0
 
   - name: forgewright
     type: alias
@@ -199,7 +200,7 @@ skills:
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.0.0
 
   - name: fullstack-engineer
     type: canonical
@@ -211,91 +212,91 @@ skills:
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: game-asset-vfx
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 5.0.0
 
   - name: game-audio-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: game-designer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.0.0
 
   - name: game-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: goal-driven
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: godot-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: godot-multiplayer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: growth-marketer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: instinct-system
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: interaction-designer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: level-designer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: liveops-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: llm-tester
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: mcp-generator
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: memory-manager
     type: canonical
@@ -307,13 +308,13 @@ skills:
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: mobile-tester
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.2.0
 
   - name: motion-director
     type: canonical
@@ -325,256 +326,256 @@ skills:
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: notebooklm-researcher
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: parallel-dispatch
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: performance-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: phaser3-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: phaser4-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: physics-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: polymath
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.0.0
 
   - name: product-manager
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.0.0
 
   - name: production-grade
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: project-manager
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: prompt-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: prompt-optimizer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.0.0
 
   - name: qa-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.3.0
 
   - name: roblox-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: security-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.1.0
 
   - name: skill-maker
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: software-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.2.0
 
   - name: software-engineer-go
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: software-engineer-python
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: software-engineer-rust
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: solution-architect
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: sre
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: strategic-compaction
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: technical-artist
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.2.0
 
   - name: technical-writer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.2.0
 
   - name: threejs-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 2.1.0
+    version: 2.2.0
 
   - name: token-tracker
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: ui-designer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.1.0
 
   - name: ui-ux-pro-max
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: unslop
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: unity-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: unity-mcp
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: unity-multiplayer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: unity-shader-artist
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: unreal-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: unreal-multiplayer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: unreal-technical-artist
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0
 
   - name: ux-researcher
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.1.0
 
   - name: vision-review
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 3.1.0
 
   - name: web-scraper
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.1.0
 
   - name: xlsx-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 1.2.0
 
   - name: xr-engineer
     type: canonical
     has_skill_md: true
     has_lite_md: true
-    version: 1.0.0
+    version: 2.1.0

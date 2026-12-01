@@ -1,31 +1,27 @@
 ---
 name: unity-multiplayer
-description: "Orchestrates Unity-specific multiplayer networking implementations, client-server synchronization, RPC routing, NetworkVariables, and network architecture alignments. Use when the user requests multiplayer features, Netcode for GameObjects (NGO) integrations, custom transport layers, dedicated server setups, or real-time state synchronization."
-version: 1.0.0
+description: "Use when implementing Unity multiplayer networking with Netcode for GameObjects (NGO), Relay/Lobby, server-authoritative NetworkVariables, RPCs, client prediction, or lag compensation. Excludes single-player Unity logic or shaders."
+version: 2.1.0
 ---
 
 # Unity Multiplayer (LITE)
 
-## SOLVE Step 2: GROUND (Unity Multiplayer Domain Slots)
+## Scope & Exclusions (Not For)
+Own **Unity multiplayer networking**: Netcode for GameObjects (NGO) / Mirror / Photon state synchronization, server-authoritative `NetworkVariable`s, validated `ServerRpc`/`ClientRpc` flows, client prediction, lag compensation, and Relay/Lobby integration.
+
+**Not For:** single-player Unity gameplay (`unity-engineer`), custom shaders (`unity-shader-artist`), or non-Unity engines. Networking authority/concurrency changes carry `HARD` signals (`kernel/ESCALATE.md`) and require deterministic desync/rejection tests.
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target multiplayer networking library (NGO, Mirror, Photon) is configured in dependencies | `cat Packages/manifest.json \| grep -E "(netcode\|mirror\|photon)"` | ... | Observed command exit code & stdout confirming target multiplayer networking library |
-| Master NetworkManager configuration and entry points are initialized | `find Assets/ -name "*NetworkManager*" -o -name "*NetworkManager*.asset"` | ... | Observed command exit code & stdout confirming master networkmanager configuration and |
+| Networking packages pinned | `rg -n "netcode\|transport\|relay\|lobby\|mirror\|photon" Packages/manifest.json` | ... | verified networking library and transport versions |
+| NetworkManager & prefabs | `find Assets/ -maxdepth 5 \( -name "*NetworkManager*" -o -name "*NetworkPrefabs*" \)` | ... | discovered NetworkManager config and registered network prefabs |
+| Authority & RPC surface | `rg -n "ServerRpc\|ClientRpc\|NetworkVariable" Assets/` | ... | audited RPC entrypoints and write-permission declarations |
 
-## SOLVE Step 3: DECOMPOSE (Unity Multiplayer Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## SOLVE Step 3: DECOMPOSE & VERIFY (Schema v2)
+1. AUTHORITY & TOPOLOGY | Enforce server write permission on gameplay state (health, inventory, currency, position); validate all `ServerRpc` inputs, ownership, cooldowns, and bounds server-side | Reject client-authoritative mutations.
+2. SYNC & PREDICTION | Use `NetworkVariable<T>` with delta compression/quantization for continuous state; reserve RPCs for discrete events; implement reconciliation on server correction | Unsubscribe all `OnValueChanged` listeners inside `OnNetworkDespawn()`.
+3. VERIFY | Run Unity Test Framework Netcode tests (multi-instance host+client integration + unauthorized-RPC/invalid-payload negative paths) and measure bandwidth under simulated latency/packet loss | Bind observed test outputs, `tree_sha`, and `negative_path_bindings` (`VERIFY.md` Schema v2; mark live multi-client checks `UNVERIFIED` if Editor/PlayMode runner is absent).
 
-1. AUDIT | Validate client-server network topologies and latency mitigation settings | Ensure transport layer settings (e.g., UTP, WebSockets), connection timeout bounds, and maximum client limits are configured.
-2. SYNCHRONIZE | Author C# NetworkBehaviours utilizing ServerRpc and ClientRpc protocols | Verify that ServerRpcs validate input client parameters to prevent unauthorized state manipulation.
-3. OPTIMIZE | Configure NetworkVariable replication rates and interpolation parameters | Ensure high-frequency position synchronizations utilize interpolation to prevent client-side jitter while maintaining low bandwidth footprints.
-
-## Common Mistakes Checklist
-- **Client-Authoritative State Manipulation**: Allowing clients to set their own positions, health values, or inventory states directly instead of executing authoritative ServerRpc calculations, opening the system to cheating.
-- **High-Frequency RPC Spamming**: Invoking high-overhead ServerRpc actions inside high-frequency lifecycle methods (like `Update()` or `FixedUpdate()`) without throttling, resulting in immediate packet loss.
-- **Dangling Network Events**: Neglecting to unsubscribe local callback delegates from `NetworkVariable.OnValueChanged` or `OnNetworkDespawn` handlers on asset destruction, leading to memory leaks and invalid callback execution.
-- **Non-Compliant Documentation Layout**: Saving multiplayer architecture specs or lobby topologies under `docs/` using CamelCase, spaces, or uppercase letters instead of strictly lowercase kebab-case.
-
-### Step 1: Verify the Netcode package dependency
-```bash
-cat Packages/manifest.json | grep -E "netcode"
-```
+## Failure Modes
+Client-authoritative damage/position/inventory; per-frame `ServerRpc` spam in `Update()`/`FixedUpdate()`; dangling `OnValueChanged` delegates leaking after despawn; missing network-prefab registration; testing only on 0ms localhost latency.

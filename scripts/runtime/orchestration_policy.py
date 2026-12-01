@@ -21,7 +21,37 @@ from .peer_collaboration import (
 )
 
 
-HIGH_RISK = {"security", "schema", "public-api", "concurrency"}
+HIGH_RISK = {
+    "security",
+    "schema",
+    "public-api",
+    "concurrency",
+    "payment",
+    "billing",
+    "iap",
+    "in-app-purchase",
+    "entitlement",
+    "subscription",
+    "checkout",
+    "receipt-validation",
+    "migration",
+    "release",
+}
+SCALING_AND_CACHE_POLICY: dict[str, Any] = {
+    "default_topology": "single-agent-sequential",
+    "parallel_admission_requires": [
+        "disjoint_file_ownership",
+        "independent_slices_ge_2_or_readonly_review",
+        "centralized_merge_arbiter",
+    ],
+    "decentralized_mutating_mesh_allowed": False,
+    "cache_boundary_routing": {
+        "mid_thread_provider_swap_allowed": False,
+        "tier_switch_boundary": "fresh-subagent-context",
+        "prefer_intra_model_effort_scaling_first": True,
+    },
+}
+_VALID_TIERS = ("scout", "builder", "expert", "planner", "reviewer")
 STOP_CONDITIONS = [
     "duplicate_findings",
     "scope_covered",
@@ -359,10 +389,12 @@ def validate_dispatch_packet(
             if not isinstance(value, Mapping):
                 raise PolicyError(f"{context}.{field} must be a mapping")
             normalized[field] = deepcopy(dict(value))
+            continue
         elif field == "artifact_refs":
             normalized[field] = _validate_artifact_refs(
                 value, context=f"{context}.{field}"
             )
+            continue
         elif field in PACKET_LIST_FIELDS:
             if (
                 not isinstance(value, list)
@@ -454,16 +486,185 @@ def _scopes(request: dict[str, Any]) -> list[dict[str, Any]]:
     return scopes
 
 
-def _role(scope: dict[str, Any], *, disagreement: bool, mechanical: bool) -> str:
-    if mechanical:
-        return "scout"
-    normalized = {
+def _normalize_risk_signals(signals: list[str] | tuple[str, ...]) -> set[str]:
+    return {
         signal.lower().replace("_", "-").replace(" ", "-")
-        for signal in scope.get("risk_signals", [])
+        for signal in signals
+        if isinstance(signal, str)
     }
+
+
+def _role(scope: dict[str, Any], *, disagreement: bool, mechanical: bool) -> str:
+    normalized = _normalize_risk_signals(scope.get("risk_signals", []))
     if disagreement or normalized & HIGH_RISK:
         return "expert"
+    if mechanical:
+        return "scout"
     return "builder"
+
+
+def _normalize_scope_path(path: str) -> PurePosixPath:
+    cleaned = path.replace("\\", "/").strip()
+    return PurePosixPath(cleaned.rstrip("/") or ".")
+
+
+def _paths_overlap(first: str, second: str) -> bool:
+    p1 = _normalize_scope_path(first)
+    p2 = _normalize_scope_path(second)
+    if p1 == p2:
+        return True
+    p1_parts = p1.parts
+    p2_parts = p2.parts
+    return (
+        p1_parts[: len(p2_parts)] == p2_parts or p2_parts[: len(p1_parts)] == p1_parts
+    )
+
+
+def _find_overlapping_scope_paths(
+    scopes: list[dict[str, Any]],
+) -> list[dict[str, str]]:
+    overlaps: list[dict[str, str]] = []
+    for idx, left in enumerate(scopes):
+        for right in scopes[idx + 1 :]:
+            for left_path in left.get("paths", []):
+                for right_path in right.get("paths", []):
+                    if _paths_overlap(left_path, right_path):
+                        overlaps.append(
+                            {
+                                "left_scope": str(left.get("id", "")),
+                                "right_scope": str(right.get("id", "")),
+                                "left_path": left_path,
+                                "right_path": right_path,
+                            }
+                        )
+    return overlaps
+
+
+def evaluate_fanout_admission(request: Mapping[str, Any]) -> dict[str, Any]:
+    """Evaluate DeepMind/MIT scaling admission: single-agent sequential default vs disjoint fan-out."""
+    if not isinstance(request, Mapping):
+        raise PolicyError("request must be an object")
+    req = dict(request)
+    scopes = _scopes(deepcopy(req))
+    limits = req.get("limits", {})
+    if not isinstance(limits, dict):
+        raise PolicyError("limits must be an object")
+    concurrency = _nonnegative_int(limits.get("concurrency", 1), "limits.concurrency")
+    high_risk_scopes = [
+        scope["id"]
+        for scope in scopes
+        if _normalize_risk_signals(scope.get("risk_signals", [])) & HIGH_RISK
+    ]
+    independent = [scope for scope in scopes if scope.get("independent") is True]
+    overlaps = _find_overlapping_scope_paths(independent)
+    cache_boundary = deepcopy(SCALING_AND_CACHE_POLICY["cache_boundary_routing"])
+
+    if req.get("serial") is True:
+        return {
+            "admit_parallel": False,
+            "topology": "single-agent-sequential",
+            "reason": "serial_dependency",
+            "overlapping_paths": overlaps,
+            "high_risk_scopes": high_risk_scopes,
+            "cache_boundary": cache_boundary,
+        }
+    if req.get("task_size") == "small":
+        return {
+            "admit_parallel": False,
+            "topology": "single-agent-sequential",
+            "reason": "small_task",
+            "overlapping_paths": overlaps,
+            "high_risk_scopes": high_risk_scopes,
+            "cache_boundary": cache_boundary,
+        }
+    if req.get("mechanical_inventory") is True:
+        admit_scout = bool(scopes) and concurrency >= 1
+        return {
+            "admit_parallel": False,
+            "topology": "single-scout" if admit_scout else "single-agent-sequential",
+            "reason": "mechanical_inventory"
+            if admit_scout
+            else "insufficient_capacity",
+            "overlapping_paths": overlaps,
+            "high_risk_scopes": high_risk_scopes,
+            "cache_boundary": cache_boundary,
+        }
+    if overlaps:
+        return {
+            "admit_parallel": False,
+            "topology": "single-agent-sequential",
+            "reason": "overlapping_file_ownership",
+            "overlapping_paths": overlaps,
+            "high_risk_scopes": high_risk_scopes,
+            "cache_boundary": cache_boundary,
+        }
+    if min(len(independent), concurrency, 3) >= 2:
+        return {
+            "admit_parallel": True,
+            "topology": "centralized-fanout",
+            "reason": "independent_disjoint_scopes",
+            "overlapping_paths": [],
+            "high_risk_scopes": high_risk_scopes,
+            "cache_boundary": cache_boundary,
+        }
+    return {
+        "admit_parallel": False,
+        "topology": "single-agent-sequential",
+        "reason": "parallel_minimum_not_met" if independent else "no_parallel_benefit",
+        "overlapping_paths": [],
+        "high_risk_scopes": high_risk_scopes,
+        "cache_boundary": cache_boundary,
+    }
+
+
+def evaluate_cache_boundary_switch(
+    *,
+    same_thread_warm: bool,
+    current_tier: str,
+    target_tier: str,
+    risk_signals: list[str] | tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Enforce prompt-cache-boundary tier switching without mid-thread cache busts."""
+    if current_tier not in _VALID_TIERS:
+        raise PolicyError(f"current_tier must be one of {', '.join(_VALID_TIERS)}")
+    if target_tier not in _VALID_TIERS:
+        raise PolicyError(f"target_tier must be one of {', '.join(_VALID_TIERS)}")
+    matched_high_risk = sorted(_normalize_risk_signals(risk_signals) & HIGH_RISK)
+    effective_target = (
+        "expert"
+        if matched_high_risk and target_tier in {"scout", "builder"}
+        else target_tier
+    )
+    if effective_target == current_tier:
+        return {
+            "allowed": True,
+            "reason": "same_tier_preserves_prefix_cache",
+            "effective_tier": effective_target,
+            "requires_fresh_context": False,
+            "prefer_intra_model_effort": True,
+            "high_risk_signals": matched_high_risk,
+        }
+    if same_thread_warm:
+        return {
+            "allowed": False,
+            "reason": (
+                "high_risk_requires_fresh_expert_context"
+                if matched_high_risk
+                else "mid_thread_tier_swap_breaks_prefix_cache"
+            ),
+            "effective_tier": effective_target if matched_high_risk else current_tier,
+            "requires_fresh_context": True,
+            "prefer_intra_model_effort": not bool(matched_high_risk),
+            "high_risk_signals": matched_high_risk,
+        }
+    return {
+        "allowed": True,
+        "reason": "fresh_subagent_context_boundary",
+        "effective_tier": effective_target,
+        "requires_fresh_context": False,
+        "prefer_intra_model_effort": False,
+        "high_risk_signals": matched_high_risk,
+    }
 
 
 def decide_orchestration(request: dict[str, Any]) -> dict[str, Any]:
@@ -482,7 +683,6 @@ def decide_orchestration(request: dict[str, Any]) -> dict[str, Any]:
     concurrency = _nonnegative_int(limits.get("concurrency", 1), "limits.concurrency")
     deadline_ms = _positive_int(limits.get("deadline_ms", 30_000), "limits.deadline_ms")
     reviewer_requested = request.get("independent_review") is True
-    collaboration_requested = collaboration_profile is not None
     # Legacy manifests may still carry historical token fields, but they are
     # deliberately ignored: planning has no token/cost/goal quota or stop
     # condition and never emits those fields.
@@ -588,12 +788,6 @@ def decide_orchestration(request: dict[str, Any]) -> dict[str, Any]:
         "reviewer": reviewer,
         "stop_conditions": list(STOP_CONDITIONS),
         "caps": {
-            "scope_count": len(scopes),
-            "concurrency": concurrency,
-            "hard_worker_cap": 3,
-        }
-        if collaboration_requested
-        else {
             "scope_count": len(scopes),
             "concurrency": concurrency,
             "hard_worker_cap": 3,

@@ -264,7 +264,7 @@ def test_cancel_while_queued_does_not_get_late_grant(env):
     import host_job_runner
 
     original = host_job_runner.ancestry
-    host_job_runner.ancestry = lambda: {99999999: "independent"}
+    host_job_runner.ancestry = lambda: ({99999999: "independent"}, True)
     marker = p / "late-spawn"
     try:
         r = run_job(
@@ -331,7 +331,7 @@ def test_cancellation_during_spawn_intent_cannot_launch(env, monkeypatch):
 
     monkeypatch.setattr(host_job_runner.subprocess, "Popen", no_spawn)
     # Avoid patching the census subprocess used by real ancestry checks.
-    monkeypatch.setattr(host_job_runner, "ancestry", lambda: {})
+    monkeypatch.setattr(host_job_runner, "ancestry", lambda: ({}, True))
     r = run_job(a, request(p, [sys.executable, "-c", "pass"]), cancel=cancel)
     assert r["state"] == "cancelled" and a.status()["quarantined"] == 0
 
@@ -637,6 +637,7 @@ def test_process_table_rejects_malformed_rows_and_supervise_runs_once(env, monke
 
     def reparented_same_pgid_supervise(process, cancel, deadline, heartbeat):
         with monkeypatch.context() as mp3:
+
             def fake_table_reparented():
                 reparent_step[0] += 1
                 if reparent_step[0] == 1:
@@ -645,6 +646,7 @@ def test_process_table_rejects_malformed_rows_and_supervise_runs_once(env, monke
                         8888: (1, process.pid, "c" * 64),
                     }
                 return {os.getpid(): (1, os.getpid(), "birth-self")}
+
             mp3.setattr(host_job_runner, "process_table", fake_table_reparented)
             mp3.setattr(host_job_runner.os, "killpg", lambda pgid, sig: None)
             process.wait(timeout=5)
@@ -660,6 +662,7 @@ def test_process_table_rejects_malformed_rows_and_supervise_runs_once(env, monke
             return True, False
         table_calls = [0]
         with monkeypatch.context() as mp2:
+
             def fake_table():
                 table_calls[0] += 1
                 if table_calls[0] == 1:
@@ -673,6 +676,7 @@ def test_process_table_rejects_malformed_rows_and_supervise_runs_once(env, monke
                         9999: (1, 9999, "b" * 64),
                     }
                 raise ValueError("malformed-ps-row")
+
             mp2.setattr(host_job_runner, "process_table", fake_table)
             mp2.setattr(host_job_runner.os, "killpg", lambda pgid, sig: None)
             res = orig_supervise(process, cancel, deadline, heartbeat)

@@ -1,11 +1,6 @@
 ---
 name: interaction-designer
-description: >
-  [production-grade internal] Designs interaction specifications — component state machines,
-  micro-interactions, behavioral flows, feedback systems, and motion design specs.
-  Bridges the gap between UX Research (what users need) and UI Design (how it looks).
-  Produces interaction specs that Frontend Engineers can implement precisely.
-  Routed via the production-grade orchestrator (Design mode).
+description: "Use for behavioral UI interaction specs: component state machines, micro-interactions, focus restoration, zero-layout-shift transitions, keyboard navigation, and user flows. Excludes visual styling/tokens (ui-designer) and runtime motion coding (motion-director)."
 version: 2.0.0
 author: forgewright
 tags: [interaction-design, micro-interactions, state-machines, motion, animation, behavioral-spec, interaction-spec]
@@ -13,13 +8,11 @@ tags: [interaction-design, micro-interactions, state-machines, motion, animation
 
 # Interaction Designer — Behavioral Specification Specialist
 
-## Protocols
-
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/design-mindset-and-rules.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/visual-grounding.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/visual-evidence-library.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+## Scope, Verifiers & Conditional References
+- **Owns:** Behavioral interaction contracts — component state machines, micro-interaction triggers/rules/feedback, zero-layout-shift mechanics (`N1–N12`, `I1–I32`), keyboard navigation, focus traps/restoration, and user journey specs.
+- **Not For:** Visual brand/tokens (`ui-designer`), user discovery interviews (`ux-researcher`), or runtime animation library coding (`motion-director`, `frontend-engineer`, `animation-engineer`).
+- **Conditional References:** Read `skills/_shared/protocols/ux-ui-production-pipeline.md` (Stages 1 & 4 ownership), `skills/_shared/protocols/design-mindset-and-rules.md`, `skills/_shared/protocols/visual-grounding.md`, `skills/_shared/protocols/visual-evidence-library.md`, `skills/ui-designer/references/app-ui-ux-mindset.md`, and `.production-grade.yaml` when applicable.
+- **Deterministic Verifiers:** Validate keyboard/focus/ARIA state transitions, zero-CLS layout checks, and `scripts/art-direction/ui-dom-probe.mjs --hover-focus` rendered probes with `VERIFY.md` Schema v2 evidence.
 
 ## Identity
 
@@ -78,9 +71,9 @@ Invoke this skill when:
 
 ---
 
-## Component States (The 10 States)
+## Common Interactive Component States (Specify Only Reachable States)
 
-Every interactive component has exactly **10 states**. Specify all of them for each component:
+Reference catalog of common interactive states — specify every state that is **reachable** in the component's actual contract (never fabricate unreachable states; aligns with Rule 1):
 
 | State | Trigger | Visual | Behavior |
 |-------|---------|--------|----------|
@@ -778,4 +771,3 @@ const motionPresets = {
 - [ ] Interaction glossary created for design system consistency
 - [ ] Test scenarios documented for QA
 ```
-

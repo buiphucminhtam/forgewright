@@ -1,84 +1,29 @@
 ---
 name: game-audio-engineer
-description: "Orchestrates game audio architectures, background music loops, sound effect triggers, spatial 3D audio panning, and audio asset optimization. Use when the user requests sound effects integration, audio manager configurations, volume control systems, Web Audio API setups, or spatial sound attenuation in Phaser, Three.js, Unity, Unreal, or Godot games."
-version: 1.0.0
+description: "Use for game audio architecture, SFX design, adaptive music, spatial 3D panning, Wwise/FMOD/Web Audio mixing, voice pooling, and mute/accessibility fallbacks. Excludes non-game media production or gameplay mechanic design."
+version: 2.0.0
 ---
 
 # Game Audio Engineer (LITE)
 
-## SOLVE Step 2: GROUND (Game Audio Engineer Domain Slots)
-| Assumption | Check command / file read | Result | Script-produced evidence |
-|---|---|---|---|
-| Target game framework (Phaser, Three.js) or Web Audio library is configured | `cat package.json \| jq '.dependencies["phaser"] // .dependencies["three"]'` | ... | Verified `Target game framework (Phaser, Three.js) or` facts from inspected file/command output |
-| Audio assets directory structure exists with compatible file formats | `find public/assets/audio/ -name "*.mp3" -o -name "*.ogg" -o -name "*.wav"` | ... | Observed command exit code & stdout confirming audio assets directory structure exists with |
+## Scope & Exclusions (Not For)
+- **Owns:** Game SFX architecture, adaptive music transitions, 3D spatial audio/attenuation, Wwise/FMOD/Web Audio mixers, voice pooling, and mute/accessibility audio fallbacks.
+- **Not For:** Core mechanics (`game-designer`), non-game audio mastering, or VFX authoring (`game-asset-vfx`).
 
-## SOLVE Step 3: DECOMPOSE (Game Audio Engineer Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## Domain Grounding
+- Inspect `package.json` or engine project manifests (`project.godot`, `ProjectSettings/`, `*.uproject`) to verify active audio engine/middleware (Web Audio, Phaser, Three.js, Wwise, FMOD).
+- Inventory existing audio assets (`.ogg`, `.mp3`, `.wav`, banks) for channel layout (mono vs stereo), sample rate, and memory footprint.
+- Read the designer's [action card](../game-designer/references/game-feel.md) for event meaning, authoritative contact/recovery timing, and essential vs decorative cue priority.
 
-1. AUDIT | Verify asset compression rates, stereo/mono profiles, and memory footprint | Confirm that background tracks use optimized `.mp3`/`.ogg` compressions, and 3D spatial sounds use mono sources for accurate panning.
-2. ORCHESTRATE | Build centralized, pooled volume mixers and dynamic audio managers | Verify sound allocation uses recycled audio instances or channels to prevent high Web Audio API overhead.
-3. ATTENUATE | Configure spatial audio listeners and 3D positional panners in-engine | Ensure rolloff curves, max/ref distances, and listener positions are updated dynamically relative to the camera vector.
-4. EXPRESS | Consume intent, contact/recovery and cue priority from the designer's [action card](../game-designer/references/game-feel.md) | Align sound to committed meaning, fit transient/tail and contrast to weight/rhythm, and compare repeated-use fatigue. Variation depends on event frequency and semantics; silence and user mute are valid. Critical acknowledgment/warnings must not wait for a musical beat.
-5. FALLBACK | Essential cues with mute, locked/suspended audio, reduced motion and absent haptics | Review combined settings with accessibility/engine owners. Voice admission may coalesce decoration; it cannot drop essential meaning or change reward truth. Mix/range/performance require real target evidence.
+## Domain Actions & Verifiers
+1. AUDIT | Asset compression, stereo/mono profiles, and memory budget | Verify streaming BGM uses compressed `.ogg`/`.mp3` and 3D positional SFX use mono sources.
+2. ORCHESTRATE | Pooled voice mixers, bus hierarchy, and ducking | Verify recycled voice slots/channels prevent Web Audio or engine allocation spikes and coalesce only decorative sounds.
+3. ATTENUATE | 3D spatial listeners, rolloff curves, and occlusion | Verify ref/max distance, rolloff, and listener transform track the active camera cleanly with explicit node disposal on teardown.
+4. EXPRESS | Align sound transient/decay/timbre to committed gameplay events | Fit cadence and variation to repetition fatigue; critical input acknowledgment and warnings must never wait for a musical beat; silence and user mute are valid.
+5. FALLBACK & VERIFY | Test mute, locked/suspended audio before user unlock, reduced motion, and absent haptics | Ensure rewards/state never depend on audio completion; verify asset checks and node-disposal tests with `VERIFY.md` Schema v2; mark untested phone-speaker/device mix checks `UNVERIFIED`.
 
-## Common Mistakes Checklist
-- **Leaked Spatial Nodes**: Failing to disconnect and dispose of custom `PannerNode`, `GainNode`, or Web Audio buffers when unloading sound objects, causing GPU/CPU execution stutter and Web Audio memory leaks.
-- **Multichannel 3D Spatial Audio**: Attempting to play stereo or multichannel audio assets as spatial 3D positional sound sources, preventing correct panning calculations (which require mono sources).
-- **Non-Compliant File Names**: Storing sound architecture specs or design reports under `docs/` using CamelCase, spaces, or absolute paths instead of strictly lowercase kebab-case.
-
-### Step 1: Verify audio asset layout and project profile
-```bash
-cat .forgewright/project-profile.json
-find public/assets/audio/ -type f
-```
-
-### Step 2: Implement a high-performance, disposable Spatial Sound Manager in `src/audio/spatial-audio.ts`
-```typescript
-import * as THREE from 'three';
-
-export class SpatialSoundManager {
-  private listener: THREE.AudioListener;
-  private panner: THREE.PositionalAudio;
-
-  constructor(camera: THREE.Camera) {
-    // Ground: Web Audio API context listener setup on main camera
-    this.listener = new THREE.AudioListener();
-    camera.add(this.listener);
-
-    this.panner = new THREE.PositionalAudio(this.listener);
-  }
-
-  // Load mono spatial audio asset with optimized distance rolloff
-  public loadSpatialSound(mesh: THREE.Mesh, path: string, bufferLoader: THREE.AudioLoader) {
-    bufferLoader.load(path, (buffer) => {
-      this.panner.setBuffer(buffer);
-      this.panner.setRefDistance(1.0);
-      this.panner.setMaxDistance(15.0);
-      this.panner.setRolloffFactor(1.5);
-      this.panner.setLoop(true);
-
-      mesh.add(this.panner);
-      console.log(`[AUDIO] Positioned spatial sound attached to mesh.`);
-    });
-  }
-
-  // Resume context safely to prevent browser autoplay blockages
-  public resumeContext(): void {
-    const context = this.listener.context;
-    if (context.state === 'suspended') {
-      context.resume().then(() => {
-        console.log('[AUDIO] Web Audio context resumed successfully.');
-      });
-    }
-  }
-
-  // Explicit resource disposal to prevent Web Audio memory leaks
-  public dispose(mesh: THREE.Mesh): void {
-    if (this.panner.isPlaying) {
-      this.panner.stop();
-    }
-    mesh.remove(this.panner);
-    this.panner.disconnect();
-  }
-}
-```
+## Common Mistakes
+- **Leaked Audio Nodes:** Forgetting to stop/disconnect `PannerNode`, `GainNode`, or buffers on scene teardown.
+- **Stereo Spatial Sources:** Feeding stereo assets into 3D positional panners, breaking spatial attenuation.
+- **Ununlocked Web Audio Context:** Triggering SFX while `AudioContext.state === 'suspended'` without a user-gesture resume path.
+- **Beat-Delayed Warnings:** Quantizing critical hit/danger cues to music bars instead of immediate playback.

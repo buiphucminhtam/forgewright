@@ -1,71 +1,29 @@
 ---
 name: roblox-engineer
-description: "Orchestrates Roblox game engine setups, Luau scripting, Rojo sync configurations, replication safety, and performance optimization. Use when the user requests Roblox-specific game loops, Client-Server RemoteEvent/RemoteFunction networking, Datastore management, or Rojo projects synchronization."
-version: 1.0.0
+description: "Use when building Roblox experiences in Luau, Rojo project trees, server-authoritative RemoteEvents, DataStore persistence, or Roblox MarketplaceService IAP. Excludes Unity/Unreal/web game engines or game-design GDD authorship."
+version: 2.1.0
 ---
 
 # Roblox Engineer (LITE)
 
-## SOLVE Step 2: GROUND (Roblox Engineer Domain Slots)
+## Scope & Exclusions (Not For)
+Own **Roblox Luau implementation, Rojo sync architecture, server-authoritative networking (`RemoteEvent`/`RemoteFunction`), DataStore persistence, and Roblox monetization**.
+
+**Not For:** Unity/Unreal/Godot/web engines, high-level game-economy design (`game-designer`), or trusting client-submitted damage/currency/inventory payloads.
+
+**Mandatory Payment/IAP `HARD`/`DEEP` Gate:** Any task touching `MarketplaceService`, `ProcessReceipt`, Game Passes, Developer Products, Robux entitlements, or virtual currency purchases is **mandatory `HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`). Require server-side receipt validation, idempotent `PurchaseId` persistence before returning `Enum.ProductPurchaseDecision.PurchaseGranted` (`NotProcessedYet` on persistence failure), controlled mutation/backcheck, and independent keyless `review-2`.
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Rojo project configuration file is active | `cat default.project.json` | ... | Verified `Rojo project configuration file is active` facts from inspected file/command output |
-| Project-specific tech stack and profile configurations are active | `cat .forgewright/project-profile.json` | ... | Verified `Project-specific tech stack and profile` facts from inspected file/command output |
+| Rojo tree & Luau config | `cat default.project.json` (and `selene.toml`/`stylua.toml` if present) | ... | verified `ServerScriptService`/`ReplicatedStorage` partition map |
+| Networking & IAP surface | `rg -n "RemoteEvent\|RemoteFunction\|ProcessReceipt\|DataStore" src/` | ... | audited client-server entrypoints and receipt handlers |
+| Local Luau tooling | Check `rojo --version`, `selene --version`, `stylua --version`, or TestEZ runner | ... | available deterministic linters/tests (mark missing Studio checks `UNVERIFIED`) |
 
-## SOLVE Step 3: DECOMPOSE (Roblox Engineer Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## SOLVE Step 3: DECOMPOSE & VERIFY (Schema v2)
+1. PARTITION & AUTHORITY | Separate server (`ServerScriptService`) from client (`StarterPlayerScripts`); validate every `OnServerEvent` argument type, range, cooldown, and ownership server-side | Reject client-authoritative state mutations.
+2. IMPLEMENT | Author typed Luau (`--!strict`), delta-time-scaled `RunService.Heartbeat`/`RenderStepped` loops, and tracked connection cleanup (`Janitor`/`Trove`/disconnect on `Destroying`) | Zero leaked `RBXScriptConnection`s or unguarded `DataStore` calls (wrap in `pcall` + retry/session lock).
+3. VERIFY | Run `rojo build`, `selene`, `stylua --check`, and TestEZ / Luau unit tests (covering exploit/invalid-payload negative paths) | Bind observed exit codes, `tree_sha`, `output_sha256`, and `negative_path_bindings` (`VERIFY.md` Schema v2; `review-2` for IAP/`HARD`).
 
-1. AUDIT | Validate client-server RemoteEvents, replication logic, and Rojo directory partition maps | Ensure that net events validate client parameters and are partitioned under ServerScriptService vs ReplicatedStorage.
-2. CONSTRUCT | Author Luau scripts utilizing modern structural syntax, object-pooling, or state machines | Confirm frame-independent calculations run inside `RunService.RenderStepped` or `RunService.Heartbeat` loops.
-3. TEST | Execute automated unit tests using TestEZ CLI frameworks or local runner scripts | Ensure testing assertions resolve cleanly with zero errors before Rojo project compilation.
-
-## Common Mistakes Checklist
-- **Client-Authoritative Server Actions**: Trusting client payloads inside `RemoteEvents` or `RemoteFunctions` (e.g., allowing clients to specify damage amounts or purchase items without server validation).
-- **Ignoring RunService Delta-Time (Frame-rate dependence)**: Writing physics-based translations, custom lerps, or lerp-based animations inside `Heartbeat` or `RenderStepped` loops without scaling by the delta-time parameter.
-- **Memory leaks from dangling Event Connections**: Neglecting to disconnect RBXScriptConnections (like `.Touched`, `:GetPropertyChangedSignal`, or RemoteEvent handlers) on instance destruction, causing severe memory leaks.
-- **Non-Compliant File Names**: Storing design document specs or gameplay system notes under `docs/` using CamelCase or spaces instead of strictly lowercase kebab-case (e.g., `docs/01-product/PlayerDatastore.md` instead of `docs/01-product/player-datastore.md`).
-
-### Step 1: Ground the Roblox Rojo workspace settings
-```bash
-cat .forgewright/project-profile.json
-cat default.project.json | grep -E "(name|tree)" -A 3
-```
-```json
-  "name": "forgewright-roblox-battle",
-  "tree": {
-    "$className": "DataModel",
-    "ReplicatedStorage": {
-      "$path": "src/shared"
-```
-
-### Step 2: Implement a server-authoritative, secure RemoteEvent handler in Luau (`src/server/damage-handler.server.luau`)
-```luau
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Players = game:GetService("Players")
-
-local NetworkFolder = ReplicatedStorage:WaitForChild("Network")
-local DamageEvent = NetworkFolder:WaitForChild("ApplyDamage") :: RemoteEvent
-
--- Server-Authoritative Damage Verification
-local function onDamageRequested(player: Player, targetCharacter: Model)
-	local playerCharacter = player.Character
-	if not playerCharacter or not targetCharacter then return end
-
-	local playerHumanoidRoot = playerCharacter:FindFirstChild("HumanoidRootPart") :: BasePart
-	local targetHumanoid = targetCharacter:FindFirstChildOfClass("Humanoid")
-	local targetHumanoidRoot = targetCharacter:FindFirstChild("HumanoidRootPart") :: BasePart
-
-	if playerHumanoidRoot and targetHumanoid and targetHumanoidRoot then
-		-- Guard: Verify distance to prevent exploitation/teleportation attacks
-		local distance = (playerHumanoidRoot.Position - targetHumanoidRoot.Position).Magnitude
-		if distance <= 15 then -- Max combat reach constraint
-			targetHumanoid:TakeDamage(25) -- Authoritative damage calculation
-			print("[DAMAGE] Authoritative hit validated for player: " .. player.Name)
-		else
-			warn("[SECURITY] Exploitation warning: Player " .. player.Name .. " attempted out-of-range hit.")
-		end
-	end
-end
-
-DamageEvent.OnServerEvent:Connect(onDamageRequested)
-```
+## Failure Modes
+Client-authoritative damage/currency exploits; non-idempotent `ProcessReceipt` double-granting Robux items; frame-rate-dependent movement ignoring `dt`; dangling `RBXScriptConnection` memory leaks; unhandled DataStore throttling/data loss.

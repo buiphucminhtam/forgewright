@@ -1,18 +1,18 @@
 ---
 name: production-grade
-description: >
-  Orchestrates software engineering work — build apps, add features,
-  fix bugs, refactor code, review PRs, write tests, deploy services,
-  audit security, design architecture, generate docs, optimize performance,
-  debug issues, or explore ideas. Any coding or development request gets
-  routed to the right specialized skills automatically.
+description: "Use when orchestrating multi-role engineering work: full builds, features, debugging, code reviews, testing, security hardening, deploys, design, game builds, or research routed to specialized skills. Excludes direct single-file quick edits that need no pipeline."
+version: 2.0.0
+author: forgewright
+tags: [orchestrator, meta, routing, pipeline]
 ---
 
 # Production Grade
 
-!`git status 2>/dev/null || echo "No git repo detected"`
-!`ls .forgewright/ 2>/dev/null || echo "No existing workspace"`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config file — defaults apply"`
+## Scope, Grounding & Gates
+- **Owns:** Mode classification, `PIPELINE_CONTEXT` preflight/audit (`skills/_shared/protocols/pipeline-operating-contract.md`), progressive specialist loading (`.forgewright/skills-config.json`), phase dispatch, conflict resolution, and completion verification (`VERIFY.md` Schema v2).
+- **Not For:** Bypassing specialist authority or adding multi-phase ceremony to local, reversible `QUICK` tasks (`kernel/SOLVE.md` 2.5).
+- **Mandatory Payment / Billing `HARD` Gate:** Any task touching payment, billing, IAP/in-app purchase, receipt validation, entitlements, subscription, or checkout is mandatory **`HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`) — requiring contract/runtime/E2E negative paths, controlled mutation backcheck, and independent keyless `review-2`.
+- **Workspace Grounding:** Inspect `git status`, `.forgewright/`, and `.production-grade.yaml` directly when present before selecting modes or creating workspace state.
 
 ## Overview
 
@@ -33,7 +33,7 @@ If state telemetry is unavailable, report the observability degradation when mat
 
 Keep the canonical orchestrator provider-neutral. Use `skills/_shared/protocols/model-tier.md` and runtime-advertised capabilities/IDs for provider-specific parameters. Never assume a model family, temperature, thinking parameter, or provider feature from stale prose.
 
-### Middleware Chain (v8.0 — DeerFlow Pattern)
+### Middleware Chain (Kernel LITE v8.7+)
 
 Every skill invocation is wrapped by an ordered middleware chain. Implementation details are in `skills/production-grade/middleware/`:
 
@@ -64,7 +64,7 @@ Post-Skill: ⑥ QualityGate → ⑥b OperatingAudit → ⑦ BrownfieldSafety →
 | ⑭ | Verification | `skills/_shared/protocols/verification.md` | after_skill | Evidence-First verification check |
 **Middleware protocol:** `skills/_shared/protocols/middleware-chain.md`
 
-### Progressive Skill Loading (v8.0 — DeerFlow Pattern)
+### Progressive Skill Loading (On-Demand Mode Routing)
 
 Skills are loaded on-demand based on classified mode. Read `.forgewright/skills-config.json` for the mode→skill mapping.
 
@@ -155,25 +155,17 @@ codingLevel: 8  # 1-10 scale (default: 8 = senior/terse)
 
 ## Sensitive File Protection
 
-All skills MUST follow the sensitive file protection protocol:
-
-!`cat skills/_shared/protocols/sensitive-file-protection.md 2>/dev/null || echo "Protocol not found — apply defaults: never read .env without user approval, redact secrets in output, check .gitignore before commit"`
+All skills MUST follow `skills/_shared/protocols/sensitive-file-protection.md` (read when handling secrets, `.env`, keys, or credentials; defaults: never read `.env` without authorization, redact secrets in output, check `.gitignore` before commit).
 
 ## Senior Execution + Plan Quality
 
-All roles operate under the shared senior execution contract. Senior means evidence-backed judgment and ownership, not extra ceremony or a specific provider/model.
+All roles operate under `skills/_shared/protocols/senior-execution-contract.md` (read on substantive work). Senior means evidence-backed judgment and ownership, not extra ceremony or a specific provider/model.
 
-!`cat skills/_shared/protocols/senior-execution-contract.md 2>/dev/null || echo "Protocol not found — apply defaults: senior-by-default, evidence-first, smallest adequate solution, no speculative optimization"`
-
-Use the shared plan-quality protocol proportionally: `QUICK` work uses the mini-plan fast path; `STANDARD` / `DEEP` work uses the applicable complexity-scaled threshold. Never impose a blanket 9.0 score on routine work.
-
-!`cat skills/_shared/protocols/plan-quality-loop.md 2>/dev/null || echo "Protocol not found — apply defaults: QUICK fast path; otherwise complexity-scaled threshold (6.0-9.0 by mode), research only for material gaps"`
+Use `skills/_shared/protocols/plan-quality-loop.md` proportionally: `QUICK` work uses the mini-plan fast path; `STANDARD` / `DEEP` work uses the applicable complexity-scaled threshold. Never impose a blanket 9.0 score on routine work.
 
 ## Webhook State & Telemetry Protocol
 
-**ALL skills** and Orchestrator MUST use the Local Webhook to report state changes and token usage. OSC sequences are deprecated. You may use direct HTTP Webhook via curl OR continue using MCP Tools (which will automatically proxy to the Webhook).
-
-!`cat skills/_shared/protocols/webhook-telemetry-protocol.md 2>/dev/null || echo "Protocol not found — apply defaults: POST to FORGEWRIGHT_WEBHOOK_URL/api/v1/telemetry and /api/v1/state instead of using OSC sequences."`
+When telemetry hooks are enabled, read `skills/_shared/protocols/webhook-telemetry-protocol.md` and report state/token updates via `FORGEWRIGHT_WEBHOOK_URL/api/v1/telemetry` and `/api/v1/state` (or MCP `fw_*` tools); OSC sequences are deprecated.
 
 ### Evidence-Driven Recovery
 
@@ -189,25 +181,17 @@ Legacy ASIP files/metrics may remain for backward compatibility; their old manda
 
 ## Review Intensity Mode
 
-**Control how much design/architecture review happens at each step:**
-
-!`cat skills/_shared/protocols/review-intensity.md 2>/dev/null || echo "Protocol not found — apply defaults: Review mode defaults to Lean (reviews only at phase gates). Set in production/review-mode.txt. Modes: full (all reviews), lean (gate reviews only), solo (no reviews)."`
-
-User can override per-invocation with `--review [mode]` flag.
+Read `skills/_shared/protocols/review-intensity.md` when configuring review depth (`full`, `lean` [default: gate reviews only], or `solo`; set in `production/review-mode.txt` or `--review [mode]`).
 
 ## Model Tier Assignment
 
-Select a capability tier independently from any provider/model name. Never invent or pin a provider model that the current runtime has not advertised.
-
-!`cat skills/_shared/protocols/model-tier.md 2>/dev/null || echo "Protocol not found — apply defaults: scout for bounded read-only discovery, builder for normal implementation/verification, expert for objectively hard/high-risk decisions or disagreement."`
+Read `skills/_shared/protocols/model-tier.md` before delegating or overriding tiers. Select a capability tier (`scout`, `builder`, `expert`, `planner`, `reviewer`) independently from any provider/model name. Never invent or pin a provider model that the current runtime has not advertised.
 
 If the runtime supports explicit model overrides, use only exact advertised IDs. Otherwise keep provider-managed selection.
 
 ## Optional Expert CLI Mode
 
-**Escalate high-stakes planning/review/gates through a local Claude CLI or Codex CLI only when explicitly enabled:**
-
-!`cat skills/_shared/protocols/expert-cli-mode.md 2>/dev/null || echo "Protocol not found — expert CLI mode disabled by default. Use forge expert status/on/off/use and forge token on/status."`
+Escalate high-stakes planning/review/gates through a local Claude CLI or Codex CLI only when explicitly enabled — read `skills/_shared/protocols/expert-cli-mode.md` when active (disabled by default; track telemetry via `scripts/telemetry/token-analyzer.py`).
 
 Expert CLI mode is optional, supports single-provider setups, and must not require both Claude and Codex to be installed.
 
@@ -326,16 +310,15 @@ mkdir -p .forgewright/
 | `input-validation.md` | 5-step validation: read config → probe inputs in parallel → classify Critical/Degraded/Optional → print gap summary → adapt scope |
 | `tool-efficiency.md` | Parallel tool calls, view_file_outline before view_file, find_by_name not find, grep_search not grep, config-aware paths |
 | `conflict-resolution.md` | Authority hierarchy, dedup by file:line (keep highest severity), HARDEN→BUILD feedback loops (2 cycle max) |
-| `project-onboarding.md` | 5-phase deep project analysis: fingerprint → health check → pattern analysis → risk assessment → profile generation |
-| `session-lifecycle.md` | Cross-session continuity: session start/save/end hooks, resume protocol, drift detection, memory integration |
-| `quality-gate.md` | Universal per-skill validation: 4 levels (build, regression, standards, traceability), quality scoring 0-100, configurable thresholds |
-| `brownfield-safety.md` | Safety net for existing projects: git branching, baseline snapshots, protected paths, change manifest, regression checks, rollback |
-| `quality-dashboard.md` | Quality scoring & reporting: real-time tracking, final dashboard, machine-readable JSON reports, cross-session trending, early warning |
-| `graceful-failure.md` | Retry limits, stuck detection, graceful exit format, failure categories — prevents skills from looping on impossible tasks |
-| `code-intelligence.md` | GitNexus-powered knowledge graph: impact analysis, 360° context, process tracing, pre-commit risk — optional enhancement for deep code awareness |
-| `prompt-templates.md` | 12 prompt templates auto-selected by task type: RTF, CO-STAR, RISEN, CRISPE, Chain of Thought, Few-Shot, File-Scope, ReAct+Stop, Visual Descriptor, Reference Image, ComfyUI, Prompt Decompiler |
-| `credit-killing-patterns.md` | 35 patterns that waste tokens: 7 task, 6 context, 6 format, 6 scope, 5 reasoning, 5 agentic |
-| `prompt-techniques.md` | 5 safe techniques: Role Assignment, Few-Shot, XML Tags, Grounding Anchors, Chain of Thought. Also lists forbidden techniques: ToT, GoT, USC, prompt chaining, MoE |
+| `pipeline-operating-contract.md` | Pipeline-owned preflight, `PIPELINE_CONTEXT`, risk routing, audit, and Schema v2 verification contract |
+| `session-lifecycle.md` | Cross-session continuity: session checkpoints, resume protocol, drift detection, optional memory integration |
+| `quality-gate.md` | Universal per-skill validation: build, regression, standards, traceability, Schema v2 / `review-2` completion checks |
+| `verification.md` | Evidence-First verification contract (`VERIFY.md` Schema v2, `tree_sha`, RED→GREEN, mutation backcheck) |
+| `graceful-failure.md` | Retry limits, stuck detection (stop after 2 identical failures), graceful exit format |
+| `research-gate.md` | Evidence-backed research gate when material knowledge gaps or greenfield visual grounding arise |
+| `prompt-templates.md` | Prompt templates selected by task type: RTF, CO-STAR, RISEN, CRISPE, CoT, Few-Shot, File-Scope, ReAct+Stop |
+| `credit-killing-patterns.md` | Token-waste patterns to avoid across task, context, format, scope, reasoning, and agentic stages |
+| `prompt-techniques.md` | Safe prompt techniques and anti-patterns aligned with capability classes |
 
 Read these from the current Forgewright installation/submodule. Copy/link only when the target project explicitly needs local protocol files and they are absent. **Never reconstruct a missing canonical protocol from the summary table**; mark it `UNVERIFIED` and use the kernel/shared contract that is actually available.
 
@@ -377,7 +360,7 @@ Read these from the current Forgewright installation/submodule. Copy/link only w
 
    **If Brownfield** → run the enhanced adaptation sequence:
 
-   a. **Deep project onboarding** — run full `skills/_shared/protocols/project-onboarding.md` if not already done in Phase 0.B. This produces:
+   a. **Deep project onboarding** — inspect repo manifests, tests, lint, conventions, and GitNexus MCP index (when available) to populate:
       - `.forgewright/project-profile.json` — full fingerprint, health, patterns, risk
       - `.forgewright/code-conventions.md` — coding patterns for all skills to follow
 
@@ -392,7 +375,7 @@ Read these from the current Forgewright installation/submodule. Copy/link only w
    Patterns: [patterns.naming_convention], [patterns.component_pattern]
    ```
 
-   c. **Path mapping** — if no `.production-grade.yaml`, generate one from discovered structure. Notify user via notify_user:
+   c. **Path mapping** — if no `.production-grade.yaml`, generate one from discovered structure and present structured approval options to the user:
 
    ```
    I've analyzed your existing codebase. Here's what I found:
@@ -428,11 +411,11 @@ Read these from the current Forgewright installation/submodule. Copy/link only w
    - Check .forgewright/project-profile.json → risk.protected_paths before writing
    ```
 
-   f. **Activate brownfield safety net** — follow `skills/_shared/protocols/brownfield-safety.md`:
-      - Create session branch: `forgewright/session-{timestamp}`
-      - Snapshot baseline (existing tests pass count)
+   f. **Activate brownfield safety net** — apply `middleware/07-brownfield-safety.md` and `skills/_shared/protocols/quality-gate.md` proportionally:
+      - Isolate material edits only when requested or concurrent
+      - Snapshot affected baseline checks
       - Register protected paths
-      - Log: `✓ Safety net active — branch: forgewright/session-{timestamp}, baseline: [N] tests`
+      - Log: `✓ Safety net active — baseline checks recorded`
 
    All skills read codebase-context.md and code-conventions.md before executing.
 
@@ -561,7 +544,7 @@ When **Parallel** is selected, the BUILD and HARDEN phases use the parallel-disp
 
    **Non–Full-Build modes** (Feature, etc.): route to BA only when material requirement ambiguity remains after grounding; do not route solely because a numeric completeness heuristic is low.
 
-   - **Context-aware routing (v7.0):** If project-profile shows health issues, suggest addressing them:
+   - **Context-aware routing:** If project-profile shows health issues, suggest addressing them:
      - `health.tests_pass == false` → suggest Harden mode first
      - `risk.known_cves > 0` (Critical/High) → warn and suggest Security audit
      - `risk.tech_debt_score > 7` → suggest addressing tech debt before new features
@@ -818,7 +801,7 @@ fi
 
 **Gate 1 — BRD Approval** (after T1):
 
-Notify user via notify_user:
+Present structured approval options to the user:
 ```
 BRD complete: [X] user stories, [Y] acceptance criteria. Approve?
 
@@ -830,7 +813,7 @@ BRD complete: [X] user stories, [Y] acceptance criteria. Approve?
 
 **Gate 2 — Architecture Approval** (after T2):
 
-Notify user via notify_user:
+Present structured approval options to the user:
 ```
 Architecture complete: [tech stack summary]. Approve to start building?
 
@@ -876,7 +859,7 @@ The verifier subagent:
 
 **Step G3.2 — Present Gate 3 options (using verifier report):**
 
-Notify user via notify_user (with verifier report summary):
+Present structured approval options to the user (with verifier report summary):
 ```
 All phases complete. Ship it?
 
@@ -1051,7 +1034,7 @@ When HARDEN skills find Critical/High issues:
 1. Orchestrator creates T8 (Remediation) task with findings
 2. Fix code in `services/`, `frontend/`
 3. Re-scan affected files after fixes
-4. If still failing after **2 cycles** → escalate to user via notify_user
+4. If still failing after **2 cycles** → stop and escalate to the user with evidence and remaining options
 
 ## Context Bridging
 
@@ -1139,29 +1122,28 @@ Every skill execution follows the kernel effort and evidence contract:
 | `start from architecture` | Skip T1, start at T2 |
 | `just onboard` | Run project-onboarding only (no pipeline) |
 
-## Final Summary — Quality Dashboard
+## Final Summary — Verification Report
 
-At pipeline completion, generate the Quality Dashboard from `skills/_shared/protocols/quality-dashboard.md`. This replaces the legacy text banner with a comprehensive, machine-readable quality report.
+At pipeline completion, emit a concise evidence-backed summary conforming to `kernel/VERIFY.md` Schema v2 (`tree_sha`, acceptance traceability, invoked commands/results, negative paths, and independent `review-2` status for `HARD` work) and `skills/_shared/protocols/quality-gate.md`.
 
-The dashboard includes:
-- **Overall quality score** (0-100) with grade (A-F)
-- **Build health** — compilation, Docker, dependencies, lint
+The completion summary reports:
+- **Verification evidence** — exact Schema v2 checks, exit codes, and `tree_sha` (scores are advisory telemetry only)
+- **Build health** — compilation, container, dependencies, lint
 - **Test coverage** — unit, integration, E2E, contract, performance, regression
 - **Security** — OWASP, STRIDE, CVEs, secrets scan
 - **Code quality** — architecture conformance, conventions, stubs, imports
-- **Acceptance** — BRD criteria coverage, traceability
-- **Pipeline stats** — mode, duration, skills run, files changed
+- **Acceptance** — requirement criteria coverage and traceability
+- **Pipeline stats** — mode, skills run, files changed, unresolved blockers or `UNVERIFIED` gaps
 
-**Machine-readable output:** `.forgewright/quality-report-{session}.json`
-**Quality trending:** `.forgewright/quality-history.json` (appended each session)
+**Machine-readable evidence:** `.forgewright/verify/` Schema v2 records (optional telemetry reports under `.forgewright/quality-report-{session}.json`).
 
-Also display the legacy summary for backward compatibility:
+Also display the compact summary banner when helpful:
 ```
 ╔══════════════════════════════════════════════════════════════╗
 ║          Forgewright v{local_version} — COMPLETE                    ║
 ╠══════════════════════════════════════════════════════════════╣
 ║  Project: <name>                                             ║
-║  Quality Score: [XX]/100 (Grade [A-F])                       ║
+║  Verification: Schema v2 PASS / UNVERIFIED (<details>)       ║
 ║                                                              ║
 ║  DEFINE:  ✓ BRD (<X> stories) ✓ Architecture (<pattern>)     ║
 ║  BUILD:   ✓ Backend (<N> services) ✓ Tests (<N> passing)     ║
@@ -1171,13 +1153,13 @@ Also display the legacy summary for backward compatibility:
 ║                                                              ║
 ║  Workspace: .forgewright/              ║
 ║  Config: .production-grade.yaml                              ║
-║  Report: .forgewright/quality-report-{session}.json              ║
+║  Evidence: .forgewright/verify/                              ║
 ╚══════════════════════════════════════════════════════════════╝
 ```
 
 ## Brownfield Safety Net
 
-Preserve existing work in every mode. Apply `skills/_shared/protocols/brownfield-safety.md`
+Preserve existing work in every mode. Apply `middleware/07-brownfield-safety.md` and `skills/_shared/protocols/quality-gate.md`
 proportionately: read-only review creates no branch or baseline; a local reversible
 fix uses focused impact and checks. Isolate material/concurrent edits when useful.
 Do not auto-stash, switch branches, roll back user files or clean old branches.

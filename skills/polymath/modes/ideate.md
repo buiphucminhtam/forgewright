@@ -18,7 +18,7 @@ Then present the user's idea back to them, refined, with exploration directions.
 Take the user's fuzzy idea and present it back in 2-3 concrete interpretations:
 
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "I hear [user's idea]. That could go several directions...\n\n"
     "**Interpretation A:** [concrete version 1]\n"
     "**Interpretation B:** [concrete version 2]\n"
@@ -51,7 +51,7 @@ Present each challenge as an option the user can explore or skip.
 When the idea has enough shape, present a crystallized version:
 
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "Here's what I think we've landed on:\n\n"
     "**Product:** [one-line description]\n"
     "**For:** [target user]\n"
@@ -75,7 +75,7 @@ notify_user with markdown options:
 When you see potential problems, surface them proactively but constructively:
 
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "I want to flag something: [potential issue]. This doesn't kill the idea, but it changes the approach.",
   "header": "Consideration",
   "options": [
@@ -113,7 +113,7 @@ Present top 3 SCAMPER-generated variations as options to the user.
 Use when the team is stuck on a single perspective or when evaluating a controversial idea:
 
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "Let me evaluate this idea from six perspectives:\n\n"
     "🤍 **White Hat (Facts):** [data, market size, existing solutions, constraints]\n"
     "❤️ **Red Hat (Emotions):** [gut feeling, user emotional reaction, excitement factor]\n"

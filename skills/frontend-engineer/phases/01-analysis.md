@@ -6,7 +6,7 @@ Read BRD user stories and solution architect artifacts from the project root. Co
 
 ## Phase 0: Framework Selection
 
-Before beginning analysis, confirm the framework with the user via notify_user:
+Before beginning analysis, confirm the framework with the user using structured options:
 
 ### Framework Options
 

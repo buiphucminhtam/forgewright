@@ -1,12 +1,49 @@
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
-import { chmod, lstat, mkdir, open, readFile, readdir, rename, rm, unlink } from 'node:fs/promises';
+import { constants as fsConstants } from 'node:fs';
+import { chmod, lstat, mkdir, open, readdir, rename, rm, unlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 const LEASE_SCHEMA = 'forgewright-mcp-lifecycle-lease/v1' as const;
+const LEASE_ID_PATTERN = /^mcp-[a-f0-9]{32}$/;
+const ADMISSION_LOCK_ID = 'mcp-admission';
+const MAX_LEASE_BYTES = 16 * 1024;
+
+function assertLeaseId(leaseId: string): string {
+  if (typeof leaseId !== 'string' || !LEASE_ID_PATTERN.test(leaseId)) {
+    throw new Error('invalid_lease_id');
+  }
+  return leaseId;
+}
+
+function assertLockId(leaseId: string): string {
+  if (
+    typeof leaseId !== 'string' ||
+    (leaseId !== ADMISSION_LOCK_ID && !LEASE_ID_PATTERN.test(leaseId))
+  ) {
+    throw new Error('invalid_lease_id');
+  }
+  return leaseId;
+}
+
+function isPosixNoSuchProcessError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as {
+    code?: unknown;
+    killed?: unknown;
+    signal?: unknown;
+    stdout?: unknown;
+    stderr?: unknown;
+  };
+  if (candidate.killed || candidate.signal) return false;
+  if (candidate.code !== 1) return false;
+  const stdout = typeof candidate.stdout === 'string' ? candidate.stdout.trim() : '';
+  const stderr = typeof candidate.stderr === 'string' ? candidate.stderr.trim() : '';
+  return stdout === '' && stderr === '';
+}
 
 export interface ProcessIdentity {
   pid: number;
@@ -161,16 +198,26 @@ class SystemProcessInspector implements ProcessInspector {
         psValue(pid, 'ppid'),
         psValue(pid, 'command'),
       ]);
+      if (!pidStartedAt && !pgidRaw && !parentRaw && !command) {
+        return null;
+      }
       const parentPid = Number.parseInt(parentRaw, 10);
       const pgid = Number.parseInt(pgidRaw, 10);
-      const parentStartedAt = parentPid > 0 ? await psValue(parentPid, 'lstart') : '';
       if (
         !pidStartedAt ||
         !command ||
         !Number.isSafeInteger(parentPid) ||
         !Number.isSafeInteger(pgid)
       ) {
-        return null;
+        throw new Error('invalid_process_query_identity');
+      }
+      let parentStartedAt = '';
+      if (parentPid > 0) {
+        try {
+          parentStartedAt = await psValue(parentPid, 'lstart');
+        } catch (parentError) {
+          if (!isPosixNoSuchProcessError(parentError)) throw parentError;
+        }
       }
       return {
         pid,
@@ -181,12 +228,12 @@ class SystemProcessInspector implements ProcessInspector {
         commandDigest: digest(command),
       };
     } catch (error) {
-      // Preserve the lease on every Windows uncertainty, including rechecks
-      // after TERM. reconcile already surfaces this rejection as reconcile_error.
-      if (process.platform === 'win32') {
-        throw new Error(`process_identity_unavailable:${pid}`, { cause: error });
+      // Preserve the lease on process-inspection uncertainty across both Windows
+      // and POSIX. Only an explicit no-such-process absence authorizes reclaim.
+      if (process.platform !== 'win32' && isPosixNoSuchProcessError(error)) {
+        return null;
       }
-      return null;
+      throw new Error(`process_identity_unavailable:${pid}`, { cause: error });
     }
   }
 }
@@ -262,6 +309,7 @@ export class LifecycleLeaseStore {
     version: number,
     sessionId: string,
   ): Promise<LifecycleLease> {
+    assertLeaseId(leaseId);
     return this.withLock(leaseId, async () => {
       const current = await this.requireLease(leaseId);
       if (current.ownerToken !== ownerToken) throw new Error('owner_mismatch');
@@ -284,6 +332,7 @@ export class LifecycleLeaseStore {
   }
 
   async release(leaseId: string, ownerToken: string, version: number): Promise<ReleaseResult> {
+    assertLeaseId(leaseId);
     return this.withLock(leaseId, async () => {
       const current = await this.readLease(leaseId);
       if (current === null) return 'unowned';
@@ -301,6 +350,7 @@ export class LifecycleLeaseStore {
   }
 
   async reap(leaseId: string, ownerToken: string): Promise<ReapResult> {
+    assertLeaseId(leaseId);
     return this.withLock(leaseId, () => this.reapWithinLock(leaseId, ownerToken));
   }
 
@@ -415,8 +465,7 @@ export class LifecycleLeaseStore {
   }
 
   private leasePath(leaseId: string): string {
-    if (!/^mcp-[a-f0-9]{32}$/.test(leaseId)) throw new Error('invalid_lease_id');
-    return join(this.root, `${leaseId}.json`);
+    return join(this.root, `${assertLeaseId(leaseId)}.json`);
   }
 
   private async ensureRoot(): Promise<void> {
@@ -426,8 +475,41 @@ export class LifecycleLeaseStore {
 
   private async readLease(leaseId: string): Promise<LifecycleLease | null> {
     try {
-      const parsed = JSON.parse(await readFile(this.leasePath(leaseId), 'utf8')) as LifecycleLease;
-      return parsed.schema === LEASE_SCHEMA ? parsed : null;
+      const filePath = this.leasePath(leaseId);
+      const info = await lstat(filePath);
+      if (info.isSymbolicLink() || !info.isFile() || info.size > MAX_LEASE_BYTES) {
+        return null;
+      }
+      const flags = fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW ?? 0);
+      const handle = await open(filePath, flags);
+      try {
+        const opened = await handle.stat();
+        if (
+          !opened.isFile() ||
+          opened.dev !== info.dev ||
+          opened.ino !== info.ino ||
+          opened.size > MAX_LEASE_BYTES
+        ) {
+          return null;
+        }
+        const buffer = Buffer.allocUnsafe(MAX_LEASE_BYTES + 1);
+        let totalRead = 0;
+        while (totalRead <= MAX_LEASE_BYTES) {
+          const { bytesRead } = await handle.read(
+            buffer,
+            totalRead,
+            buffer.length - totalRead,
+            null,
+          );
+          if (bytesRead === 0) break;
+          totalRead += bytesRead;
+        }
+        if (totalRead > MAX_LEASE_BYTES) return null;
+        const parsed = JSON.parse(buffer.subarray(0, totalRead).toString('utf8')) as LifecycleLease;
+        return parsed.schema === LEASE_SCHEMA ? parsed : null;
+      } finally {
+        await handle.close();
+      }
     } catch {
       return null;
     }
@@ -467,6 +549,7 @@ export class LifecycleLeaseStore {
     action: () => Promise<T>,
     waitForLock = true,
   ): Promise<T> {
+    assertLockId(leaseId);
     await this.ensureRoot();
     const lockPath = join(this.root, `${leaseId}.lock`);
     let handle;
@@ -525,6 +608,7 @@ export class LifecycleLeaseStore {
 }
 
 export async function removeClosedLeaseFile(root: string, leaseId: string): Promise<void> {
+  assertLeaseId(leaseId);
   const path = join(resolve(root), `${leaseId}.json`);
   await rm(path, { force: true });
 }

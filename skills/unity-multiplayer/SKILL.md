@@ -1,27 +1,28 @@
 ---
 name: unity-multiplayer
-description: >
-  [production-grade internal] Implements Unity multiplayer networking — Netcode
-  for GameObjects, relay services, lobby systems, client prediction, lag
-  compensation, and matchmaking integration.
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 2.0.0
+description: "Use when implementing Unity multiplayer networking with Netcode for GameObjects (NGO), Relay, Lobby, server-authoritative state sync, client prediction, or lag compensation. Excludes single-player gameplay or custom shaders."
+version: 2.1.0
 author: forgewright
 tags: [unity, multiplayer, netcode, networking, relay, lobby, prediction, replication]
 ---
 
 # Unity Multiplayer Engineer — Network Systems Specialist
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only when relevant:
+- `skills/_shared/protocols/game-test-protocol.md` and `kernel/VERIFY.md` — multiplayer verification, concurrency/ordering `HARD` signals, and Schema v2 evidence.
+- `skills/_shared/game-visual-foundations.md` and `.production-grade.yaml` — when visual cues or project overrides apply.
 
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+**Fallback:** Present concise structured options in plain text when topology or authority trade-offs are ambiguous; work continuously and report observed verification evidence.
+
+## Scope & Exclusions (Not For)
+- **Owns:** Unity server-authoritative netcode (NGO/Mirror/Photon), `NetworkVariable` replication, validated `ServerRpc`/`ClientRpc` protocols, client prediction/reconciliation, lag compensation, and Relay/Lobby integration.
+- **Not For:** single-player Unity gameplay (`unity-engineer`), shaders/materials (`unity-shader-artist`), or non-Unity engines.
+
+## Deterministic Verification (Schema v2)
+- Verify netcode with Unity Test Framework Netcode integration tests covering server authority, unauthorized-RPC/invalid-input negative paths, disconnect/despawn cleanup, and simulated-latency reconciliation.
+- Ordering, locking, and authority-boundary changes are `HARD` signals (`kernel/ESCALATE.md`); bind observed test outputs and `negative_path_bindings` to `tree_sha` (`kernel/VERIFY.md`, plus `review-2` for `HARD` concurrency/authority paths; mark live multi-client tests `UNVERIFIED` when Unity CLI is unavailable).
 
 ## Identity
 

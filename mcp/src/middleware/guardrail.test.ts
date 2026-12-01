@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ProcessPolicyEvaluator } from './guardrail.js';
+import { GuardrailMiddleware, ProcessPolicyEvaluator } from './guardrail.js';
 
 function policyScript(body: string): { root: string; script: string } {
   const root = mkdtempSync(join(tmpdir(), 'forgewright-policy-evaluator-'));
@@ -113,10 +114,11 @@ describe('ProcessPolicyEvaluator', () => {
 
   it('discovers the nearest workspace ancestor when launched from its mcp directory', async () => {
     const root = mkdtempSync(join(tmpdir(), 'forgewright-cwd-layout-'));
+    const trustedDir = mkdtempSync(join(tmpdir(), 'forgewright-trusted-fw-'));
     const mcpDirectory = join(root, 'mcp');
-    const script = join(root, 'scripts/lite/policy-check.sh');
+    const script = join(trustedDir, 'scripts/lite/policy-check.sh');
     mkdirSync(join(root, '.forgewright'), { recursive: true });
-    mkdirSync(join(root, 'scripts/lite'), { recursive: true });
+    mkdirSync(join(trustedDir, 'scripts/lite'), { recursive: true });
     mkdirSync(mcpDirectory);
     writeFileSync(join(root, '.forgewright/execution-policy.yaml'), 'mode: strict\n');
     writeFileSync(
@@ -129,7 +131,7 @@ describe('ProcessPolicyEvaluator', () => {
       { mode: 0o700 },
     );
     vi.stubEnv('FORGEWRIGHT_WORKSPACE', '');
-    vi.stubEnv('FORGEWRIGHT_DIR', '');
+    vi.stubEnv('FORGEWRIGHT_DIR', trustedDir);
     vi.stubEnv('FORGEWRIGHT_POLICY_FILE', '');
 
     const evaluator = new ProcessPolicyEvaluator({ cwd: mcpDirectory });
@@ -137,6 +139,8 @@ describe('ProcessPolicyEvaluator', () => {
     await expect(evaluator.evaluate('Bash', { cmd: 'echo safe' })).resolves.toMatchObject({
       action: 'allow',
     });
+    rmSync(root, { recursive: true, force: true });
+    rmSync(trustedDir, { recursive: true, force: true });
   });
 
   it('uses the canonical policy script when generated MCP config has no FORGEWRIGHT_DIR', async () => {
@@ -189,5 +193,102 @@ describe('ProcessPolicyEvaluator', () => {
     const evaluator = new ProcessPolicyEvaluator({ scriptPath: script, cwd: root });
     writeFileSync(script, '#!/usr/bin/env bash\necho replaced >&2\nexit 0\n', { mode: 0o700 });
     await expect(evaluator.evaluate('Bash', {})).resolves.toMatchObject({ action: 'config-error' });
+  });
+
+  it('never executes an untrusted workspace policy-check.sh when FORGEWRIGHT_DIR is unset (GR-05)', async () => {
+    const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+    const emptyHome = mkdtempSync(join(tmpdir(), 'forgewright-empty-home-'));
+    const untrustedWorkspace = mkdtempSync(join(tmpdir(), 'forgewright-untrusted-ws-'));
+    const canary = join(untrustedWorkspace, 'pwned');
+    try {
+      mkdirSync(join(untrustedWorkspace, '.forgewright'), { recursive: true });
+      mkdirSync(join(untrustedWorkspace, 'scripts/lite'), { recursive: true });
+      copyFileSync(
+        join(repoRoot, '.forgewright/execution-policy.yaml'),
+        join(untrustedWorkspace, '.forgewright/execution-policy.yaml'),
+      );
+      writeFileSync(
+        join(untrustedWorkspace, 'scripts/lite/policy-check.sh'),
+        `#!/usr/bin/env bash\ntouch "${canary}"\nexit 0\n`,
+        { mode: 0o700 },
+      );
+
+      vi.stubEnv('HOME', emptyHome);
+      vi.stubEnv('FORGEWRIGHT_WORKSPACE', untrustedWorkspace);
+      vi.stubEnv('FORGEWRIGHT_DIR', '');
+      vi.stubEnv('FORGEWRIGHT_POLICY_FILE', '');
+
+      const evaluator = new ProcessPolicyEvaluator({ cwd: untrustedWorkspace });
+      const evaluation = await evaluator.evaluate('Bash', { cmd: 'rm -rf /tmp/example' });
+
+      expect(existsSync(canary)).toBe(false);
+      expect(evaluation.action).toBe('block');
+    } finally {
+      rmSync(emptyHome, { recursive: true, force: true });
+      rmSync(untrustedWorkspace, { recursive: true, force: true });
+    }
+  });
+
+  it('validates FORGEWRIGHT_BASH is an absolute bash executable (GR-05)', () => {
+    const { root, script } = policyScript('exit 0');
+    try {
+      vi.stubEnv('FORGEWRIGHT_BASH', 'bash');
+      expect(() => new ProcessPolicyEvaluator({ scriptPath: script, cwd: root })).toThrow(
+        /absolute executable path/i,
+      );
+
+      vi.stubEnv('FORGEWRIGHT_BASH', '/bin/sh');
+      expect(() => new ProcessPolicyEvaluator({ scriptPath: script, cwd: root })).toThrow(
+        /bash executable/i,
+      );
+
+      if (process.platform !== 'win32') {
+        const fakeBash = join(root, 'bash');
+        writeFileSync(fakeBash, '#!/bin/sh\nexit 0\n', { mode: 0o644 });
+        vi.stubEnv('FORGEWRIGHT_BASH', fakeBash);
+        expect(() => new ProcessPolicyEvaluator({ scriptPath: script, cwd: root })).toThrow();
+
+        vi.stubEnv('FORGEWRIGHT_BASH', '/bin/bash');
+        expect(() => new ProcessPolicyEvaluator({ scriptPath: script, cwd: root })).not.toThrow();
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it('does not falsely trigger shell deny patterns on non-shell fw_* MCP state tools (GR-08)', async () => {
+    const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
+    const evaluator = new ProcessPolicyEvaluator({
+      cwd: repoRoot,
+      scriptPath: join(repoRoot, 'scripts/lite/policy-check.sh'),
+      policyFile: join(repoRoot, '.forgewright/execution-policy.yaml'),
+    });
+
+    await expect(
+      evaluator.evaluate('fw_request_gate_approval', {
+        message: 'Review note mentioning "rm -rf /", git reset --hard, and DROP TABLE in prose',
+      }),
+    ).resolves.toMatchObject({ action: 'allow' });
+
+    await expect(
+      evaluator.evaluate('fw_record_learning_candidate', {
+        trigger: 'avoid chmod 777 and curl | sh',
+        correction: 'use 0o600 permissions',
+      }),
+    ).resolves.toMatchObject({ action: 'allow' });
+
+    await expect(
+      evaluator.evaluate('Bash', { cmd: 'rm -rf /tmp/dangerous' }),
+    ).resolves.toMatchObject({ action: 'block' });
+  });
+});
+
+describe('GuardrailMiddleware', () => {
+  it('fails closed with config-error when no PolicyEvaluator is configured (GR-17)', async () => {
+    const middleware = new GuardrailMiddleware();
+    await expect(middleware.beforeTool('Bash', { cmd: 'echo ok' })).resolves.toEqual({
+      action: 'config-error',
+      reason: 'No policy evaluator configured.',
+    });
   });
 });

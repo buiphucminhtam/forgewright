@@ -49,9 +49,9 @@ MCP setup drift or unavailable telemetry is reported as an observability/tooling
 ## Verification Commands
 
 ```bash
-bash scripts/pipeline-preflight.sh --strict
-bash scripts/forgewright-mcp-setup.sh --check
-bash scripts/verify-mcp-manifest.sh .
+bash scripts/ci/pipeline-preflight.sh --strict
+bash scripts/mcp/forgewright-mcp-setup.sh --check
+bash scripts/mcp/verify-mcp-manifest.sh .
 ```
 
 Use only the checks relevant to the current environment. A repository may support multiple clients without requiring every client/runtime to be installed on every machine.

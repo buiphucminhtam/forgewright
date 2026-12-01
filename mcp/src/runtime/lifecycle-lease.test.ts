@@ -1,4 +1,13 @@
-import { mkdtempSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +30,7 @@ vi.mock('node:child_process', async (importOriginal) => {
 
 import {
   LifecycleLeaseStore,
+  removeClosedLeaseFile,
   type ProcessIdentity,
   type ProcessInspector,
   type SignalSender,
@@ -164,8 +174,113 @@ function fixture() {
 describe('MCP lifecycle ownership lease', () => {
   it('refuses to signal an unowned process', async () => {
     const { store, signals } = fixture();
-    await expect(store.reap('missing', 'not-an-owner')).resolves.toBe('unowned');
+    await expect(store.reap('mcp-00000000000000000000000000000000', 'not-an-owner')).resolves.toBe(
+      'unowned',
+    );
     expect(signals).toEqual([]);
+  });
+
+  it.each(['../escape', '../../etc/passwd', 'missing', 'mcp-admission'])(
+    'rejects invalid leaseId %j without creating lock files or deleting files (GR-10)',
+    async (badLeaseId) => {
+      const { root, store } = fixture();
+      const parentTarget = join(root, '..', 'escape.json');
+      const lockCheck = join(root, `${badLeaseId}.lock`);
+
+      await expect(store.reap(badLeaseId, 'owner')).rejects.toThrow('invalid_lease_id');
+      await expect(store.release(badLeaseId, 'owner', 1)).rejects.toThrow('invalid_lease_id');
+      await expect(store.handoff(badLeaseId, 'owner', 1, 'next')).rejects.toThrow(
+        'invalid_lease_id',
+      );
+      await expect(removeClosedLeaseFile(root, badLeaseId)).rejects.toThrow('invalid_lease_id');
+      expect(existsSync(lockCheck)).toBe(false);
+      expect(existsSync(parentTarget)).toBe(false);
+    },
+  );
+
+  it('rejects symlinked and oversized lease files in readLease (GR-10)', async () => {
+    const { root, store, signals } = fixture();
+    const external = mkdtempSync(join(tmpdir(), 'forgewright-lease-ext-'));
+    roots.push(external);
+    const validLeaseId = 'mcp-11111111111111111111111111111111';
+    const oversizedLeaseId = 'mcp-22222222222222222222222222222222';
+    const fakeTarget = join(external, 'target.json');
+    writeFileSync(
+      fakeTarget,
+      JSON.stringify({
+        schema: 'forgewright-mcp-lifecycle-lease/v1',
+        leaseId: validLeaseId,
+        ownerToken: 'tok',
+        version: 1,
+        workspaceId: 'w',
+        sessionId: 's',
+        identity: {
+          pid: 901,
+          pidStartedAt: 'start-a',
+          pgid: 901,
+          parentPid: 800,
+          parentStartedAt: 'parent-a',
+          commandDigest: 'a'.repeat(64),
+        },
+        commandDigest: 'a'.repeat(64),
+        issuedAtMs: 0,
+        expiresAtMs: 0,
+        inFlight: 0,
+        status: 'open',
+      }),
+    );
+    symlinkSync(fakeTarget, join(root, `${validLeaseId}.json`));
+    writeFileSync(join(root, `${oversizedLeaseId}.json`), 'x'.repeat(20 * 1024));
+
+    await expect(store.reap(validLeaseId, 'tok')).resolves.toBe('unowned');
+    await expect(store.reap(oversizedLeaseId, 'tok')).resolves.toBe('unowned');
+    expect(signals).toEqual([]);
+  });
+
+  it('fails closed on POSIX ps errors and only reclaims explicit no-such-process absence (GR-17)', async () => {
+    const platformDesc = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    Object.defineProperty(process, 'platform', { value: 'darwin' });
+    const root = mkdtempSync(join(tmpdir(), 'forgewright-posix-query-'));
+    roots.push(root);
+    try {
+      processQuery.mockReset().mockImplementation(async (_cmd: string, args: string[]) => {
+        const field = args[1];
+        if (field === 'lstart=') return { stdout: 'Mon Jan 1 00:00:00 2026\n', stderr: '' };
+        if (field === 'pgid=') return { stdout: '901\n', stderr: '' };
+        if (field === 'ppid=') return { stdout: '800\n', stderr: '' };
+        return { stdout: 'node mcp/build/index.js\n', stderr: '' };
+      });
+      const signal = vi.fn(async () => {});
+      const store = new LifecycleLeaseStore({
+        root,
+        sender: { signal },
+        now: () => 1_000,
+        wait: async () => {},
+      });
+      const lease = await store.acquire({
+        workspaceId: 'workspace-a',
+        sessionId: 'session-a',
+        identity: await store.inspectCurrent(901),
+        ttlMs: 0,
+      });
+
+      // Spawn/transient ps error must NOT reclaim the lease.
+      processQuery.mockRejectedValue(Object.assign(new Error('spawn EAGAIN'), { code: 'EAGAIN' }));
+      await expect(store.reap(lease.leaseId, lease.ownerToken)).rejects.toThrow(
+        'process_identity_unavailable:901',
+      );
+      expect(signal).not.toHaveBeenCalled();
+
+      // Explicit ps exit 1 with empty stdout & stderr indicates absent PID -> dead_reclaimed.
+      processQuery.mockRejectedValue(
+        Object.assign(new Error('Command failed'), { code: 1, stdout: '', stderr: '' }),
+      );
+      await expect(store.reap(lease.leaseId, lease.ownerToken)).resolves.toBe('dead_reclaimed');
+      expect(signal).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(process, 'platform', platformDesc);
+      processQuery.mockReset();
+    }
   });
 
   it('rechecks PID start identity immediately before signalling', async () => {

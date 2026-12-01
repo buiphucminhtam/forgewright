@@ -1,83 +1,33 @@
 ---
 name: fullstack-engineer
-description: "Bridges client-side UI presentation and server-side logic, routing, and database operations. Use when the user requests end-to-end feature implementation, SaaS MVP construction, REST/GraphQL API development, or automated client-server integration."
+description: "Use for end-to-end vertical-slice web features spanning UI components, API routes, shared TypeScript/schema types, server business logic, and database persistence."
 version: 1.0.0
 ---
 
 # Fullstack Engineer (LITE)
 
-## SOLVE Step 2: GROUND (Fullstack Engineer Domain Slots)
+## Scope & Exclusions
+Own cohesive vertical slices spanning frontend UI, server routes, shared request/response types, and persistence wiring. **Not for** large independent multi-team backend/frontend splits (route separately to `software-engineer` + `frontend-engineer`), greenfield brand design (`ui-designer` / `unslop`), or deep OLTP query-plan tuning (`database-engineer`).
+
+## Payment & Schema v2 Verification Gates
+- **Mandatory Payment/Billing `HARD`/`DEEP`:** Any slice touching payment, billing, IAP/receipt validation, entitlements, subscription, or checkout is `HARD` and `DEEP` regardless of file count; require server-authoritative verification, negative-path tests, mutation backcheck on fixes, and independent keyless `review-2` (`VERIFY.md`).
+- **Secret Isolation:** Never expose database URLs, server signing keys, or bearer secrets in client bundles or public env prefixes (`NEXT_PUBLIC_*`, `VITE_*`).
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Project tech stack and language alignments are fully onboarded | `cat .forgewright/project-profile.json` | ... | Verified `Project tech stack and language alignments` facts from inspected file/command output |
-| Active database schema, migrations, or model directories exist | `find src/ -name "schema*" -o -name "*.prisma" -o -name "models"` | ... | Observed command exit code & stdout confirming active database schema, migrations, or model |
-| GitNexus code intelligence is indexed and active for symbol graph analysis | `gitnexus analyze` or `cat .gitnexus/config` | ... | Verified `GitNexus code intelligence is indexed and` facts from inspected file/command output |
+| Stack, scripts & workspace layout | Read `package.json`, `tsconfig.json`, and route/API directories | ... | Verified client/server framework, build, and test commands |
+| Shared schema & DB layer | Inspect ORM/schema files (`prisma/`, `drizzle/`, `migrations/`, shared types) | ... | Confirmed single source of truth for client/server contracts |
+| Symbol blast radius | Use `gitnexus` `impact` MCP tool or caller search on shared models/routes | ... | Recorded direct callers and risk level before editing |
 
-## SOLVE Step 3: DECOMPOSE (Fullstack Engineer Domain Slots)
+## SOLVE Step 3: DECOMPOSE
 Format: `n. ACTION | TARGET | CHECK`
 
-1. IMPACT | Run upstream and downstream dependency analyses via GitNexus | Execute `gitnexus_impact` on shared endpoint models and warn the user if risk is HIGH or CRITICAL.
-2. SANDBOX | Secure server parameters and API variables via Middleware ④c | Verify that client-side integrations do not leak bearer tokens or database credentials into the front-end bundle.
-3. IMPLEMENT | Build unified front-end interfaces, server-side routers, and query models | Ensure newly created files comply with standard naming patterns and fit into the active project profile.
-4. SYNCHRONIZE | Generate client-server sequence flow diagrams and link documentation | Run the Sequence Flow Generator script to export Mermaid graphs to `docs/architecture/flows/` and sync with Obsidian.
+1. CONTRACT | Shared schema/DTOs across API and UI | Validate untrusted inputs at server boundary; keep client and server types synchronized.
+2. IMPLEMENT | Server endpoint/persistence + frontend data flow & UI states | Handle loading, empty, validation error, and authz rejection paths cleanly; obey existing design system + `unslop` gate.
+3. VERIFY | Typecheck, build, API integration tests, and UI/E2E checks | Run local verifiers unchanged and record Schema v2 evidence (`VERIFY.md`: exact `argv`, `tree_sha`, negative paths).
 
-## Common Mistakes Checklist
-- **Unverified Schema Changes**: Editing shared database schemas or endpoints without running `gitnexus_impact` first, causing breakages in distant client-side components.
-- **Credential Leaks**: Hardcoding server connection strings, API tokens, or secrets directly in front-end files instead of utilizing local `.env` variables filtered by the Middleware ④c Sandbox.
-- **Context Overload**: Printing massive raw database JSON dumps in standard terminal stdout, triggering token bloat instead of storing files under `.forgewright/offload/`.
-- **Disorganized File Structure**: Placing source code outside designated client-server directories, violating modular project-profile blueprints.
-
-### Step 1: Execute GitNexus impact analysis on the shared user model
-```bash
-# Analyze risk of changing the core User interface
-gitnexus_impact --target "User" --direction "both"
-```
-
-### Step 2: Build client-server feature files safely with modular environment checks
-Create server endpoint `src/server/routes/billing.ts`:
-```typescript
-import { Router } from 'express';
-export const billingRouter = Router();
-
-// Endpoint fetches cost-aware usage tracking
-billingRouter.get('/api/billing/usage', async (req, res) => {
-  try {
-    // Verified: No hardcoded credentials used; values pulled safely from env
-    const usageData = { activeTokens: 42000, currentCostUSD: 0.12 };
-    res.status(200).json(usageData);
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to retrieve usage data' });
-  }
-});
-```
-
-Create client-side hook `src/client/hooks/useBilling.ts`:
-```typescript
-import { useState, useEffect } from 'react';
-
-export function useBilling() {
-  const [data, setData] = useState(null);
-
-  useEffect(() => {
-    fetch('/api/billing/usage')
-      .then((res) => res.json())
-      .then((data) => setData(data));
-  }, []);
-
-  return data;
-}
-```
-
-### Step 3: Automatically update client-server sequence flow diagrams
-```bash
-# Execute sequence diagram generator using GitNexus call-graphs
-python3 scripts/sequence-flow-generator.py --client src/client/ --server src/server/
-```
-
-## Runtime Lifecycle
-
-Start anything long-running (dev server, editor, emulator, watcher, container) with
-`bash scripts/runtime/dev-run.sh --role <role> -- <command>`. It reuses an instance that is
-already up instead of starting a second one, and registers a lease so the process is
-reclaimed instead of leaking a port and its RAM. Close the turn with VERIFY Template 4
-(RUNTIME LEDGER). See [ADR-010](../../docs/adr/ADR-010-runtime-lifecycle-guard.md).
+## Common Mistakes & Runtime Lifecycle
+- Editing shared API/DB schemas without checking upstream callers (`gitnexus` `impact`).
+- Trusting client-submitted prices, roles, or ownership IDs without server-side authz/validation.
+- Start long-running dev servers/databases via `bash scripts/runtime/dev-run.sh --role <role> -- <command>` so leases and cleanup stay observable (ADR-010); report PID/cleanup in the runtime ledger.

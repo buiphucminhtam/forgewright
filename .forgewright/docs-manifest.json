@@ -126,6 +126,10 @@
       "type": "operations"
     },
     {
+      "path": "skills/_shared/protocols/ux-ui-production-pipeline.md",
+      "type": "operations"
+    },
+    {
       "path": "docs/skill-catalog.md",
       "type": "operations"
     },
@@ -207,6 +211,7 @@
     "skills/_shared/protocols/game-test-protocol.md",
     "skills/memory-manager/SKILL.md",
     "skills/_shared/protocols/mobile-monetization.md",
+    "skills/_shared/protocols/ux-ui-production-pipeline.md",
     "docs/adr/ADR-010-runtime-lifecycle-guard.md"
   ],
   "adapters": {
@@ -246,6 +251,7 @@
       "skills/_shared/protocols/game-evaluation-rubric.md",
       "skills/_shared/protocols/game-art-production-pipeline.md",
       "skills/_shared/protocols/visual-grounding.md",
+      "skills/_shared/protocols/ux-ui-production-pipeline.md",
       "docs/skill-catalog.md",
       "skills/ui-designer/references/game-ui-kit.md",
       "templates/game/ui-kit/README.md",

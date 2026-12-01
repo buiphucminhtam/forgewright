@@ -1,70 +1,32 @@
 ---
 name: autonomous-testing
-description: "Orchestrates automated test execution, property-based testing (PBT), mutation testing, and visual/E2E test suites via Vitest, Stryker, fast-check, Playwright, or Maestro. Use when the user requests automated testing pipelines, test suite creations, coverage audits, or validation of software quality gates before deployment."
-version: 1.0.0
+description: "Use for property-based testing (PBT), mutation testing, automated test-suite execution, and headless browser or mobile E2E harnesses via Vitest, Pytest, Stryker, fast-check, Playwright, or Maestro."
+version: 2.0.0
 ---
 
 # Autonomous Testing (LITE)
 
-## SOLVE Step 2: GROUND (Autonomous Testing Domain Slots)
+## Scope & Exclusions
+Own automated test-execution depth: property-based testing (fast-check/Hypothesis), mutation testing (Stryker/mutmut), and deterministic E2E/regression automation. **Not for** overall QA test-strategy planning (`qa-engineer`), offline LLM rubric design (`eval-engineer`), or static code review (`code-reviewer`).
+
+## Payment & Schema v2 Verification Gates
+- **Mandatory Payment/Billing `HARD`/`DEEP`:** Any test scope touching payment, billing, IAP/receipt validation, entitlements, subscription, or checkout is `HARD` and `DEEP` regardless of file count; require observed `RED → pre-mutation GREEN → mutation fail → exact final GREEN` plus independent keyless `review-2` bound to exact `tree_sha` (`VERIFY.md`).
+- **Schema v2 Evidence:** Record exact invoked command `argv`, `tree_sha`, `output_sha256`, and mapped `acceptance_criteria` + `negative_path_bindings` via `run-check`; never report prose-only passes.
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target testing libraries (Vitest, Stryker, fast-check, Playwright, Maestro) are installed | `cat package.json \| jq '.dependencies, .devDependencies \| select(. != null) \| with_entries(select(.key \| match("vitest\|stryker\|fast-check\|playwright\|maestro")))'` | ... | Observed command exit code & stdout confirming target testing libraries (vitest, |
-| Existing test configurations, suites, or specifications exist in the workspace | `find tests/ src/ -name "*.test.ts" -o -name "*.spec.ts" -o -name "playwright.config.ts"` | ... | Observed command exit code & stdout confirming existing test configurations, suites, or |
+| Installed test/PBT/mutation runners | Read `package.json`, `pyproject.toml`, `Cargo.toml`, or `go.mod` | ... | Verified installed runner versions and exact test scripts |
+| Existing test suites & configs | Inspect `tests/`, `vitest.config.*`, `playwright.config.*`, `pytest.ini` | ... | Confirmed active test paths, fixtures, and browser/headless caps |
 
-## SOLVE Step 3: DECOMPOSE (Autonomous Testing Domain Slots)
+## SOLVE Step 3: DECOMPOSE
 Format: `n. ACTION | TARGET | CHECK`
 
-1. AUDIT | Analyze test coverage reports, mutation scores, and property-based test bounds | Verify that code coverage and mutation tests comply with configured quality gate criteria.
-2. GENERATE | Build automated BDD test specifications, mock stubs, or fast-check property-based suites | Ensure test stubs are registered under `tests/` matching BDD specifications prior to main code build.
-3. EXECUTE | Run local unit, integration, visual regression, or E2E mobile test suites | Confirm clean test passes on all endpoints, verify zero visual drift, and track execution status in the session graph.
+1. AUDIT | Existing suites, coverage gaps, and negative paths | Identify untested edge cases, invariants, and mutation blind spots without altering locked assertions.
+2. AUTHOR | Deterministic unit, PBT (`fast-check`/`Hypothesis`), or E2E specs under project test dirs | Prove each new test fails on a real defect and asserts observable behavior, not implementation-mirroring mocks.
+3. EXECUTE | Run local unit/PBT/mutation/E2E commands (`vitest`, `pytest`, `stryker`, `playwright` with `PLAYWRIGHT_HTML_OPEN=never`) | Verify zero leaked browser/daemon handles (`guardrail.md` Rule 15) and capture Schema v2 evidence.
 
-## Common Mistakes Checklist
+## Common Mistakes
 - **Green-suite goal hacking**: Rewriting assertions, expected outputs, snapshots/goldens, eval labels, skips, or scenarios to match the current implementation. Behavioral test oracles are requirement-locked; if the requirement is insufficient or contradictory, ask the user/product owner instead of changing the test.
-- **Testing implementation details instead of BDD specifications**: Writing fragile unit tests that couple tightly to private class internals instead of verifying functional BDD acceptance criteria.
-- **Ignoring Mutation or PBT verification**: Relying solely on raw code line coverage without running property-based or mutation testing, allowing low-assertion test cases to pass.
-- **Dangling test runner ports**: Failing to close headless browser contexts or database socket handles on test cleanup, leading to port collisions or memory leaks.
-- **Non-compliant test file naming**: Saving test specifications, configurations, or operations logs using CamelCase or spaces instead of strictly lowercase kebab-case (e.g., `tests/UserTest.ts` instead of `tests/user-test.ts`).
-
-### Step 1: Verify the testing framework configuration and project profile
-```bash
-cat .forgewright/project-profile.json
-cat package.json | grep -E "(vitest|stryker)"
-```
-```json
-    "vitest": "^1.6.0",
-    "@stryker-mutator/core": "^8.0.0"
-```
-
-### Step 2: Write a BDD-aligned property-based test under `tests/user-validation.test.ts`
-```typescript
-import { describe, it, expect } from 'vitest';
-import fc from 'fast-check';
-
-// Implementation target
-const isValidUsername = (username: string): boolean => {
-  return username.length >= 3 && username.length <= 15 && /^[a-z0-9-]+$/.test(username);
-};
-
-describe('Username Validation BDD-First Specs', () => {
-  // Scenario: String boundary checks using property-based testing (PBT)
-  it('should accept valid kebab-case strings and reject invalid inputs', () => {
-    fc.assert(
-      fc.property(fc.string({ minLength: 3, maxLength: 15 }), (input) => {
-        const result = isValidUsername(input);
-        if (/^[a-z0-9-]+$/.test(input)) {
-          expect(result).toBe(true);
-        } else {
-          expect(result).toBe(false);
-        }
-      })
-    );
-  });
-});
-```
-
-### Step 3: Run the test suites with Stryker mutation testing and generate quality audits
-```bash
-npx vitest run --coverage
-npx stryker run
-```
+- **Line Coverage Without Mutation/Negative Paths:** Shipping high-coverage tests that pass even when core branches or error rejections are inverted.
+- **Leaked Test Resources:** Leaving headless browsers, test servers, or DB sockets open after failures or timeouts.

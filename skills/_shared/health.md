@@ -252,25 +252,25 @@ bash -n "scripts/$SCRIPT"
 
 ## Implementation
 
-See `scripts/skill-health.sh` for the automated implementation.
+See `scripts/skills/skill-health.sh` for the automated implementation.
 
 ## Usage
 
 ```bash
 # Run all health checks
-./scripts/skill-health.sh
+./scripts/skills/skill-health.sh
 
 # Run specific check
-./scripts/skill-health.sh --check schema
-./scripts/skill-health.sh --check dependencies
-./scripts/skill-health.sh --check coverage
+./scripts/skills/skill-health.sh --check schema
+./scripts/skills/skill-health.sh --check dependencies
+./scripts/skills/skill-health.sh --check coverage
 
 # Generate report
-./scripts/skill-health.sh --report json
-./scripts/skill-health.sh --report markdown
+./scripts/skills/skill-health.sh --report json
+./scripts/skills/skill-health.sh --report markdown
 
 # Fix auto-fixable issues
-./scripts/skill-health.sh --fix
+./scripts/skills/skill-health.sh --fix
 ```
 
 ---

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import sqlite3
 import stat
+import sys
 import time
 
 from host_resources import MIB, inspect_process, memory_snapshot
@@ -22,9 +23,31 @@ class AdmissionError(RuntimeError):
     """Stable public diagnostic code."""
 
 
+def _canonicalize_macos_system_alias(path: Path) -> Path:
+    """Canonicalize macOS OS-level /tmp -> /private/tmp and /var -> /private/var prefixes.
+
+    Only the leading system alias component is rewritten when it genuinely
+    points to /private/<name>; any user-created symlink underneath remains
+    lexical and is still rejected by _redirected_path.
+    """
+    absolute = path.absolute()
+    if sys.platform != "darwin":
+        return absolute
+    parts = absolute.parts
+    if len(parts) >= 2 and parts[0] == "/" and parts[1] in {"tmp", "var"}:
+        alias_root = Path("/", parts[1])
+        expected_target = Path("/private", parts[1])
+        try:
+            if alias_root.is_symlink() and alias_root.resolve() == expected_target:
+                return Path("/private", *parts[1:])
+        except OSError:
+            return absolute
+    return absolute
+
+
 def _redirected_path(path: Path) -> bool:
     """Inspect lexical components before mkdir/resolve can follow redirection."""
-    path = path.absolute()
+    path = _canonicalize_macos_system_alias(path)
     for component in [*reversed(path.parents), path]:
         try:
             info = component.lstat()

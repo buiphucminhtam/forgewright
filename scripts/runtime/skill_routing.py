@@ -265,13 +265,35 @@ def excludes_motion_director(prompt: str) -> bool:
     return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in backend_terms)
 
 
+def _normalize_ascii_prompt(prompt: str) -> str:
+    text = unicodedata.normalize("NFD", prompt[:8192].casefold())
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return re.sub(r"[^\w]+", " ", text.replace("đ", "d")).strip()
+
+
+_CLAUSE_NEGATION_RE = re.compile(
+    r"(?:^|\b)(?:do\s+not|don\s+t|never|without|skip|khong|dung)\b"
+)
+
+
+def _has_non_negated_term(prompt: str, terms: tuple[str, ...]) -> bool:
+    """Match whole-word terms while ignoring clauses explicitly negated by the user."""
+    raw_clauses = re.split(
+        r"[,.;:\n!?]+|\b(?:but|however|nhung)\b", prompt[:8192], flags=re.IGNORECASE
+    )
+    for clause in raw_clauses:
+        normalized = _normalize_ascii_prompt(clause)
+        if not normalized or _CLAUSE_NEGATION_RE.search(normalized):
+            continue
+        if any(re.search(r"(?<!\w)" + term + r"(?!\w)", normalized) for term in terms):
+            return True
+    return False
+
+
 def requests_motion_director(prompt: str) -> bool:
     """Lazy-load motion-director only when motion/choreography/timing/reduced-motion is requested."""
     if excludes_motion_director(prompt):
         return False
-    text = unicodedata.normalize("NFD", prompt[:8192].casefold())
-    text = "".join(char for char in text if not unicodedata.combining(char))
-    text = re.sub(r"[^\w]+", " ", text.replace("đ", "d")).strip()
     terms = (
         "motion director",
         "motion concept",
@@ -299,16 +321,13 @@ def requests_motion_director(prompt: str) -> bool:
         "thiet ke chuyen dong",
         "hieu ung chuyen canh",
     )
-    return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in terms)
+    return _has_non_negated_term(prompt, terms)
 
 
 def requests_unslop_design(prompt: str) -> bool:
     """Detect UI design, design-planning, and unslop/redline requests so unslop is always applied."""
     if excludes_motion_director(prompt):
         return False
-    text = unicodedata.normalize("NFD", prompt[:8192].casefold())
-    text = "".join(char for char in text if not unicodedata.combining(char))
-    text = re.sub(r"[^\w]+", " ", text.replace("đ", "d")).strip()
     terms = (
         "unslop",
         "unslopping",
@@ -333,6 +352,121 @@ def requests_unslop_design(prompt: str) -> bool:
         "screen design",
         "wireframe",
         "wireframes",
+    )
+    return _has_non_negated_term(prompt, terms)
+
+
+def requests_level_designer(prompt: str) -> bool:
+    """Prioritize Level Designer when level layout, pacing, or encounter cues appear."""
+    text = _normalize_ascii_prompt(prompt)
+    terms = (
+        "level design",
+        "level designer",
+        "level layout",
+        "level pacing",
+        "level progression",
+        "level geometry",
+        "encounter design",
+        "map layout",
+        "dungeon layout",
+        "arena layout",
+        "blockout",
+        "greybox",
+        "graybox",
+        "whitebox",
+        "spawn points",
+        "checkpoint placement",
+        "thiet ke man choi",
+        "bo cuc man choi",
+    )
+    return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in terms)
+
+
+def requests_narrative_designer(prompt: str) -> bool:
+    """Prioritize Narrative Designer when story, dialogue, quest, or lore cues appear."""
+    text = _normalize_ascii_prompt(prompt)
+    terms = (
+        "narrative",
+        "narrative design",
+        "storyline",
+        "dialogue",
+        "dialogue tree",
+        "dialog tree",
+        "quest design",
+        "lore",
+        "worldbuilding",
+        "world building",
+        "branching story",
+        "cutscene script",
+        "character arc",
+        "cot truyen",
+        "hoi thoai",
+    )
+    return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in terms)
+
+
+def requests_game_audio(prompt: str) -> bool:
+    """Prioritize Game Audio Engineer when audio, SFX, music, or FMOD/Wwise cues appear."""
+    text = _normalize_ascii_prompt(prompt)
+    terms = (
+        "game audio",
+        "sound design",
+        "sound effects",
+        "sfx",
+        "fmod",
+        "wwise",
+        "adaptive music",
+        "dynamic music",
+        "spatial audio",
+        "foley",
+        "audio mix",
+        "soundtrack",
+        "am thanh game",
+        "hieu ung am thanh",
+    )
+    return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in terms)
+
+
+def requests_technical_artist(prompt: str) -> bool:
+    """Prioritize Technical Artist when asset/render pipeline, LOD, or draw-call cues appear."""
+    text = _normalize_ascii_prompt(prompt)
+    terms = (
+        "technical art",
+        "technical artist",
+        "tech art",
+        "asset pipeline",
+        "lod",
+        "lods",
+        "draw call",
+        "draw calls",
+        "render pipeline",
+        "frame budget",
+        "gpu profiling",
+        "rigging pipeline",
+        "texture budget",
+        "material pipeline",
+        "fbx import",
+        "gltf pipeline",
+        "shader pipeline",
+        "ky thuat my thuat",
+    )
+    return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in terms)
+
+
+def requests_vision_review(prompt: str) -> bool:
+    """Prioritize Vision Review when visual QA, reference fidelity, or visual audit cues appear."""
+    text = _normalize_ascii_prompt(prompt)
+    terms = (
+        "vision review",
+        "visual review",
+        "visual qa",
+        "visual audit",
+        "screenshot review",
+        "visual inspection",
+        "reference fidelity",
+        "visual diff",
+        "visual regression",
+        "kiem tra hinh anh",
     )
     return any(re.search(r"(?<!\w)" + term + r"(?!\w)", text) for term in terms)
 
@@ -477,9 +611,31 @@ def _contains_path(path: Path, root: Path) -> bool:
     return True
 
 
+def _canonicalize_macos_system_alias(path: Path) -> Path:
+    """Canonicalize macOS OS-level /tmp -> /private/tmp and /var -> /private/var prefixes.
+
+    Only the leading system alias component is rewritten when it genuinely
+    points to /private/<name>; any user-created symlink underneath remains
+    lexical and is still rejected by _redirected_path.
+    """
+    absolute = path.absolute()
+    if sys.platform != "darwin":
+        return absolute
+    parts = absolute.parts
+    if len(parts) >= 2 and parts[0] == "/" and parts[1] in {"tmp", "var"}:
+        alias_root = Path("/", parts[1])
+        expected_target = Path("/private", parts[1])
+        try:
+            if alias_root.is_symlink() and alias_root.resolve() == expected_target:
+                return Path("/private", *parts[1:])
+        except OSError:
+            return absolute
+    return absolute
+
+
 def _redirected_path(path: Path) -> bool:
     """Check lexical components before resolve erases symlinks or reparse points."""
-    path = path.absolute()
+    path = _canonicalize_macos_system_alias(path)
     for component in [*reversed(path.parents), path]:
         try:
             info = component.lstat()
@@ -533,7 +689,13 @@ def _verified_skill(skill_name: str, *, skills_root: Path) -> dict[str, str]:
 
 
 def classify_mode(prompt: str, configured_modes: set[str] | None = None) -> str | None:
-    """Classify a prompt without inventing or owning the configured mode map."""
+    """Legacy substring mode classifier retained only for backward compatibility.
+
+    Deprecated: callers should use ``route_skills()`` or
+    ``scripts.runtime.local_routing.select_mode()``, which enforce Unicode
+    word-boundary matching and fail-closed abstention instead of legacy
+    substring matching.
+    """
     text = (prompt or "").strip().lower()
     if not text:
         return None
@@ -706,7 +868,9 @@ def infer_game_engine(prompt: str, project_root: Path) -> str | None:
     text = prompt[:8192].casefold()
     native_hints = set()
     # Guard bare English collocations ('visual unity', 'unreal visuals') from hijacking engine selection
-    non_engine_unity = r"(?:visual|artistic|design|thematic|color|colour|compositional)\s+unity"
+    non_engine_unity = (
+        r"(?:visual|artistic|design|thematic|color|colour|compositional)\s+unity"
+    )
     non_engine_unreal = r"(?:looks?|feels?|seems?)\s+unreal|unreal\s+(?:visuals?|graphics|lighting|style)"
     cleaned_native = re.sub(non_engine_unity, " ", text)
     cleaned_native = re.sub(non_engine_unreal, " ", cleaned_native)
@@ -881,12 +1045,13 @@ def _select_mode_and_names(
         )
         and mode is None
         and auto_detect
+        and decision.get("reason") != "uncertain-or-policy-language"
         and (requests_motion_director(prompt) or requests_unslop_design(prompt))
         and "design" in candidates
     ):
-        unslop_only = requests_unslop_design(
+        unslop_only = requests_unslop_design(prompt) and not requests_motion_director(
             prompt
-        ) and not requests_motion_director(prompt)
+        )
         selected_mode = "design"
         selected_source = "local-rules"
         decision = dict(
@@ -977,6 +1142,23 @@ def _apply_game_engine_selection(
         except (OSError, ValueError, UnicodeError) as error:
             return selected_names, str(error)
     if game_engine is None:
+        if selected_mode == "game-build" and auto_detect and engine_auto:
+            ordered = [
+                name
+                for name in selected_names
+                if (name not in ENGINE_SKILLS and name not in ALL_COMPANION_SKILLS)
+                or _enabled_value(settings.get(name, {}), name) == "true"
+            ]
+            art_index = next(
+                (i for i, name in enumerate(ordered) if name == "art-director"), -1
+            )
+            insertion = art_index + 1 if art_index >= 0 else len(ordered)
+            for common in ("game-engineer", "ui-designer"):
+                if common in ordered:
+                    ordered.remove(common)
+                    ordered.insert(insertion, common)
+                    insertion += 1
+            return ordered, None
         return selected_names, None
     if selected_mode != "game-build":
         return selected_names, "game engine selector requires game-build mode"
@@ -1056,6 +1238,13 @@ def _verify_and_order_skills(
         ):
             continue
         if (
+            name == "animation-engineer"
+            and enabled != "true"
+            and auto_detect
+            and not requests_game_animation(prompt)
+        ):
+            continue
+        if (
             name == "unslop"
             and selected_mode != "design"
             and enabled != "true"
@@ -1079,7 +1268,11 @@ def _verify_and_order_skills(
         if vfx is not None:
             verified.remove(vfx)
             art_index = next(
-                (i for i, skill in enumerate(verified) if skill["name"] == "art-director"),
+                (
+                    i
+                    for i, skill in enumerate(verified)
+                    if skill["name"] == "art-director"
+                ),
                 -1,
             )
             verified.insert(art_index + 1, vfx)
@@ -1107,6 +1300,48 @@ def _verify_and_order_skills(
                     -1,
                 )
             verified.insert(anchor + 1, anim)
+    if auto_detect:
+        boosted_anchors = [
+            skill["name"]
+            for skill in verified
+            if skill["name"] == "art-director"
+            or (skill["name"] == "game-asset-vfx" and requests_game_vfx(prompt))
+            or (
+                skill["name"] == "animation-engineer"
+                and requests_game_animation(prompt)
+            )
+        ]
+        boost_specs = (
+            ("level-designer", requests_level_designer),
+            ("narrative-designer", requests_narrative_designer),
+            ("game-audio-engineer", requests_game_audio),
+            ("technical-artist", requests_technical_artist),
+            ("vision-review", requests_vision_review),
+        )
+        for skill_name, predicate in boost_specs:
+            if not predicate(prompt):
+                continue
+            target = next(
+                (skill for skill in verified if skill["name"] == skill_name), None
+            )
+            if target is None:
+                continue
+            verified.remove(target)
+            anchor = -1
+            for anchor_name in reversed(boosted_anchors):
+                found = next(
+                    (
+                        i
+                        for i, skill in enumerate(verified)
+                        if skill["name"] == anchor_name
+                    ),
+                    None,
+                )
+                if found is not None:
+                    anchor = found
+                    break
+            verified.insert(anchor + 1, target)
+            boosted_anchors.append(skill_name)
     return verified
 
 
@@ -1118,7 +1353,10 @@ def _apply_context_budget(
     estimated_used = 0
     estimates = [_estimate_overlay_tokens(skill) for skill in capped]
     for skill, estimated_tokens in zip(capped, estimates):
-        if description_budget == 0 or estimated_used + estimated_tokens > description_budget:
+        if (
+            description_budget == 0
+            or estimated_used + estimated_tokens > description_budget
+        ):
             break
         enriched = dict(skill)
         enriched["estimated_tokens"] = estimated_tokens

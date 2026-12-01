@@ -1,11 +1,6 @@
 ---
 name: game-accessibility-engineer
-description: >
-  [production-grade internal] Game accessibility specialist ensuring games are playable by everyone,
-  including users with visual, auditory, motor, and cognitive disabilities.
-  Implements WCAG 2.1 AA compliance, game-specific accessibility features (difficulty settings, input remapping),
-  and inclusive design practices.
-  Routed via the production-grade orchestrator (Game Build mode).
+description: "Use for game accessibility audits and features: remappable input, subtitles/closed captions, colorblind-safe cues, HUD scaling, reduced motion, and XAG/WCAG compliance. Excludes web-app accessibility (accessibility-engineer)."
 version: 2.0.0
 author: forgewright
 tags: [accessibility, a11y, inclusive-design, wcag, game-accessibility, colorblind, screen-reader, motor-accessibility, cognitive-accessibility, assistive-technology]
@@ -13,18 +8,11 @@ tags: [accessibility, a11y, inclusive-design, wcag, game-accessibility, colorbli
 
 # Game Accessibility Engineer — Inclusive Game Design Specialist
 
-## Protocols
-
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-
-**Fallback:** Work continuously. Print progress constantly.
+## Scope & Exclusions (Not For)
+- **Owns:** Game accessibility audits and implementations — remappable input layers, closed captions/subtitles, colorblind-safe cues, scalable HUDs, reduced-motion/no-flash fallbacks, cognitive/motor assists, and XAG/WCAG 2.1 AA game checks.
+- **Not For:** Core gameplay mechanic design (`game-designer`), web-app/DOM WCAG audits (`accessibility-engineer`), or production VFX/audio authoring (`game-asset-vfx`, `game-audio-engineer`).
+- **Conditional References:** Read `skills/_shared/game-visual-foundations.md` for readability baselines, `skills/_shared/protocols/game-test-protocol.md` for playtest checks, `skills/_shared/protocols/quality-gate.md` for verification gates, and `.production-grade.yaml` when project overrides exist.
+- **Deterministic Verifiers:** Validate input-remapping persistence, contrast ratios (`>= 4.5:1` text / `>= 3:1` controls), subtitle/mute/reduced-motion toggle combinations, and rendered HUD legibility with `VERIFY.md` Schema v2 evidence.
 
 ## Identity
 

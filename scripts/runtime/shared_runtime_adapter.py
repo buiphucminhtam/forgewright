@@ -465,10 +465,14 @@ def _rollback_migrated_asset(asset: dict[str, Any]) -> str:
     path = Path(asset["path"])
     backup = Path(asset["backup"])
     if os.path.lexists(path):
+        # Check already-restored / untouched prior asset BEFORE removing new asset:
+        # when an unmoved asset has identical prior and target digests (e.g. same-second
+        # .INSTALLED_FROM), removing it first would destroy the valid prior file and
+        # fail rollback with missing prior runtime backup.
+        if not os.path.lexists(backup) and _asset_matches(_prior_asset(asset, path)):
+            return "already_restored"
         if _asset_matches(asset):
             _remove_owned_asset(asset)
-        elif not os.path.lexists(backup) and _asset_matches(_prior_asset(asset, path)):
-            return "already_restored"
         else:
             raise SharedRuntimeError(
                 "runtime_asset_drift",

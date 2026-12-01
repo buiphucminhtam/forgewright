@@ -49,21 +49,21 @@ From the ADRs, determine and document:
 
 ## 1.3 — Clarify Ambiguities
 
-Use notify_user for anything not covered in the architect's output (batch into 1-2 calls max):
+Ask the user concise structured questions only for material unknowns not covered by the architect's output (batch into 1-2 turns max):
 
 1. **Implementation preferences** — Specific ORM/library preferences? Existing codebase conventions?
 2. **Priority ordering** — Which services are MVP-critical vs can-wait?
 3. **External service accounts** — Any third-party API keys/SDKs needed? (Stripe, SendGrid, Twilio, etc.)
 4. **Feature flag provider** — LaunchDarkly, Unleash, ConfigCat, or env-var based?
 
-**Present the Implementation Plan to user via notify_user for approval before proceeding.**
+**Present the Implementation Plan to the user for approval before proceeding.**
 
 ## Validation Loop
 
 Before moving to Phase 2:
 - All mandatory inputs have been read and parsed
 - Implementation Plan document is written to `.forgewright/software-engineer/implementation-plan.md`
-- User has approved the plan via notify_user
+- User has approved the plan
 - Ambiguities have been resolved or documented with chosen defaults
 
 ## Quality Bar

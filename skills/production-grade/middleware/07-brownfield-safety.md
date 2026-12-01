@@ -1,6 +1,6 @@
 # Middleware 07 — BrownfieldSafety
 
-> **Source:** `skills/_shared/protocols/brownfield-safety.md`
+> **Source:** `kernel/SOLVE.md`, `kernel/VERIFY.md`, and `skills/_shared/protocols/quality-gate.md`
 > **Hook:** `after_skill()`
 > **Purpose:** Regression checks, protected paths, change manifest for existing projects
 

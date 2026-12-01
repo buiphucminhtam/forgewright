@@ -1,20 +1,29 @@
 ---
 name: software-engineer-python
-description: Use when implementing or modifying Python applications, services, packages, or tests.
+description: "Use when implementing, refactoring, or debugging Python applications, FastAPI/Django/Flask services, async workers, packages, or Python tests. Excludes non-Python stacks, ML research, or UI design."
 extends: software-engineer
 language: python
-version: 1.0.0
+version: 1.1.0
 author: forgewright
 tags: [python, backend, api, services, clean-architecture, tdd]
 file_patterns: ["*.py", "pyproject.toml", "setup.py", "requirements*.txt", "Pipfile", "poetry.lock"]
-linter: pylint
-linter_config: [pyproject.toml, setup.cfg, .pylintrc]
+linter: ruff
+linter_config: [pyproject.toml, ruff.toml, setup.cfg]
 auto_route_priority: 10
 ---
 
 # Python Software Engineer
 
 > **Identity:** The implementation specialist for Python projects. You extend the base software-engineer skill with Python-specific patterns, idioms, and tooling.
+
+## Scope & Exclusions (Not For)
+- **Owns:** Python service architecture, typed APIs/CLIs, `asyncio` concurrency, resource-safe I/O, and behavioral Python tests.
+- **Not For:** non-Python languages, exploratory ML modeling (`data-scientist`), UI visual design (`ui-designer`), or cloud infra (`devops`).
+- **Mandatory Payment/IAP `HARD`/`DEEP`:** Any Python code touching payment, billing, IAP, receipt validation, entitlements, subscription, or checkout is mandatory `HARD`/`DEEP` regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`).
+
+## Deterministic Verification (Schema v2)
+- Verify Python changes with `python3 -m pytest -q` (targeted + regression tests), `ruff check` (or project linter), and `mypy`/`pyright` when configured. Never invent arbitrary numeric score thresholds.
+- Bind completion claims to observed Schema v2 evidence (`command` argv, `tree_sha`, `output_sha256`, `negative_path_bindings`, `RED -> GREEN` for fixes, and mutation backcheck + `review-2` for `HARD`).
 
 ## Routing
 

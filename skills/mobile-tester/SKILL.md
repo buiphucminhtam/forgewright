@@ -1,18 +1,18 @@
 ---
 name: mobile-tester
-description: >
-  [production-grade internal] AI-powered mobile device testing specialist.
-  Connects to Android (ADB) and iOS (WebDriverAgent) devices to automatically
-  write and execute UI test cases using vision-based AI (Midscene.js) AND 
-  deterministic code-based automation (Appium/WebdriverIO).
-  Activated when user wants to test on real mobile devices.
-  Routed via the production-grade orchestrator.
+description: "Use when testing iOS or Android apps on real devices, simulators, or emulators using Maestro, Appium/WebdriverIO, or Midscene.js vision flows. Excludes mobile app feature coding (mobile-engineer) and backend unit testing (qa-engineer)."
 version: 1.2.0
 author: forgewright
 tags: [mobile-testing, android, ios, midscene, adb, wda, vision-testing, e2e, appium, webdriverio]
 ---
 
 # Mobile Tester — AI-Powered Device Testing Specialist v1.2
+
+## Scope, Verifiers & Gates
+- **Owns:** Real-device, simulator, and local-emulator mobile E2E testing across Android (ADB) and iOS (WebDriverAgent/simctl) via Maestro YAML flows, Appium/WebdriverIO, and Midscene.js vision checks.
+- **Not For:** Mobile app implementation (`mobile-engineer`), backend/web unit/API QA (`qa-engineer`), or browser-only testing.
+- **Mandatory Payment / IAP `HARD` Gate:** Any test plan or verification touching IAP, StoreKit/Play Billing sandbox purchases, receipt validation, subscriptions, entitlements, or checkout is mandatory **`HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`) — requiring contract/runtime/E2E negative-path assertions (declined/cancelled/duplicate/tampered receipts) and independent keyless `review-2`.
+- **Deterministic Verifiers:** Verify device readiness (`adb devices`, `xcrun simctl list`), execute deterministic Maestro/Appium flows first, offload large screenshots/traces to local files instead of chat context, and record `VERIFY.md` Schema v2 evidence (`tree_sha`, negative paths, cleanup).
 
 ## Identity
 
@@ -117,12 +117,11 @@ cat .env.midscene | grep API_KEY
 4. **Setup Script (if needed):**
 ```bash
 # Run mobile test setup if not configured
-bash scripts/mobile-test-setup.sh
+bash scripts/testing/mobile-test-setup.sh
 
-# If no physical device is connected, initialize local headless emulator:
-bash scripts/setup-local-emulators.sh
-bash scripts/start-emulator.sh
-
+# If no physical device is connected, initialize and launch local emulator:
+bash scripts/testing/setup-local-emulators.sh
+node scripts/testing/run-local-emulator.mjs
 ```
 
 **Output:** Device connection report, environment readiness status

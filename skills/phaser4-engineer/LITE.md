@@ -1,21 +1,18 @@
 ---
 name: phaser4-engineer
-description: Use when building Phaser 4 2D browser games, sprite animations, scene input, physics or lifecycle; preserve legacy Phaser 3 pins with their existing specialist.
-version: 1.0.0
+description: Use when building Phaser 4 2D browser games, sprite animations, Beam renderer effects, scene input, physics, or lifecycle; excludes legacy Phaser 3 pins (phaser3-engineer) and 3D WebGL (threejs-engineer).
+version: 1.1.0
 ---
 
 # Phaser 4 Engineer (LITE)
 
-1. GROUND: inspect package/lockfile, camera/input and project conventions. Reference pin: 4.2.1; never assume v3 snippets prove v4 compatibility.
-2. DECOMPOSE: keep serializable rules outside thin Scenes; map required journeys/screens/states to wireframes, approved concepts, UI components and asset IDs.
-3. IMPLEMENT: physics velocity is already integrated by Arcade; reset pooled bodies. Sprites share frame/anchor/scale and required animation names. Use project tokens/Style DNA, actual camera scale and relevant UI states; menus own focus and gameplay input.
-4. VERIFY: compile against the pin, exercise real public input, inspect rendered evidence and prove restart/cleanup. Remove exact owned listeners and resources once. Follow the existing studio and game-test protocols; do not turn a prototype into production approval.
+## Scope & Exclusions (Not For)
+- **Owns:** Phaser 4 (`phaser@4.x`, reference pin `4.2.1`) 2D browser games, thin Scenes, Arcade/Matter physics, sprite-atlas animation, Beam renderer Filters/RenderNodes, input mapping, and shutdown cleanup.
+- **Not For:** Existing Phaser 3 projects (`phaser3-engineer` — do not auto-upgrade), 3D WebGL (`threejs-engineer`), or GDD/art direction (`game-designer`, `art-director`).
 
-Use the managed browser/session governor before server/browser effects. Reuse pages; missing telemetry or uncertain cleanup remains UNVERIFIED. Reference mechanics and approved creative deltas have separate evidence; a passing test does not prove fun or device performance.
-
-Read SKILL.md and the fixture README for the complete handoff. Existing Phaser 3 projects do not auto-upgrade.
-
-For feel changes consume the designer's [action card](../game-designer/references/game-feel.md):
-verify pointer mapping after resize, preview/commit/cancel, input acceptance and
-return-to-control. Convert time units once; frame pacing uses raw elapsed
-observations, not smoothed delta as a latency claim. No universal buffer or shake.
+## Domain Actions & Verifiers
+1. GROUND | Inspect `package.json`/lockfile, camera/input, and studio handoff | Compile against the actual Phaser 4 pin (`4.2.1`); never assume v3 snippets work in v4.
+2. DECOMPOSE | Keep serializable gameplay state outside thin Scenes | Map screens/states to approved wireframes, Style DNA, UI components, and asset IDs; prototypes cannot certify production art.
+3. IMPLEMENT | Arcade integrates velocity (do not multiply by delta twice); reset pooled bodies; menus own focus | Load trimmed atlases (`this.load.atlas`/`aseprite`) with locked foot anchors + 1–2px bleed; guard `this.anims.exists(key)`; never grant rewards inside `ANIMATION_COMPLETE` or tweens.
+4. VFX & HANDOFF | Pool emitters with active admission caps and use Phaser 4 Beam renderer Filters/RenderNodes (never legacy Phaser 3 `PostFXPipeline`) | Pair with [animation-engineer](../animation-engineer/LITE.md) for 2D animation and [game-asset-vfx](../game-asset-vfx/LITE.md) for shaders/VFX.
+5. FEEL & VERIFY | Consume the [action card](../game-designer/references/game-feel.md); verify pointer mapping after resize, raw elapsed pacing (not smoothed delta), exact listener/timer cleanup on `SHUTDOWN`, `python3 scripts/art-direction/sprite-anim-qc.py` for sprites, and `runGameTest`/`createGameBrowser` under the admission governor | Record `VERIFY.md` Schema v2 evidence; missing telemetry or cleanup proof stays `UNVERIFIED`.

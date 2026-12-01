@@ -1,12 +1,7 @@
 ---
 name: strategic-compaction
-description: >
-  Detects logical breakpoints in conversations where context compaction makes sense.
-  Fires automatically at session end to evaluate context state. Triggers include:
-  research milestone completion ("ok", "clear", "got it"), failed approaches (3+ attempts),
-  complex changes (5+ files), architecture decisions, and context saturation (>30 tool calls).
-  Use proactively to preserve progress before context overflow.
-version: 0.1.0
+description: "Use when evaluating conversation milestones for context compaction, preventing context-window saturation, preserving PLAN_LOCKED handoff invariants, or running memory hygiene. Excludes mid-thought edits or casual replies."
+version: 1.1.0
 author: forgewright
 tags: [context-management, compaction, memory, session-optimization]
 ---
@@ -14,6 +9,14 @@ tags: [context-management, compaction, memory, session-optimization]
 # Strategic Compaction
 
 > Detects when to compact context to preserve progress and prevent overflow.
+
+## Scope & Exclusions (Not For)
+- **Owns:** logical breakpoint detection (research completion, design lock, failed-approach reset, context saturation), invariant-preserving summary checklists, and invoking `scripts/memory/memory-hygiene.sh` for stale memory GC.
+- **Not For:** interrupting mid-edit work, auto-mutating framework files, deleting active task evidence, or running speculative compactions on trivial acknowledgments.
+
+## Deterministic Verification
+- Verify memory hygiene directly via `bash scripts/memory/memory-hygiene.sh` (takes no CLI flags; reports before/after observation counts and GC results).
+- Verify compaction trigger logic changes via `bash skills/strategic-compaction/evals/run-tests.sh` (`kernel/VERIFY.md` Schema v2 observed exit code).
 
 ## Identity
 

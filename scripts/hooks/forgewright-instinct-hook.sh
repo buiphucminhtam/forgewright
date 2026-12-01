@@ -29,10 +29,12 @@ else
     INSTINCTS_DIR="${WORKSPACE_ROOT}/.forgewright/instincts"
 fi
 
+# Security: resolve observer.mjs strictly from the trusted framework install
+# or this hook's own repository directory — never execute an arbitrary workspace file.
 OBSERVER_EXE=""
-if [[ -f "${INSTINCTS_DIR}/observer.mjs" ]]; then
-    OBSERVER_EXE="${INSTINCTS_DIR}/observer.mjs"
-elif [[ -n "${REPO_INSTINCTS_DIR}" && -f "${REPO_INSTINCTS_DIR}/observer.mjs" ]]; then
+if [[ -f "${FORGEWRIGHT_INSTALL}/instincts/observer.mjs" && ! -L "${FORGEWRIGHT_INSTALL}/instincts/observer.mjs" ]]; then
+    OBSERVER_EXE="${FORGEWRIGHT_INSTALL}/instincts/observer.mjs"
+elif [[ -n "${REPO_INSTINCTS_DIR}" && -f "${REPO_INSTINCTS_DIR}/observer.mjs" && ! -L "${REPO_INSTINCTS_DIR}/observer.mjs" ]]; then
     OBSERVER_EXE="${REPO_INSTINCTS_DIR}/observer.mjs"
 fi
 

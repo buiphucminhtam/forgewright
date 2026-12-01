@@ -75,7 +75,7 @@ superseded_by: null
 | # | Pattern | Bad Example | Fixed |
 |---|---------|------------|-------|
 | 26 | **No CoT for logic task** | "which approach is better?" | "Think through both approaches step by step before recommending" |
-| 27 | **Adding CoT to reasoning models** | "think step by step" sent to o1/o3 | Remove it — reasoning models think internally, CoT degrades output |
+| 27 | **Adding CoT to reasoning models** | "think step by step" sent to internal-reasoning models | Remove it — reasoning-class models think internally, CoT degrades output |
 | 28 | **Expecting inter-session memory** | "you already know my project" | Always re-provide the Memory Block in every new session |
 | 29 | **Contradicting prior work** | New prompt ignores earlier architecture | Include Memory Block with all established decisions |
 | 30 | **No grounding rule for factual tasks** | "summarize what experts say about X" | "Use only information you are highly confident is accurate. Say [uncertain] if not." |

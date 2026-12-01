@@ -91,7 +91,7 @@ docker run \
 
 ## Integration Points
 
-1. **scripts/worktree-manager.sh** — Add resource limit flags to worker processes
+1. **scripts/runtime/worktree-manager.sh** — Add resource limit flags to worker processes
 2. **parallel-dispatch/SKILL.md** — Add bulkhead checks in worker dispatch
 
 ## Worker Resource Limits

@@ -10,6 +10,7 @@ import re
 import shlex
 import stat
 import subprocess
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -841,9 +842,24 @@ def _save_stat_cache(workspace: Path, cache: dict[str, list[Any]]) -> None:
         if len(cache) > 16384:
             return
         payload = json.dumps(cache, separators=(",", ":"), sort_keys=True)
-        tmp_file = cache_dir / f".fingerprint-stat-cache.{os.getpid()}.tmp"
-        tmp_file.write_text(payload, encoding="utf-8")
-        os.replace(tmp_file, cache_file)
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=".fingerprint-stat-cache.", suffix=".tmp", dir=str(cache_dir)
+        )
+        tmp_file = Path(tmp_name)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(payload)
+                handle.flush()
+            if cache_file.exists() and cache_file.is_symlink():
+                tmp_file.unlink(missing_ok=True)
+                return
+            os.replace(tmp_file, cache_file)
+        except OSError:
+            try:
+                tmp_file.unlink(missing_ok=True)
+            except OSError:
+                pass
+            return
         try:
             _MEMORY_STAT_CACHE[str(cache_file)] = (
                 cache_file.lstat().st_mtime_ns,
@@ -877,6 +893,7 @@ def _actual_record(
             mode,
             info.st_size,
             info.st_mtime_ns,
+            info.st_ctime_ns,
             info.st_ino,
             info.st_dev,
         ]
@@ -888,12 +905,12 @@ def _actual_record(
             cached = stat_cache.get(relative)
             if (
                 isinstance(cached, list)
-                and len(cached) == 6
-                and cached[:5] == sig
-                and isinstance(cached[5], str)
-                and len(cached[5]) == 64
+                and len(cached) == 7
+                and cached[:6] == sig
+                and isinstance(cached[6], str)
+                and len(cached[6]) == 64
             ):
-                return f"worktree|{relative}|{mode:o}|file|{cached[5]}"
+                return f"worktree|{relative}|{mode:o}|file|{cached[6]}"
         digest = hashlib.sha256()
         with path.open("rb") as stream:
             while chunk := stream.read(1024 * 1024):
@@ -1054,6 +1071,7 @@ def worktree_fingerprint(
     records_out: dict[str, str] | None = None,
     excluded_paths: Iterable[str] = (),
     content_records_out: list[str] | None = None,
+    use_disk_cache: bool = True,
 ) -> str:
     """Hash HEAD plus staged/unstaged tracked, untracked, and ignored source state.
 
@@ -1140,7 +1158,7 @@ def worktree_fingerprint(
             or _run_git(workspace, ["rev-parse", "HEAD"], check=True).decode().strip()
         )
         now_ns = time.time_ns()
-        stat_cache = _load_stat_cache(workspace)
+        stat_cache = _load_stat_cache(workspace) if use_disk_cache else None
         cache_dirty = [False]
         index_records = []
         index_metadata: dict[str, str] = {}
@@ -1208,7 +1226,7 @@ def worktree_fingerprint(
                     parts = record.split("|", 2)
                     diagnostic_path = parts[1] if len(parts) > 1 else relative
                     records_out[diagnostic_path] = record
-        if cache_dirty[0]:
+        if use_disk_cache and stat_cache is not None and cache_dirty[0]:
             _save_stat_cache(workspace, stat_cache)
         for relative in sorted(set(submodule_paths)):
             if normalize_relative(relative) in ("", "."):
@@ -1224,7 +1242,7 @@ def worktree_fingerprint(
                 gitlink = index_metadata.get(relative, "").split(" ")
                 nested = "UNINIT:" + (gitlink[1] if len(gitlink) > 1 else "")
             else:
-                nested = worktree_fingerprint(submodule)
+                nested = worktree_fingerprint(submodule, use_disk_cache=use_disk_cache)
             submodule_record = f"submodule|{relative}|{nested}"
             records.append(submodule_record)
             if content_records_out is not None:
@@ -1243,7 +1261,9 @@ def worktree_fingerprint(
         return f"GITERR:{hashlib.sha256(str(error).encode()).hexdigest()}"
 
 
-def worktree_fingerprints(workspace: Path) -> tuple[str, str | None]:
+def worktree_fingerprints(
+    workspace: Path, *, use_disk_cache: bool = True
+) -> tuple[str, str | None]:
     """Return the exact tree fingerprint and its HEAD/index-free content digest.
 
     The content digest covers the same tracked, untracked, ignored, and
@@ -1253,7 +1273,11 @@ def worktree_fingerprints(workspace: Path) -> tuple[str, str | None]:
     the exact fingerprint is not a Git ``TREE`` fingerprint.
     """
     content_records: list[str] = []
-    tree = worktree_fingerprint(workspace, content_records_out=content_records)
+    tree = worktree_fingerprint(
+        workspace,
+        content_records_out=content_records,
+        use_disk_cache=use_disk_cache,
+    )
     if not tree.startswith("TREE:"):
         return tree, None
     digest = hashlib.sha256(b"content-v1\0")
@@ -1265,9 +1289,11 @@ def worktree_fingerprints(workspace: Path) -> tuple[str, str | None]:
     return tree, f"CONTENT:{digest.hexdigest()}"
 
 
-def worktree_content_fingerprint(workspace: Path) -> str | None:
+def worktree_content_fingerprint(
+    workspace: Path, *, use_disk_cache: bool = True
+) -> str | None:
     """Return only the HEAD/index-free content digest of ``workspace``."""
-    return worktree_fingerprints(workspace)[1]
+    return worktree_fingerprints(workspace, use_disk_cache=use_disk_cache)[1]
 
 
 def changed_files(workspace: Path) -> list[str]:

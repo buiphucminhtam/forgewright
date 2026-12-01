@@ -785,3 +785,28 @@ def test_running_recovery_requires_independently_bound_runtime_roots(
         )
 
     assert bm.load_json(progress)["transaction_id"] == transaction["transaction_id"]
+
+
+def test_rollback_migrated_asset_preserves_untouched_identical_digest_prior(
+    bm,
+    tmp_path: Path,
+):
+    """Regression: when an unmoved asset has identical prior & target digests,
+    rollback must return already_restored rather than deleting it and failing."""
+    adapter = importlib.import_module("shared_runtime_adapter")
+    target = tmp_path / ".INSTALLED_FROM"
+    target.write_text("/repo\n", encoding="utf-8")
+    digest = adapter._file_digest(target)
+    mode = target.lstat().st_mode & 0o7777
+    asset = {
+        "kind": "file",
+        "path": str(target),
+        "backup": str(tmp_path / ".INSTALLED_FROM.prior-never-moved"),
+        "tombstone": str(tmp_path / ".INSTALLED_FROM.tombstone"),
+        "digest": digest,
+        "mode": mode,
+        "before_digest": digest,
+        "before_mode": mode,
+    }
+    assert adapter._rollback_migrated_asset(asset) == "already_restored"
+    assert target.read_text(encoding="utf-8") == "/repo\n"

@@ -17,10 +17,10 @@ superseded_by: null
 
 ## RULE 1: NEVER Ask Open-Ended Questions
 
-**NEVER output text expecting the user to type.** Every user interaction MUST use `notify_user` with numbered predefined options in markdown format. Users read the options and respond with their choice.
+**NEVER output text expecting the user to type.** Every user interaction MUST use the host's structured user-prompt tool or numbered markdown options so users can reply with a single selection.
 
 **WRONG:** "What do you think?" / "Do you approve?" / "Any feedback?"
-**RIGHT:** Use notify_user with 2-4 numbered options + "Chat about this" as last option.
+**RIGHT:** Present 2-4 numbered options + "Chat about this" as last option.
 
 **Format:**
 ```
@@ -45,7 +45,7 @@ Work continuously until task complete or user intervenes. Never ask "should I co
 
 ## RULE 5: Real-Time Progress Updates
 
-Constantly communicate progress via `task_boundary` status updates. Never go silent.
+Constantly communicate progress via the host's native status/progress updates. Never go silent.
 ```
 ━━━ [Phase/Task Name] ━━━━━━━━━━━━━━━━━━━━━━
 
@@ -62,4 +62,4 @@ Summary: [what was produced]
 1. Default to sensible choices — minimize questions
 2. Self-resolve issues — debug and fix before asking user
 3. Report decisions made, don't ask for permission on minor choices
-4. Only use notify_user for major decisions or approval gates
+4. Only prompt the user interactively for major decisions or approval gates

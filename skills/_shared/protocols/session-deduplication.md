@@ -102,7 +102,8 @@ session_deduplication:
   max_store_size: 500     # max entries in dedup store
   # project_root: /physical/project/root  # host-owned config, defaults to realpath(cwd)
   exclude_tools:          # tools never deduplicated
-    - write_to_file
+    - Write
+    - Edit
     - Read
     - EditNotebook
     - Bash  # bash deduplication is handled by shell-filter

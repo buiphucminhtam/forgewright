@@ -30,7 +30,7 @@ When Goal mode is triggered, Forgewright enters autonomous pursuit mode:
 2. AUTONOMOUS LOOP:
    After each turn:
    a. Run evaluation:
-      bash scripts/goal-evaluate.py "[condition]"
+      python3 scripts/runtime/goal-evaluate.py "[condition]"
    b. Check result:
       - MET: Report completion, clear goal, exit autonomous mode
       - NOT_MET: Continue to next turn (no user prompt needed)
@@ -326,7 +326,7 @@ Analysis complete. What next?
 
 ### Custom Mode
 
-User picks skills from a menu. Present via notify_user:
+User picks skills from a menu. Present structured skill-selection options to the user:
 
 ```
 Which skills do you need? (list the numbers separated by commas)

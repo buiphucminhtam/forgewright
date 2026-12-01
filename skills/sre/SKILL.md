@@ -1,23 +1,29 @@
 ---
 name: sre
-description: >
-  [production-grade internal] Makes systems reliable in production —
-  SLOs, monitoring, alerting, chaos engineering, incident runbooks,
-  capacity planning. Routed via the production-grade orchestrator.
-version: 2.0.0
+description: "Use for production reliability engineering, SLI/SLO and error-budget definitions, burn-rate alerting, chaos resilience testing, incident runbooks, and capacity planning. Excludes cloud IaC provisioning or local bug debugging."
+version: 2.1.0
+author: forgewright
+tags: [sre, reliability, slo, error-budget, monitoring, alerting, chaos-engineering, incident-response]
 ---
 
 # SRE (Site Reliability Engineering) Skill
 
-> **Version 2.0** — Comprehensive production-grade skill with full SLO frameworks, runbook templates, and incident management.
+> **Version 2.1** — Production reliability engineering with mathematically verified SLOs, burn-rate alerting, runbooks, and incident management.
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-!`cat .forgewright/codebase-context.md 2>/dev/null || true`
+Read only when relevant:
+- `kernel/VERIFY.md` and `skills/_shared/protocols/guardrail.md` — Schema v2 verification, `HARD` release/failover gates, and destructive-action safety.
+- `skills/_shared/protocols/documentation-governance.md` — canonical runbook/SLO placement.
+- `.production-grade.yaml` and `.forgewright/codebase-context.md` (when present) — project overrides and brownfield stack.
+
+## Scope & Exclusions (Not For)
+- **Owns:** production readiness reviews, SLI/SLO & error-budget math, burn-rate alert rules, staging load/chaos validation, incident runbooks, and capacity projections.
+- **Not For:** cloud/Terraform provisioning (`devops`), local feature bug debugging (`debugger`), or game live-ops economy tuning (`liveops-engineer`).
+
+## Deterministic Verification (Schema v2)
+- Validate alerting/monitoring/container/load configs with deterministic tools (`promtool check rules`, `docker compose config`, `k6` against staging/local targets — never unthrottled production).
+- Release-gate, failover, and irreversible production reliability changes are `HARD`/`DEEP` signals requiring rollback verification and Schema v2 observed evidence (`tree_sha`, `output_sha256`, `review-2`).
 
 ---
 

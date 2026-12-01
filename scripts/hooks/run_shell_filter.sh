@@ -19,13 +19,40 @@ detect_compressor() {
         return
     fi
 
-    # Check settings.env if exists
+    # Check settings.env if exists (safe allowlisted key-value extraction — never source)
     local settings_file="${FORGEWRIGHT_DIR:-.}/.forgewright/settings.env"
-    if [[ -f "$settings_file" ]]; then
-        # shellcheck source=/dev/null
-        source "$settings_file" 2>/dev/null || true
-        if [[ -n "${SHELL_COMPRESSOR:-}" ]]; then
-            echo "$SHELL_COMPRESSOR"
+    if [[ -f "$settings_file" && ! -L "$settings_file" ]]; then
+        local parsed_compressor=""
+        local line=""
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            line="${line%$'\r'}"
+            line="${line#"${line%%[![:space:]]*}"}"
+            [[ -z "$line" || "$line" == \#* ]] && continue
+            if [[ "$line" == export[[:space:]]* ]]; then
+                line="${line#export}"
+                line="${line#"${line%%[![:space:]]*}"}"
+            fi
+            if [[ "$line" == SHELL_COMPRESSOR=* ]]; then
+                local val="${line#SHELL_COMPRESSOR=}"
+                if [[ "$val" == \"*\"* ]]; then
+                    val="${val#\"}"
+                    val="${val%%\"*}"
+                elif [[ "$val" == \'*\'* ]]; then
+                    val="${val#\'}"
+                    val="${val%%\'*}"
+                else
+                    val="${val%%#*}"
+                    val="${val%"${val##*[![:space:]]}"}"
+                fi
+                case "$val" in
+                    rtk|chop|snip|ctx|tkill|forgewright-shell-filter)
+                        parsed_compressor="$val"
+                        ;;
+                esac
+            fi
+        done < "$settings_file"
+        if [[ -n "$parsed_compressor" ]]; then
+            echo "$parsed_compressor"
             return
         fi
     fi
@@ -89,8 +116,13 @@ run_shell_filter() {
             fi
             ;;
         forgewright-shell-filter|*)
-            local filter_path="${FORGEWRIGHT_DIR:-.}/scripts/forgewright-shell-filter.sh"
-            if [[ -f "$filter_path" ]]; then
+            local filter_path="${FORGEWRIGHT_DIR:-.}/scripts/hooks/forgewright-shell-filter.sh"
+            if [[ ! -f "$filter_path" ]]; then
+                local script_dir
+                script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+                filter_path="${script_dir}/forgewright-shell-filter.sh"
+            fi
+            if [[ -f "$filter_path" && ! -L "$filter_path" ]]; then
                 if [[ $# -eq 0 ]]; then
                     bash "$filter_path"
                 else

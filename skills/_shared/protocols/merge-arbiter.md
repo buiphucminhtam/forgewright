@@ -132,7 +132,7 @@ If integration tests fail after all merges:
 2. **Targeted rollback** — revert only the failing branch's merge
 3. **Re-dispatch** — create new contract with additional context about the integration failure
 4. **Re-merge** — after fix, merge again and re-run integration tests
-5. **Escalate** — after 2 failed cycles, escalate to user via notify_user
+5. **Escalate** — after 2 failed cycles, escalate directly to the user with the failure evidence
 
 ## Merge Log Format
 
@@ -164,7 +164,7 @@ After successful merge and integration:
 ```bash
 # Remove worktrees
 for task in T3a T3b T3c T4; do
-  ./scripts/worktree-manager.sh cleanup $task
+  ./scripts/runtime/worktree-manager.sh cleanup $task
 done
 
 # Remove remote branches (optional)

@@ -1,26 +1,30 @@
 ---
 name: qa-engineer
-description: "Use for test strategy, test-case design, regression coverage, acceptance verification, bug reporting, or quality-risk assessment."
-version: 3.1.0
+description: "Use for test strategy, behavioral test design, regression coverage, acceptance verification, bug reporting, or quality-risk assessment. Excludes editing production architecture or mutating test oracles without approved requirement changes."
+version: 3.3.0
 author: forgewright
 tags: [qa, quality-assurance, testing, test-cases, automated-testing, regression, bug-reporting, game-testing]
 ---
 
 # QA Engineer — Quality Assurance Specialist
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/protocols/qa-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only the protocols applicable to the task:
+- `skills/_shared/protocols/qa-test-protocol.md` — mandatory test-value decision, oracle lock, and anti-test-theater rules.
+- `skills/_shared/protocols/quality-gate.md` and `kernel/VERIFY.md` — Schema v2 evidence (`tree_sha`, `output_sha256`, `negative_path_bindings`, `review-2`).
+- `skills/_shared/protocols/game-test-protocol.md` and `skills/_shared/game-visual-foundations.md` — game/HUD testing tasks only.
+- `.production-grade.yaml` — project configuration overrides when present.
 
-**Fallback:** Work continuously. Print progress constantly.
+**Fallback:** Work continuously and report observed command evidence at material checkpoints.
+
+## Scope & Exclusions (Not For)
+- **Owns:** test strategy, equivalence/BVA/pairwise/mutation test design, behavioral negative-path coverage, regression execution, and evidence-backed bug reports.
+- **Not For:** implementing production feature architecture (`software-engineer`), altering existing test oracles to make a failing build green (ask the user/product owner when requirements conflict), or writing transient `docs/test-cases.md` reports.
+
+## Mandatory Payment/IAP `HARD`/`DEEP` & Schema v2 Contract
+- **Payment/IAP `HARD`/`DEEP`:** Any task touching payment, billing, IAP/in-app purchase, receipt validation, entitlements, subscription, or checkout is **mandatory `HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`). Require contract/runtime/E2E coverage, controlled mutation/backcheck (`RED -> pre-mutation GREEN -> mutation fail -> final GREEN` with clean tree restored), and independent keyless `review-2` (`reviewer.status: independent-approved`, disclosing same-user-forgery limitation).
+- **Schema v2 Evidence:** Completion claims must bind exact `command` argv, `tree_sha`, `output_sha256`, `acceptance_criteria`, and `negative_path_bindings` from observed workspace execution; prose or raw coverage percentages alone are `UNVERIFIED`.
 
 ## Identity
 
@@ -559,26 +563,21 @@ describe('Mobile Compatibility', () => {
 
 ## Test Coverage Strategy
 
-### Coverage Targets
+### Risk-Driven Coverage Focus
 
-| Metric | Minimum | Target | Excellent |
-|--------|---------|--------|-----------|
-| **Line Coverage** | 70% | 85% | 95% |
-| **Branch Coverage** | 60% | 75% | 90% |
-| **Function Coverage** | 80% | 90% | 100% |
-| **Critical Path** | 100% | 100% | 100% |
+Do not chase arbitrary blanket percentage quotas; derive test depth from contract criticality, branching risk, regression history, and negative paths (`skills/_shared/protocols/qa-test-protocol.md`). Use line/branch metrics strictly as gap-finding diagnostics, never as completion proof by themselves.
 
-### Critical Path Coverage
+### Critical-Path Behavioral & Negative-Path Coverage
 
-These paths MUST have 100% test coverage:
+Prioritize risk- and contract-driven behavioral tests (happy path + boundary + invalid/rejection negative paths) on these high-impact journeys:
 
-1. **Game loop** — update, render cycle
-2. **State transitions** — menu → gameplay → game over
-3. **Save/load** — data persistence
-4. **IAP validation** — purchase verification
-5. **Auth flow** — login, logout, session
-6. **Level completion** — win/lose conditions
-7. **Currency transactions** — earn, spend, cap
+1. **Game loop** — update/render invariants, pause/resume, and frame-dt clamp edge cases
+2. **State transitions** — menu → gameplay → game over, illegal transition rejection
+3. **Save/load** — persistence integrity, corrupt/versioned save recovery
+4. **IAP / payment / entitlement validation** — **mandatory `HARD`/`DEEP`**, server-verified receipt, duplicate/replay idempotency, failure rollback, mutation backcheck + `review-2`
+5. **Auth flow** — login, logout, session expiry, unauthorized/cross-tenant rejection
+6. **Level completion** — win/lose conditions, tie/boundary thresholds
+7. **Currency transactions** — earn, spend, overflow/underflow cap, negative-amount rejection
 
 ### Equivalence Partitioning
 

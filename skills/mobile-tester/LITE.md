@@ -1,44 +1,28 @@
 ---
 name: mobile-tester
-description: "Orchestrates end-to-end (E2E) testing for mobile platforms, verifies simulator and emulator configurations, and automates mobile UI assertions. Use when the user requests React Native testing, Maestro workflows, Appium test suites, or Midscene.js AI-vision assertions."
-version: 1.0.0
+description: "Use when testing iOS or Android apps on real devices, simulators, or emulators using Maestro, Appium/WebdriverIO, or Midscene.js vision flows. Excludes mobile app feature coding (mobile-engineer) and backend unit testing (qa-engineer)."
+version: 1.2.0
 ---
 
 # Mobile Tester (LITE)
 
-## SOLVE Step 2: GROUND (Mobile Tester Domain Slots)
-| Assumption | Check command / file read | Result | Script-produced evidence |
-|---|---|---|---|
-| Native mobile or React Native framework dependencies are installed | `cat package.json \| jq '.dependencies["react-native"]'` | ... | Verified `Native mobile or React Native framework` facts from inspected file/command output |
-| Local emulator setup scripts and tool configurations exist in the project | `ls -la scripts/setup-local-emulators.sh` | ... | Observed command exit code & stdout confirming local emulator setup scripts and tool |
-| Maestro, Midscene.js, or Appium configuration configurations are active | `find tests/ -name "*.yaml" -o -name "*.spec.ts"` | ... | Observed command exit code & stdout confirming maestro, midscene.js, or appium |
+## Scope & Exclusions (Not For)
+- **Owns:** Mobile E2E testing on Android (ADB) and iOS (simctl/WDA) using Maestro, Appium/WebdriverIO, and Midscene.js vision assertions.
+- **Not For:** Mobile feature implementation (`mobile-engineer`) or backend/web unit QA (`qa-engineer`).
+- **Mandatory Payment / IAP `HARD` Gate:** Any mobile test work covering IAP, StoreKit/Play Billing, receipt validation, subscriptions, entitlements, or checkout is mandatory **`HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`) — include negative-path assertions (cancelled/failed/duplicate/expired receipts) and independent keyless `review-2`.
 
-## SOLVE Step 3: DECOMPOSE (Mobile Tester Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## Domain Grounding
+- Inspect `package.json`/`pubspec.yaml` and existing E2E suites (`.maestro/*.yaml`, `tests/**/*.spec.ts`).
+- Verify local emulator/test tooling (`scripts/testing/mobile-test-setup.sh`, `scripts/testing/setup-local-emulators.sh`, `scripts/testing/run-local-emulator.mjs`) and active device state (`adb devices`, `xcrun simctl list devices booted`) before running flows.
 
-1. DETECT | Check responsive emulator state and target availability | Run ADB/iOS simulator queries to verify an active local device is ready for step execution.
-2. RUN | Execute E2E mobile tests with Maestro or Midscene.js engines | Parse exit codes and test outcomes to pinpoint rendering failures or element misalignments.
-3. CAPTURE | Retrieve test trace reports, failure screenshots, and logs on failure | Verify that failures do not dump massive binary payloads into the model context window.
-4. SYNC | Offload heavy mobile run reports to local trace storage | Reference the resulting trace files via compact trace handles in the active session graph.
+## Domain Actions & Verifiers
+1. DETECT | Confirm unlocked device/emulator connectivity and installed app bundle | Run `adb devices` or `xcrun simctl list`; bootstrap local Android emulator with `bash scripts/testing/setup-local-emulators.sh` if absent.
+2. SELECT & RUN | Prefer deterministic Maestro YAML or Appium/WebdriverIO with `accessibilityLabel`/`testID` selectors; use Midscene.js vision mode only for exploratory or rapidly shifting UI | Never use raw fixed `sleep()`; use explicit element/condition waits.
+3. CAPTURE & OFFLOAD | Save failure traces, screenshots, and device logs to local artifact files | Never dump raw base64 images or giant logs into chat context.
+4. VERIFY | Record `VERIFY.md` Schema v2 evidence (`tree_sha`, command, exit code, negative paths) and cleanly reclaim temporary emulator processes (`scripts/runtime/dev-run.sh`).
 
-## Common Mistakes Checklist
-- **Unstarted target device or emulator**: Launching Maestro or Appium execution before verifying an unlocked simulator exists, leading to persistent CLI connection timeouts.
-- **Missing accessibility selectors**: Writing test scripts using absolute coordinate tapping instead of standard `accessibilityLabel` hooks or semantic AI-vision selectors, causing fragile test flows.
-- **CI pipeline execution failures**: Attempting headless run checks in CI/CD environments without configuring appropriate virtual framebuffers or Android/iOS setup scripts.
-- **Raw binary log dumps**: Appending raw, heavy base64 terminal captures or full screenshot binaries to the chat session, causing immediate context window bloat.
-- **Token budget exhaustion**: Executing heavy visual regressions with AI-vision drivers (Midscene.js) without validating token trackers or budget limits.
-
-### Step 1: Initialize local Android emulators
-```bash
-./scripts/setup-local-emulators.sh
-```
-
-### Step 2: Verify active emulator connection is responsive
-```bash
-adb devices
-```
-
-### Step 3: Run Maestro local E2E login flow validation
-```bash
-maestro test .maestro/login-flow.yaml
-```
+## Common Mistakes
+- **Unstarted/Locked Device:** Running Maestro/Appium without verifying an unlocked target via `adb`/`simctl`.
+- **Coordinate Tapping:** Relying on brittle x/y pixel coordinates instead of `accessibilityLabel`/`testID`.
+- **Fixed Sleeps:** Using `sleep(5000)` instead of condition-based polling/waits.
+- **Context Bloat:** Pasting raw binary screenshots or full logcat output into chat instead of artifact paths.

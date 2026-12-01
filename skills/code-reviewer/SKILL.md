@@ -1,9 +1,9 @@
 ---
 name: code-reviewer
-description: "Use for code or pull-request review, architecture conformance, maintainability, performance, anti-pattern, or technical-debt assessment."
-version: 2.0.0
+description: "Use for code or pull-request review, architecture conformance, maintainability, performance, anti-pattern, AI code slop, or technical-debt assessment."
+version: 2.1.0
+tags: [code-review, quality, architecture, anti-patterns, ai-slop, tech-debt, maintainability]
 author: forgewright
-tags: [code-review, quality, architecture, anti-patterns, tech-debt, maintainability]
 ---
 
 # Code Reviewer Skill
@@ -23,19 +23,14 @@ tags: [code-review, quality, architecture, anti-patterns, tech-debt, maintainabi
 
 ## Protocols
 
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/input-validation.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/tool-efficiency.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/code-intelligence.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+> **On-demand references:** Read `.production-grade.yaml` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
-**Fallback:** Use notify_user with options. Work continuously. Print progress. Validate inputs.
 
 ---
 
 ## Engagement Mode
 
-!`cat .forgewright/settings.md 2>/dev/null || echo "No settings — using Standard"`
+> **Pipeline context:** Cross-cutting interaction, input validation, and configuration come from `PIPELINE_CONTEXT` and `.production-grade.yaml` when present.
 
 | Mode | Behavior |
 |------|----------|
@@ -682,3 +677,9 @@ test('getUser returns correct user data', async () => {
 - [ ] All findings to `.forgewright/code-reviewer/findings/`
 - [ ] No source files modified
 - [ ] No security review performed (security-engineer scope)
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** implementing feature fixes (`software-engineer`), formal OWASP/STRIDE/pen-test findings (`security-engineer`), or linter setup (`code-quality-engineer`).
+- **Deterministic Verifier:** Inspect exact `git diff`, run static/slop checks, and for `HARD`/payment scopes emit independent keyless `review-2` bound to exact `tree_sha` and Schema v2 final-evidence digest (`VERIFY.md`).
+- **Mandatory Payment/IAP `HARD`/`DEEP` Gate:** Any work touching payment, billing, IAP/in-app purchase, receipt validation, entitlements, subscription, or checkout is `HARD` and `DEEP` regardless of file count (no `QUICK` escape); require observed `RED → GREEN` plus controlled mutation backcheck on fixes and an independent keyless `review-2` bound to exact `tree_sha` and Schema v2 evidence (`kernel/VERIFY.md`).

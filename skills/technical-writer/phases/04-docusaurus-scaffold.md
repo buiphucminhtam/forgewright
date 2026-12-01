@@ -137,7 +137,7 @@ Generate deployment config for the documentation site:
      NODE_VERSION = "20"
    ```
 
-Present deployment options via notify_user. Default to GitHub Pages.
+Present deployment options concisely in plain text (default: GitHub Pages).
 
 ## 4.7 — Versioning Setup
 

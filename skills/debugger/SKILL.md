@@ -2,6 +2,7 @@
 name: debugger
 description: "Use when the user reports a bug, crash, exception, broken behavior, failing test, regression, or performance degradation."
 version: 2.0.0
+tags: [debugging, root-cause-analysis, bugfix, triage, regression, verification]
 ---
 
 # Debugger — Systematic Root-Cause Analysis Specialist
@@ -682,3 +683,8 @@ Before completing any debugging task:
 - [ ] All existing tests still pass
 - [ ] Manual verification completed
 - [ ] Investigation report documented
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** greenfield feature architecture (`solution-architect` / `software-engineer`), broad PR style review (`code-reviewer`), or speculative refactoring outside the defect boundary.
+- **Deterministic Verifier:** Observe `RED → GREEN` using the same repro command unchanged (`VERIFY.md` Schema v2: `tree_sha`, `output_sha256`; for `HARD`/payment bugs add mutation backcheck + independent keyless `review-2`).

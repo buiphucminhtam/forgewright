@@ -22,7 +22,7 @@ superseded_by: null
 
 ## How It Works
 
-This middleware does **NOT** block operations (that is Guardrail's job). Instead, it **injects explicit operational boundaries** into the Agent's system prompt prior to execution. By doing so, the Agent knows not to waste tokens formulating heavy `write_to_file` commands that will inevitably be blocked.
+This middleware does **NOT** block operations (that is Guardrail's job). Instead, it **injects explicit operational boundaries** into the Agent's system prompt prior to execution. By doing so, the Agent knows not to waste tokens formulating heavy file-write tool calls that will inevitably be blocked.
 
 ### The System Prompt Injection
 
@@ -33,7 +33,7 @@ When `guardrail.mode == dry_run`, the Middleware Chain will synthesize and attac
 [CRITICAL] GLOBAL DRY RUN MODE IS ACTIVE.
 
 You are currently operating in a simulated sandbox environment. 
-1. DO NOT use explicit modifying tools (e.g., write_to_file, replace_file_content) or destructive run_command calls. 
+1. DO NOT use explicit modifying tools (e.g., file write/edit tools) or destructive shell calls.
 2. Any attempt to modify files will result in a mocked success (`WARN_DRYRUN_MOCK`), but nothing will be saved to disk.
 3. INSTEAD: Analyze the structure, formulate your refactoring logic, and output your changes strictly as a Unified Diff (`.diff` or `.patch`) embedded inside an implementation artifact.
 4. If asked to run command, append `--dry-run` or similar verification flags.

@@ -1,10 +1,14 @@
 ---
 name: frontend-design
-description: Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.
+description: "Use when building new UI or reshaping an existing game menu, title screen, store page, or web interface that needs a distinctive aesthetic direction instead of templated defaults."
+version: 1.0.0
+tags: [frontend-design, aesthetics, typography, layout, visual-identity, vendored]
 license: Complete terms in LICENSE.txt
 ---
 
 # Frontend Design
+
+> **Pipeline Contract:** Follow `skills/_shared/protocols/ux-ui-production-pipeline.md` (optional Stage 2–3 greenfield editorial/brand divergence challenger; never overrides an existing project design system or validated Visual Basis).
 
 Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
 
@@ -69,3 +73,8 @@ Use active voice as default. A CTA says exactly what happens when it is used: "S
 Treat failure and emptiness as moments for direction, not mood. Explain what went wrong and how to fix it, in the interface's voice rather than a person's. Errors don't apologize, and they are never vague about what happened. An empty screen is an invitation to act.
 
 Keep the tone conversational: plain verbs, sentence case, no filler, with tone matched to the brand and the audience. Let each written element do exactly one job.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** in-game world/character art (`art-director` / `concept-artist`), per-control micro-interaction physics (`emil-design-eng`), or frontend data/hydration engineering (`frontend-engineer`).
+- **Deterministic Verifier:** Render across project viewports (375px–1920px), verify zero horizontal overflow and >= 4.5:1 text contrast, and pass the mandatory `unslop` Template Check.

@@ -1,13 +1,9 @@
 ---
 name: code-quality-engineer
-description: >
-  Consolidated code quality skill combining debugging, code review, and QA testing.
-  Provides systematic root-cause analysis, architecture conformance checks,
-  test strategy, and bug reporting. Ensures every feature meets quality bar.
-  Combines: debugger + code-reviewer + qa-engineer
-version: 1.0.0
-author: forgewright
+description: "Use for static analysis setup, linter/formatter configuration, AI code slop gates, cyclomatic complexity reduction, dead-code removal, and safe structural refactoring."
+version: 2.0.0
 tags: [quality, debugging, code-review, testing, tdd, regression, bug-reporting]
+author: forgewright
 consolidated_from:
   - debugger
   - code-reviewer
@@ -24,7 +20,7 @@ deprecated_aliases:
 
 ## Protocols
 
-!`cat skills/_shared/protocols/qa-test-protocol.md 2>/dev/null || echo "=== QA Test Protocol not loaded ==="`
+> **On-demand references:** Read `skills/_shared/protocols/qa-test-protocol.md` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
 ## Critical Rules
 
@@ -285,3 +281,8 @@ This skill consolidates `debugger`, `code-reviewer`, and `qa-engineer`:
 | `qa-engineer` | Use `code-quality-engineer` |
 
 The orchestrator automatically redirects old skill names via the alias loader.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** full pull-request architecture/spec review (`code-reviewer`), OWASP/STRIDE security audits (`security-engineer`), or root-cause bug debugging (`debugger`).
+- **Deterministic Verifier:** Run deterministic static/slop gates (`python3 scripts/ci/slop-check.py`, `ruff`, `eslint`, `tsc`, `shellcheck`) + targeted regression tests and record Schema v2 evidence (`VERIFY.md`).

@@ -35,7 +35,7 @@ Mọi công cụ CLI, AI Agent, hoặc scripts khi chạy đều phải lấy We
 {
   "workspacePath": "<Thư mục làm việc hiện tại, VD: /Users/username/project>",
   "payload": {
-    "model": "<Tên model, VD: claude-3.5-sonnet>",
+    "model": "<Active runtime model ID, e.g. $ACTIVE_MODEL_ID>",
     "inputTokens": 1024,
     "outputTokens": 512,
     "cost": 0.003

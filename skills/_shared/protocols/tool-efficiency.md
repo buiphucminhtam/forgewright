@@ -54,15 +54,15 @@ For code analysis, use `view_file_outline` to get a file's structure before read
 | Find files by name/pattern | `find_by_name` | `find` via run_command |
 | Search file contents | `grep_search` | `grep`/`rg` via run_command |
 | Read a file | `view_file` | `cat`/`head`/`tail` via run_command |
-| Modify existing file | `replace_file_content` / `multi_replace_file_content` | `sed`/`awk` via run_command |
-| Create new file | `write_to_file` | `echo`/heredoc via run_command |
+| Modify existing file | Native file-edit tool | `sed`/`awk` via shell command |
+| Create new file | Native file-write tool | `echo`/heredoc via shell command |
 | Run system commands | `run_command` | — |
 | Search the web | `search_web` | — |
 | Read URL content | `read_url_content` | — |
 
 ## Rule 4: Batch Operations
 
-When creating multiple files, use parallel write_to_file calls where possible. When reading a directory of related files, use find_by_name first to discover files, then parallel view_file.
+When creating multiple files, issue parallel native file-write calls where possible. When reading a directory of related files, use file-search first to discover files, then parallel file reads.
 
 ## Rule 5: Config-Aware Paths
 

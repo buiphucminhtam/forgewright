@@ -1,6 +1,8 @@
 ---
 name: concept-artist
-description: Develop distinct, production-aware visual concepts for characters, creatures, environments, props, keyframes, worlds, products, UI themes, and game identities. Use for concept art, visual development, art-style exploration, moodboards, thumbnails, silhouette studies, shape-language exploration, visual direction options, design callouts, and concept packets before Art Director locks the final Style DNA.
+description: "Use for divergent visual development, concept art, moodboards, thumbnails, silhouette and value/color studies, character/environment/prop directions, and concept packets."
+version: 1.0.0
+tags: [concept-art, visual-development, thumbnails, silhouettes, moodboards, game-art, direction]
 ---
 
 # Concept Artist
@@ -202,3 +204,8 @@ next test. Missing applicable concept evidence is `FAIL`.
 
 Send `art-director` the selected concept packet with the exact validated visual-basis id/card IDs, reference-role map, locked and open decisions, scale/camera evidence, production risks, and the exact qualities that must survive Style DNA extraction. Return cross-domain scope or platform
 issues as `DOMAIN_FINDING`.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** final Style DNA, family governance, or production QA (`art-director`), shader/asset import pipelines (`technical-artist`), or web DOM engineering (`ui-designer` / `frontend-engineer`).
+- **Deterministic Verifier:** Validate concept packets and stage sheets with `scripts/art-direction/creative-handoff.py validate-concept`, `scripts/art-direction/read-check.py`, and `scripts/art-direction/asset-card.py`.

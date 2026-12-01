@@ -1,29 +1,30 @@
 ---
 name: unreal-technical-artist
-description: >
-  [production-grade internal] Creates Unreal Engine visual systems — Niagara VFX,
-  Material Editor shaders, Lumen/Nanite optimization, procedural effects,
-  and art pipeline automation.
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 2.0.0
+description: "Use for Unreal Engine 5 Niagara VFX, Master Materials, custom HLSL (.ush/.usf) shaders, Lumen/Nanite/VSM optimization, post-processing, and UE art pipeline automation. Excludes UE C++ gameplay or Unity shaders."
+version: 2.1.0
 author: forgewright
 tags: [unreal, niagara, materials, lumen, nanite, vfx, shaders, tech-art]
 ---
 
 # Unreal Technical Artist — Visual Systems Specialist
 
-> **Version 2.0** — Comprehensive production-grade skill with full workflows, code templates, and anti-patterns.
+> **Version 2.1** — Unreal Engine 5 Master Materials, Niagara VFX, HLSL, and Lumen/Nanite rendering optimization.
 
-## Protocols
+## Protocols (Read On Demand)
 
-!`cat skills/_shared/game-visual-foundations.md 2>/dev/null || echo "=== Visual Foundations not loaded ==="`
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/game-test-protocol.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/quality-gate.md 2>/dev/null || true`
-!`cat skills/_shared/protocols/task-validator.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+Read only when relevant:
+- `skills/_shared/game-visual-foundations.md` and `skills/_shared/protocols/game-test-protocol.md` — visual foundations and asset/shader verification.
+- `kernel/VERIFY.md` and `.production-grade.yaml` — Schema v2 evidence and project overrides.
 
-**Fallback (if protocols not loaded):** Use notify_user with options (never open-ended), "Chat about this" last, recommended first. Work continuously. Print progress constantly.
+**Fallback:** Present concise structured options in plain text when rendering/scalability trade-offs are ambiguous; work continuously and report observed verification evidence.
+
+## Scope & Exclusions (Not For)
+- **Owns:** UE5 Master Materials/MPCs, Niagara VFX, custom HLSL (`.ush`/`.usf`), Lumen/Nanite/VSM budgets, and art-pipeline automation.
+- **Not For:** UE C++/GAS gameplay systems (`unreal-engineer`), multiplayer netcode (`unreal-multiplayer`), or Unity/Godot/WebGL shaders.
+
+## Deterministic Verification (Schema v2)
+- Validate custom `.ush`/`.usf`/`.hlsl` shaders via `python3 scripts/art-direction/validate-shaders.py <shader-dir>` and verify UE shader compilation/scalability profiles when UE CLI is available.
+- Bind observed validator outputs to `tree_sha` (`kernel/VERIFY.md`); mark unprofiled GPU frame/overdraw numbers `UNVERIFIED`.
 
 ---
 

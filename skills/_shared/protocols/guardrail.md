@@ -105,7 +105,7 @@ ESCALATE Rules:
   - Pattern: helm install / helm upgrade (production namespace)
   - Pattern: terraform apply (without -plan)
   - Reason: "Publishing/release operation requires user approval"
-  - Action: BLOCK + request approval via notify_user
+  - Action: BLOCK + request explicit user approval via the host's user-prompt mechanism
 ```
 
 ### 5. Scope Enforcement — WARN/DENY
@@ -132,9 +132,9 @@ When `mode: dry_run` is set, Guardrail acts as an interceptor for all modifying 
 
 ```
 Dry Run Rules:
-  - IF operation=READ (view_file, read_resource, etc.) → ALLOW
-  - IF operation=WRITE (write_to_file, multi_replace_file_content) → WARN_DRYRUN_MOCK
-  - IF operation=EXECUTE (run_command that mutates) → WARN_DRYRUN_MOCK
+  - IF operation=READ (file read, resource read, search) → ALLOW
+  - IF operation=WRITE (file write or edit tools) → WARN_DRYRUN_MOCK
+  - IF operation=EXECUTE (shell command that mutates) → WARN_DRYRUN_MOCK
   - Reason: "Global Dry Run is enabled. File modification blocked."
   - Action: Intercept call, return simulated success `[DRY RUN] Executed successfully in virtual environment`, and instruct the agent to generate a `.diff` patch artifact instead.
 ```
@@ -147,7 +147,7 @@ Block file operations targeting paths outside the project workspace:
 DENY Rules:
   - Pattern: ../ or ..\\ in file write paths (relative traversal)
   - Pattern: Absolute paths outside workspace root (e.g., /etc/*, /usr/*, C:\Windows\*)
-  - Pattern: write_to_file or replace_file_content targeting paths above project root
+  - Pattern: file write or edit tools targeting paths above project root
   - Reason: "Path traversal detected — all writes must stay within the project workspace"
   - Action: BLOCK + notify user
 ```
@@ -424,7 +424,7 @@ When `guardrail: mode: dry_run` is enabled, mutating tools are intercepted:
 {
   "type": "GUARDRAIL_DRYRUN",
   "skill_id": "qa-engineer",
-  "tool": "write_to_file",
+  "tool": "file_write",
   "target": "src/auth.ts",
   "rule": "global-dry-run",
   "reason": "Global Dry Run is enabled. File modification blocked.",
@@ -468,8 +468,8 @@ If the DENY causes the skill to fail entirely (no alternative path), also emit `
 All guardrail decisions are logged to `.forgewright/guardrail-log.jsonl`:
 
 ```jsonl
-{"timestamp":"2026-03-25T11:00:00Z","decision":"ALLOW","tool":"write_to_file","target":"src/auth.ts","skill":"software-engineer"}
-{"timestamp":"2026-03-25T11:00:01Z","decision":"WARN","tool":"view_file","target":".env","skill":"software-engineer","rule":"sensitive-file-access"}
+{"timestamp":"2026-03-25T11:00:00Z","decision":"ALLOW","tool":"file_write","target":"src/auth.ts","skill":"software-engineer"}
+{"timestamp":"2026-03-25T11:00:01Z","decision":"WARN","tool":"file_read","target":".env","skill":"software-engineer","rule":"sensitive-file-access"}
 {"timestamp":"2026-03-25T11:00:05Z","decision":"DENY","tool":"run_command","target":"rm -rf ./","skill":"qa-engineer","rule":"destructive-file-ops"}
 ```
 
@@ -528,25 +528,18 @@ All built-in security rules (1–4, 7–12), documentation governance (Rule 14),
 Consistent with middleware-chain.md Rule 3: Guardrail is the kill switch.
 ```
 
-## Path-Scoped Coding Standards (CCGS Pattern)
+## Path-Scoped Policy & Host Rule Manifests
 
-Automatically load and enforce coding standards based on file location. See `rules/README.md` for full documentation.
+Enforce runtime tool policy through `.forgewright/execution-policy.yaml` (evaluated by `scripts/lite/policy-check.sh`) and load host/project rule manifests on demand rather than via host-specific shell injections:
 
-```
-!`cat rules/README.md 2>/dev/null || echo "Rules directory not found — no path-scoped standards active"`
-```
+| Policy / Rule Surface | Canonical Path | Purpose |
+|---|---|---|
+| Execution policy (deny/warn/audit) | `.forgewright/execution-policy.yaml` | Fail-closed pre-tool gate (`scripts/lite/policy-check.sh`) |
+| Kernel rule manifest | `kernel/rule-manifest.json` | Canonical rule inventory loaded by `scripts/lite/rule-context-hook.py` |
+| Project-local configuration | `.production-grade.yaml` (`guardrail.path_rules`) | Optional project-owned path-scoped standards |
+| Host rule entries | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, or host rule dirs (e.g., `.cursor/rules/`) | Host-native synced kernel and project-local standards |
 
-### Path-to-Rule Mapping
-
-| Path Pattern | Rules File | Enforcement |
-|--------------|------------|-------------|
-| `src/**` | `rules/src-standards.md` | Warn |
-| `src/ui/**`, `frontend/**` | `rules/ui-standards.md` | Warn |
-| `api/**`, `services/**` | `rules/api-standards.md` | Block |
-| `tests/**` | `rules/test-standards.md` | Warn |
-| `docs/**` | `rules/doc-standards.md` | Suggest |
-
-> **Note:** Path-to-rule mappings are project-specific. Configure in `.production-grade.yaml` under `guardrail.path_rules`. The above are examples — adjust to match your project structure.
+> **Note:** Configure optional path-to-rule mappings in `.production-grade.yaml` under `guardrail.path_rules` pointing only to files verified to exist in the current workspace.
 
 ### Enforcement Flow
 

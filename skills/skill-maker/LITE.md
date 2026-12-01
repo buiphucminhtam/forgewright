@@ -1,80 +1,28 @@
 ---
 name: skill-maker
-description: "Orchestrates the scaffolding, authoring, validation, and registration of new custom Forgewright skills and execution templates. Use when the user requests a new AI skill, updates to existing skill SOP definitions, custom skill templates, or adding capabilities to the multi-agent registry."
-version: 1.0.0
+description: "Use when scaffolding, authoring, auditing, or upgrading Forgewright skills, LITE overlays, or Cursor .mdc rules. Excludes one-off typo fixes to an existing skill or runtime orchestration code."
+version: 2.1.0
 ---
 
 # Skill Maker (LITE)
 
-## SOLVE Step 2: GROUND (Skill Maker Domain Slots)
+## Scope & Exclusions (Not For)
+Own **creating, auditing, and upgrading Forgewright skills** (`SKILL.md`, `LITE.md`, `references/`, `evals/`) and Cursor `.mdc` rules per `skills/_shared/protocols/skill-specialization-contract.md` and `agentskills.io` progressive-disclosure conventions.
+
+**Not For:** one-off typo edits in an existing skill, duplicating pipeline operating loops into specialist skills (specialist, not mini-orchestrator), or modifying core runtime scripts outside skill creation.
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Master skills directory and existing custom skills are indexed | `find skills/ -maxdepth 2 -name "SKILL.md" \| sort` | ... | Observed command exit code & stdout confirming master skills directory and existing custom |
-| Project-specific tech stack and base configuration are loaded | `cat .forgewright/project-profile.json` | ... | Verified `Project-specific tech stack and base` facts from inspected file/command output |
+| Existing skills & registry | `ls skills/ && rg -n "name:" skills/skills-registry.yaml` | ... | existing skill names, types, and collision check |
+| Skill validators work | `python3 scripts/runtime/skill_metadata.py --strict-all` and `python3 scripts/lite/validate-overlays.py` | ... | current metadata and overlay validation baselines |
+| Auto-generator script path | `ls -la scripts/skills/forgewright-skill-create.sh` | ... | verified canonical git-history generator script |
 
-## SOLVE Step 3: DECOMPOSE (Skill Maker Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
-
-1. SCAFFOLD | Construct the target skill directory and the initial compliant `SKILL.md` template | Verify that the target path under `skills/` is constructed with a valid markdown header.
-2. VALIDATE | Run semantic formatting audits to verify naming conventions and check for placeholders | Verify that all files use lowercase kebab-case and contain no unreplaced template bracket variables.
-3. REGISTER | Add the newly created custom skill to the global agent skills registry | Verify that the orchestrator loads the new skill definition without schema parsing errors.
-
-## Common Mistakes Checklist
-- **Incorrect Directory Structure**: Creating new skills outside the standard `skills/` directory or omitting the mandatory `SKILL.md` entrypoint file.
-- **CamelCase or Space-Filled Naming**: Using spaces, uppercase characters, or CamelCase in folder or skill names instead of strictly lowercase kebab-case (e.g., `skills/MyNewSkill` instead of `skills/my-new-skill`).
-- **Unresolved Template Placeholders**: Leaving unresolved template brackets (`{{variable}}` or `<placeholder>`) inside the active markdown profile, causing agent parsing crashes.
-- **Dangling Tool Mappings**: Declaring local executable CLI commands or script tools in the skill description without verifying their paths are globally mapped or in the sandbox.
-
-### Step 1: Ground the active skills setup and verify the project profile
-```bash
-cat .forgewright/project-profile.json
-find skills/ -maxdepth 1 -type d
-```
-```
-skills/
-skills/data-engineer
-skills/prompt-optimizer
-```
-
-### Step 2: Scaffold a new compliant custom skill under `skills/`
-```bash
-# Create custom skill folder and the base SKILL.md template
-mkdir -p skills/custom-validator
-cat << 'EOF' > skills/custom-validator/SKILL.md
-# Skill: Custom Validator
-
-## 1. Description
-Verifies payload data schemas against strict regex filters prior to deployment.
-
-## 2. Triggers
-Use when the user requests JSON payload structural audits.
-
-## 3. Operational SOP Checklist
-- [ ] Check schema formatting against target definitions
-- [ ] Ensure credentials and API keys are redacted
-EOF
-```
-
-### Step 3: Run pre-flight validation to check layout formats
-```bash
-# Verify that name conventions conform to lowercase kebab-case
-node -e "
-const fs = require('fs');
-const skillDir = 'skills/custom-validator';
-if (/[A-Z\s]/.test(skillDir)) {
-  throw new Error('Non-compliant directory name: Use lowercase kebab-case!');
-}
-console.log('Success: Skill name check passed.');
-"
-```
+## SOLVE Step 3: DECOMPOSE & VERIFY
+1. DESIGN BOUNDARY | Define Domain Authority, Exclusions (`Not For`), Specialist Heuristics, Failure Modes, Verifiers, and Handoff Contract | Keep `SKILL.md <= 500` lines (overflow in `references/`), `LITE.md <= 3,200 B`, zero eager Claude-only shell-cat macros, zero host-tool leaks.
+2. FRONTMATTER (`agentskills.io`) | `name == dirname` (kebab-case), trigger-only `description <= 280` chars starting with `Use when`/`Use for` + explicit negative triggers (`Excludes:`), synced `version:` on `SKILL.md` + `LITE.md`, `tags:` on `SKILL.md` | Zero workflow verbs (`first`, `then`, `must`, `should`, `includes`, `routed via`).
+3. REGISTER & VALIDATE | Register in `skills/skills-registry.yaml`, `.forgewright/skills-config.json`, `product-factory/instruction-inventory.v1.json`, and `kernel/INDEX.md`; run `python3 scripts/runtime/skill_metadata.py --strict-all`, `python3 scripts/lite/validate-overlays.py`, and `python3 scripts/ci/slop-check.py` | Observe 0 errors across all validators (`VERIFY.md` Schema v2).
 
 ## Agent / Skill Card Contract (6-Field Boundary)
-
-When building a native multi-agent team across **Antigravity** (`skills/*/SKILL.md` + `/swarm`), **Claude Code** (`agents/*.md` + `Agent` tool), or **OpenAI Codex** (`skills/*/SKILL.md` + `spawn_agent` briefs), define each specialist, Checker, and Lead with a strict 6-field boundary so roles stay crisp, testable, and safe:
-
-1. **JOB**: single clear responsibility of this agent.
-2. **INPUT**: exact artifacts/context the agent expects.
-3. **OUTPUT**: exact artifact/schema/handoff produced and who receives it next.
-4. **DONE WELL**: 3–5 concrete, verifiable checks the Checker evaluates before acceptance.
-5. **NEVER**: explicit out-of-scope actions and forbidden shortcuts.
-6. **ASK ME FIRST**: irreversible or external-effect actions requiring explicit user approval (installing packages/plugins, publishing, pushing, sending external messages, deleting data, spending money, or creating scheduled automations).
+For native multi-agent teams (Antigravity, Claude Code, Codex), define each role with:
+1. **JOB** (single clear responsibility) · 2. **INPUT** (required artifacts/context) · 3. **OUTPUT** (schema + handoff recipient) · 4. **DONE WELL** (3–5 verifiable checks) · 5. **NEVER** (exclusions & forbidden shortcuts) · 6. **ASK ME FIRST** (irreversible/external-effect actions).

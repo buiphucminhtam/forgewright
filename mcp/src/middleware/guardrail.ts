@@ -1,8 +1,16 @@
 import { spawn } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import {
+  accessSync,
+  constants,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+} from 'node:fs';
 import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export type PolicyAction = 'allow' | 'warn' | 'block' | 'config-error';
@@ -38,22 +46,13 @@ function isConfigurationError(output: string): boolean {
   );
 }
 
-function serializePolicyArguments(arguments_: Record<string, unknown>): string {
+const NON_SHELL_MCP_STATE_TOOL = /^fw_[a-z0-9_]+$/;
+
+function serializePolicyArguments(toolName: string, arguments_: Record<string, unknown>): string {
   if (typeof arguments_.cmd === 'string') return arguments_.cmd;
   if (typeof arguments_.command === 'string') return arguments_.command;
+  if (NON_SHELL_MCP_STATE_TOOL.test(toolName)) return '';
   return JSON.stringify(arguments_);
-}
-
-function findPolicyScript(startDirectory: string): string {
-  let directory = resolve(startDirectory);
-  let candidate = resolve(directory, 'scripts/lite/policy-check.sh');
-  while (!existsSync(candidate)) {
-    const parent = dirname(directory);
-    if (parent === directory) return candidate;
-    directory = parent;
-    candidate = resolve(directory, 'scripts/lite/policy-check.sh');
-  }
-  return candidate;
 }
 
 function findWorkspaceRoot(startDirectory: string): string {
@@ -68,9 +67,32 @@ function findWorkspaceRoot(startDirectory: string): string {
   return directory;
 }
 
+function validateBashExecutable(candidate: string): string {
+  if (!isAbsolute(candidate)) {
+    throw new Error('FORGEWRIGHT_BASH must be an absolute executable path');
+  }
+  const name = basename(candidate).toLowerCase();
+  const allowedName = process.platform === 'win32' ? name === 'bash.exe' : name === 'bash';
+  if (!allowedName) {
+    throw new Error('FORGEWRIGHT_BASH must reference a bash executable');
+  }
+  const resolved = realpathSync(candidate);
+  const info = statSync(resolved);
+  if (!info.isFile()) {
+    throw new Error('FORGEWRIGHT_BASH is not a regular file');
+  }
+  if (process.platform !== 'win32') {
+    if ((info.mode & 0o022) !== 0) {
+      throw new Error('FORGEWRIGHT_BASH is writable by group or others');
+    }
+    accessSync(resolved, constants.X_OK);
+  }
+  return resolved;
+}
+
 function resolveBashExecutable(): string {
   const configured = process.env.FORGEWRIGHT_BASH?.trim();
-  if (configured) return configured;
+  if (configured) return validateBashExecutable(configured);
   if (process.platform !== 'win32') return '/bin/bash';
 
   const candidates: string[] = [];
@@ -93,8 +115,8 @@ function resolveBashExecutable(): string {
   return candidates.find((candidate) => existsSync(candidate)) ?? 'bash.exe';
 }
 
-function defaultScriptPath(workspaceRoot: string): string {
-  const configuredRoot = process.env.FORGEWRIGHT_DIR;
+function defaultScriptPath(): string {
+  const configuredRoot = process.env.FORGEWRIGHT_DIR?.trim();
   if (configuredRoot) {
     const configuredScript = resolve(configuredRoot, 'scripts/lite/policy-check.sh');
     if (existsSync(configuredScript)) return configuredScript;
@@ -103,14 +125,16 @@ function defaultScriptPath(workspaceRoot: string): string {
     new URL('../../runtime-support/scripts/lite/policy-check.sh', import.meta.url),
   );
   if (existsSync(packagedScript)) return packagedScript;
-  const workspaceScript = findPolicyScript(workspaceRoot);
-  if (existsSync(workspaceScript)) return workspaceScript;
   const canonicalScript = resolve(
     process.env.HOME || homedir(),
     '.forgewright/scripts/lite/policy-check.sh',
   );
   if (existsSync(canonicalScript)) return canonicalScript;
-  return findPolicyScript(process.cwd());
+  const frameworkCheckoutScript = fileURLToPath(
+    new URL('../../../scripts/lite/policy-check.sh', import.meta.url),
+  );
+  if (existsSync(frameworkCheckoutScript)) return frameworkCheckoutScript;
+  throw new Error('Trusted execution policy script not found');
 }
 
 function shellPath(value: string): string {
@@ -157,6 +181,7 @@ function snapshot(path: string) {
 
 export class ProcessPolicyEvaluator implements PolicyEvaluator {
   private readonly cwd: string;
+  private readonly bashExecutable: string;
   private readonly scriptPath: string;
   private readonly policyFile: string;
   private readonly timeoutMs: number;
@@ -170,8 +195,9 @@ export class ProcessPolicyEvaluator implements PolicyEvaluator {
         ? resolve(process.env.FORGEWRIGHT_WORKSPACE)
         : findWorkspaceRoot(options.cwd ?? process.cwd()),
     );
+    this.bashExecutable = resolveBashExecutable();
     this.scriptPath = secureRegularFile(
-      options.scriptPath ?? defaultScriptPath(this.cwd),
+      options.scriptPath ?? defaultScriptPath(),
       'Execution policy script',
     );
     this.policyFile = secureRegularFile(
@@ -209,8 +235,8 @@ export class ProcessPolicyEvaluator implements PolicyEvaluator {
         return;
       }
       const child = spawn(
-        resolveBashExecutable(),
-        [this.scriptPath, 'check', toolName, serializePolicyArguments(arguments_)],
+        this.bashExecutable,
+        [this.scriptPath, 'check', toolName, serializePolicyArguments(toolName, arguments_)],
         {
           cwd: this.cwd,
           env: safePolicyEnvironment(this.cwd, this.policyFile),
@@ -295,7 +321,12 @@ export class GuardrailMiddleware {
     toolName: string,
     arguments_: Record<string, unknown>,
   ): Promise<PolicyEvaluation> {
-    if (!this.evaluator) return { action: 'allow' };
+    if (!this.evaluator) {
+      return {
+        action: 'config-error',
+        reason: 'No policy evaluator configured.',
+      };
+    }
     try {
       return await this.evaluator.evaluate(toolName, arguments_);
     } catch (error) {

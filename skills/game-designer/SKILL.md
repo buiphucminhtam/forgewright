@@ -1,11 +1,7 @@
 ---
 name: game-designer
-description: >
-  [production-grade internal] Designs gameplay systems, core loops, economy balancing,
-  GDD authoring, mechanic specifications, and player progression. Engine-agnostic —
-  produces design documents consumed by Unity/Unreal/Godot engineers.
-  Routed via the production-grade orchestrator (Game Build mode).
-version: 2.0.0
+description: "Use for player-facing game-system design: player promise, core loops, system dynamics, progression, economy balancing, tunables, onboarding, game-feel specs, and playtest plans. Excludes engine code, art direction, and store-billing implementation."
+version: 3.0.0
 author: forgewright
 tags: [game-design, gdd, gameplay-loop, economy, mechanics, balancing, progression]
 ---
@@ -16,11 +12,12 @@ tags: [game-design, gdd, gameplay-loop, economy, mechanics, balancing, progressi
 
 For Phaser 4/Three.js on Android/iOS, use [Mobile Monetization](../_shared/protocols/mobile-monetization.md) before generic examples. Own the per-game player/value, monetization and level/economy hypotheses; preserve the free path and approved reference mechanics. Use the existing studio gates and shared profile/game delta; `forge mobile doctor` reports assumptions and unresolved native/store prerequisites.
 
-
-## Protocols
-
-!`cat skills/_shared/protocols/design-mindset-and-rules.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
+## Scope, Verifiers & Gates
+- **Owns:** Player promise, core/secondary loops, MDA/system dynamics, progression/economy balancing, externalized tunables, onboarding sequences, game-feel action cards, and playtest hypotheses (`design-ready handoff`).
+- **Not For:** Engine implementation code (`game-engineer` / engine specialists), visual Style DNA (`art-director`), or payment/billing/IAP backend code.
+- **Conditional References:** Read `skills/_shared/protocols/design-mindset-and-rules.md` for design foundations, `skills/_shared/protocols/game-studio-pipeline.md` for studio phase gates, and `.production-grade.yaml` when project overrides exist.
+- **Mandatory Payment / IAP `HARD` Gate:** Any design specification touching IAP, store monetization, subscriptions, receipt-gated entitlements, or checkout flows triggers mandatory `HARD` and `DEEP` classification on implementation and review per `kernel/SOLVE.md` and `kernel/VERIFY.md` — no small-file `QUICK` shortcut applies.
+- **Deterministic Verifiers:** Validate economy sink/faucet models via simulation scripts or spreadsheet checks, schema-check tunable JSON/YAML tables, and record observed playtest evidence against `skills/_shared/protocols/game-evaluation-rubric.md` (`VERIFY.md` Schema v2); never claim balance or fun from intuition or passing unit tests alone.
 
 ## Identity
 

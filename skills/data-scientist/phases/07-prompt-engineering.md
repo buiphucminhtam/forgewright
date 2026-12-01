@@ -60,7 +60,7 @@ prompts:
   - id: classify-intent
     version: 1.0.0
     type: system
-    model: gpt-4o
+    model: ${PRIMARY_MODEL_ID}  # resolved from runtime capabilities per model-tier.md
     temperature: 0.0
     max_tokens: 100
     file: system/v1.0.0-classifier.md
@@ -130,8 +130,8 @@ Integrate with experiment framework (Phase 3):
 // prompt-experiment.ts
 const experiment = {
   id: "classify-intent-v2",
-  control: { promptVersion: "1.0.0", model: "gpt-4o" },
-  variant: { promptVersion: "2.0.0", model: "gpt-4o-mini" },
+  control: { promptVersion: "1.0.0", model: process.env.CONTROL_MODEL_ID! },
+  variant: { promptVersion: "2.0.0", model: process.env.VARIANT_MODEL_ID! },
   metrics: ["accuracy", "latency_p95", "cost_per_call"],
   guardrails: ["error_rate < 0.01", "accuracy > 0.85"],
   trafficSplit: 0.1,  // 10% to variant

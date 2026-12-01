@@ -42,8 +42,8 @@ teardown contracts.
 ```bash
 # One admitted browser/context, one reused page for gameplay and viewport checks.
 npm --prefix tests/game/fixtures/threejs-lifecycle run test:browser
-# After local SDK setup: foreground Android; Ctrl-C requests owned cleanup.
-bash scripts/start-emulator.sh
+# Local Android SDK/emulator setup (generates project-local managed launcher; Ctrl-C requests owned cleanup).
+bash scripts/testing/setup-local-emulators.sh
 # On macOS, select an existing available Shutdown device by its exact UUID.
 node scripts/testing/run-local-simulator.mjs --udid <device-UUID>
 ```

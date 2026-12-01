@@ -1,68 +1,31 @@
 ---
 name: software-engineer-python
-description: "Orchestrates Python software design, backend API development, data processing engines, concurrent task orchestration, and production library packaging. Use when the user requests Python feature implementations, Flask/FastAPI/Django endpoints, automated scripts, or concurrent/asynchronous execution structures using asyncio or multiprocessing."
-version: 1.0.0
+description: "Use when implementing, refactoring, or debugging Python services, FastAPI/Django/Flask APIs, CLI tools, async workers, or Python packages. Excludes non-Python stacks, ML model training research, or UI design."
+version: 1.1.0
 ---
 
 # Software Engineer Python (LITE)
 
-## SOLVE Step 2: GROUND (Software Engineer Python Domain Slots)
+## Scope & Exclusions (Not For)
+Extends `software-engineer` for **Python (`*.py`, `pyproject.toml`, `requirements*.txt`)** backend services, APIs, CLI/automation tooling, and typed packages.
+
+**Not For:** non-Python stacks, exploratory ML/experiment modeling (`data-scientist`), UI design (`ui-designer`), or infra setup (`devops`). Payment/billing/entitlement code is mandatory `HARD`/`DEEP` (mutation backcheck + independent `review-2`).
+
+## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |
 |---|---|---|---|
-| Target Python environment, dependencies, and modules are defined | `cat requirements.txt \|\| cat pyproject.toml \|\| cat setup.cfg` | ... | Observed command exit code & stdout confirming target python environment, dependencies, |
-| GitNexus symbol index and call graphs are present and initialized | `gitnexus analyze --status \|\| find . -name \"*.gitnexus\"` | ... | Observed command exit code & stdout confirming gitnexus symbol index and call graphs are |
+| Python env & dependencies | `python3 --version && cat pyproject.toml 2>/dev/null \|\| cat requirements.txt` | ... | Python runtime version and declared packages |
+| Upstream symbol impact | Check callers via GitNexus MCP (`impact`) or `rg -n "<symbol>"` | ... | direct callers and blast-radius risk level |
+| Baseline tests & lint | Run `python3 -m pytest -q <target>` and `ruff check <target>` (when present) | ... | observed baseline exit codes and failure output |
 
-## SOLVE Step 3: DECOMPOSE (Software Engineer Python Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## SOLVE Step 3: DECOMPOSE & VERIFY (Schema v2)
+1. IMPACT & CONTRACT | Check upstream callers and public signatures | Warn before breaking shared interfaces; validate external inputs at boundaries (Pydantic/typed schemas).
+2. IMPLEMENT | Author typed Python modules, context managers (`with`/`async with`), and explicit exception handling | Avoid mutable default args, bare `except:`, and silent fallback defaults.
+3. VERIFY | Run `python3 -m pytest -q`, `ruff check`, and `mypy`/`pyright` (plus Hypothesis/mutation checks where logic warrants) | Bind observed `RED -> GREEN` (for fixes), `tree_sha`, `output_sha256`, and negative-path assertions (`VERIFY.md` Schema v2; `review-2` for `HARD`).
 
-1. IMPACT | Analyze symbol blast-radius and upstream dependency impacts via GitNexus | Warn the user if the impact analysis returns a HIGH or CRITICAL risk level.
-2. IMPLEMENT | Author modular Python classes, function routines, and type annotations | Ensure code adheres strictly to PEP 8, implements context managers, and has zero hardcoded credentials.
-3. STRESS-TEST | Execute property-based (Hypothesis) and mutation tests (mutmut) | Confirm the testing suite passes cleanly and the code quality score achieves Grade A (>90).
-
-## Common Mistakes Checklist
-- **Mutable Default Parameters**: Using mutable structures as defaults (e.g., `def append(item, container=[])`) leading to shared reference leaks across calls.
-- **Unmanaged File/Socket Handles**: Neglecting to wrap stream access and remote connections within explicit context managers (`with`), triggering OS resource leaks.
-- **Silent Exception Swallowing**: Implementing broad, non-specific try-except blocks (e.g., `except Exception: pass`) that mask critical runtime exceptions or traceback logs.
-- **Modifying High-Risk Symbols Directly**: Modifying shared interfaces without first evaluating upstream impact metrics via GitNexus symbol diagnostics (`gitnexus_impact`).
-- **Non-Compliant Resource Directories**: Saving design documents, API specifications, or logs under `docs/` using CamelCase instead of lowercase kebab-case.
-
-### Step 1: Ground target project settings and environment engine
-```bash
-cat requirements.txt
-gitnexus analyze --status
-```
-
-### Step 2: Perform GitNexus impact check before modifying the core processor
-```bash
-gitnexus_impact --target "DataExporter" --direction "upstream"
-```
-
-### Step 3: Implement memory-safe, exception-robust Python processor class in `src/services/data_exporter.py`
-```python
-from typing import List, Optional
-import json
-
-class DataExporter:
-    # Corrected: Enforcing default-safe None reference to prevent mutable state leaks
-    def __init__(self, default_metadata: Optional[dict] = None) -> None:
-        self.metadata: dict = default_metadata if default_metadata is not None else {}
-
-    # Corrected: Utilizing explicit context manager (with) to guarantee file closures
-    def export_records_json(self, filepath: str, records: List[dict]) -> bool:
-        if not records:
-            return False
-
-        try:
-            with open(filepath, "w", encoding="utf-8") as f:
-                json.dump({"metadata": self.metadata, "data": records}, f, indent=2)
-            return True
-        except IOError as err:
-            # Corrected: Capture and log explicit exception contexts defensively
-            print(f"Error: Failed to write to {filepath}. Details: {err}")
-            raise
-```
-
-### Step 4: Run unit tests and calculate the Quality Gate Score
-```bash
-pytest -v tests/test_data_exporter.py
-```
+## Python Failure Modes
+- Mutable default arguments (`def fn(items=[])`) leaking state across calls.
+- Unmanaged file/socket/DB handles missing `with` / `async with` cleanup.
+- Broad `except Exception: pass` or bare `except:` masking real failures.
+- Blocking sync I/O inside `async def` event loops.
+- Untrusted input passed into `eval`/`exec`/`pickle`/`yaml.load` or shell strings (`shell=True`).

@@ -2,6 +2,7 @@
 id: mobile-monetization
 title: Packaged Web Game Monetization and Internal Beta Contract
 status: active
+version: 1.0.0
 owner: Game studio, mobile and release maintainers
 scope: Phaser 4 and Three.js games packaged for Android and iOS
 last_reviewed: 2026-10-17
@@ -102,8 +103,12 @@ guest merge and consumable inventory require an explicit project policy.
 The SQLite reference records a durable outbox grant, not a playable wallet or
 consumable restore. A project must supply real provider verification, atomic
 inventory consumption, refund/revocation reconciliation and proof custody. It
-cannot certify production payment readiness on its own. Payment is HARD/DEEP;
-use existing independent exact-tree verification/review requirements.
+cannot certify production payment readiness on its own. Any task touching
+payment, billing, IAP/in-app purchase, receipt validation, entitlements,
+subscription, or checkout is mandatory `HARD` and `DEEP` regardless of file
+count (no `QUICK` escape); require observed `RED → GREEN` plus controlled
+mutation backcheck and an independent keyless `review-2` bound to exact
+`tree_sha` and Schema v2 evidence per `kernel/VERIFY.md`.
 
 Ads require per-player consent/age/entitlement eligibility. UMP and ATT are
 distinct; consent can change. Pause/resume/input/audio ownership belongs to the

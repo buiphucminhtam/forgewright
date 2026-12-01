@@ -80,7 +80,7 @@ Sources: [N] sources consulted
 Always present research with direction options — never end with a wall of text:
 
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "[Synthesis of findings — 3-5 key points]",
   "header": "Research: [Topic]",
   "options": [

@@ -1,11 +1,15 @@
 ---
 name: ui-ux-pro-max
-description: "UI/UX design intelligence for web, mobile, and desktop. This skill should be used when designing, building, reviewing, or fixing interfaces, including pages, components, design systems, accessibility, interaction, responsive layout, typography, color, charts, and stack-specific UI implementation. Searchable local data: 80 searchable styles (51 active), 192 product palettes and reasoning profiles, 74 font pairings, 120 UX guidelines, 105 icons, 17 GSAP presets, 25 chart types, and 22 stacks."
+description: "Use when searching local UI/UX reference datasets for candidate styles, product or game palettes, font pairings, UX guidelines, icons, charts, or stack notes. Excludes backend logic, infra, or unvalidated production defaults."
+version: 1.1.0
+tags: [ui-design, ux, design-system, palettes, typography, reference-lookup, vendored]
 ---
 
 # UI/UX Pro Max - Design Intelligence
 
 Searchable local UI/UX guidance: 80 searchable styles (51 active), 192 product palettes and exact reasoning profiles, 74 font pairings, 120 UX guidelines, 105 curated icons, 17 GSAP presets, 25 chart types, and 22 technology stacks.
+
+> **Forgewright Authority & Verification Boundary:** Classified as `discovery_only` / `inspiration_only` in `skills/ui-designer/data/reference-registry.json` (`can_ground_without_card: false`; Stage 2 lookup helper in `skills/_shared/protocols/ux-ui-production-pipeline.md`). Use lookup results only as candidates alongside `ui-designer`, `unslop`, and a validated Visual Basis. Never adopt returned palettes/fonts blindly; verify adopted choices with deterministic contrast checks (>= 4.5:1 text contrast) and rendered viewport inspection (`scripts/art-direction/ui-dom-probe.mjs --sweep`) per `kernel/VERIFY.md` Schema v2.
 
 ## When to Apply
 

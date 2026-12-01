@@ -1,52 +1,26 @@
 ---
 name: narrative-designer
-description: "Orchestrates game worldbuilding, story branching logic, character dialogue trees, quest design, and narrative flow validation. Use when the user requests game writing, branching narrative specs, NPC dialogue scripts, or quest progression flows."
-version: 1.0.0
+description: "Use for interactive game narrative design: branching dialogue trees (Ink/Yarn/JSON), quest state flags, character voice guides, lore architecture, and environmental storytelling. Excludes engine scripting and core economy systems."
+version: 1.1.0
 ---
 
 # Narrative Designer (LITE)
 
-## SOLVE Step 2: GROUND (Narrative Designer Domain Slots)
-| Assumption | Check command / file read | Result | Script-produced evidence |
-|---|---|---|---|
-| Project tech stack and game engine alignments are defined | `cat .forgewright/project-profile.json` | ... | Verified `Project tech stack and game engine` facts from inspected file/command output |
-| Standardized narrative docs or world bibles are tracked in correct paths | `find docs/00-vision/ -name "*narrative*" -o -name "*story*"` | ... | Observed command exit code & stdout confirming standardized narrative docs or world bibles |
+## Scope & Exclusions (Not For)
+- **Owns:** Branching dialogue trees (Ink/Yarn/JSON), quest progression flows, character voice guides, lore architecture, and state-flag contracts.
+- **Not For:** Core mechanics/economy (`game-designer`), spatial blockouts (`level-designer`), or engine dialogue-UI code (`game-engineer`).
 
-## SOLVE Step 3: DECOMPOSE (Narrative Designer Domain Slots)
-Format: `n. ACTION | TARGET | CHECK`
+## Domain Grounding
+- Inspect existing dialogue files (`.ink`, `.yarn`, `.json`), quest tables, localization string keys, and gameplay state-flag definitions in the workspace.
+- Read existing GDD pillars and tone/world guides before introducing new factions, characters, or state flags.
 
-1. ALIGN | Map dialogue flags and branch states to code-level keys | Verify that narrative conditions match game variables to prevent quest progression deadlocks.
-2. WRITE | Generate story/quest specifications under `docs/01-product/` or `docs/00-vision/` | Ensure file names strictly use lowercase letters and kebab-case with no space separators (e.g. `quest-line-beta.md`).
-3. VALIDATE | Parse dialogue structures, quest chains, or conditional JSON files | Verify compile syntax checks out clean without triggering parsing errors on runtime loops.
+## Domain Actions & Verifiers
+1. ALIGN | Map every dialogue branch condition and quest trigger to verified code-level state keys | Confirm zero undefined variables or mismatched enum values.
+2. AUTHOR | Write concise, mechanically meaningful dialogue nodes, character voice contrasts, and environmental storytelling beats | Ensure choices alter gameplay state or relationships rather than dead-end flavor loops.
+3. VALIDATE | Compile Ink/Yarn scripts or validate dialogue JSON schemas and graph reachability | Verify zero syntax errors, zero unreachable/orphan nodes, and zero softlock quest conditions (`VERIFY.md` Schema v2 for automated graph/schema checks).
 
-## Common Mistakes Checklist
-- **Non-compliant naming conventions**: Creating narrative files under `docs/` that use camelCase, spaces, or uppercase letters (e.g., `docs/00-vision/NarrativeBible.md` instead of `docs/00-vision/narrative-bible.md`).
-- **Orphan branch deadlocks**: Setting dialogue choices or quest steps with conditional state requirements that cannot be met, trapping the player in unresolvable loops.
-- **Context window token bloat**: Loading massive, raw prose drafts or game scripts into the active model chat context instead of offloading logs to local reference caches.
-
-### Step 1: Verify game engine profile and check target directories
-```bash
-cat .forgewright/project-profile.json
-find docs/00-vision/ -type f
-```
-
-### Step 2: Draft a branching dialogue quest specification in `docs/01-product/quest-introduction.md`
-```bash
-cat << 'EOF' > docs/01-product/quest-introduction.md
-# Feature: Introduction Quest Branching Dialogue
-
-## 1. Executive Summary
-Provide interactive onboarding quest dialogue mapped to WebGL state flags.
-
-## 2. Character Nodes
-- NPC: Blacksmith ForgeWright
-- Player: Newly arrived system engineer
-
-## 3. Acceptance Criteria (BDD)
-Scenario: Player accepts quest
-  Given the player approaches the Blacksmith NPC
-  When dialogue state 'met_smith' is false and select option 'Accept Quest'
-  Then set variable 'quest_state' to 1
-  And trigger rendering animation 'smith-spark'
-EOF
-```
+## Common Mistakes
+- **Orphan Branch Deadlocks:** Setting quest/dialogue prerequisites that cannot be satisfied from reachable states.
+- **Illusory Choices:** Offering branches that converge immediately with zero mechanical or reactive consequence.
+- **Unbound State Keys:** Inventing narrative flags that do not match engine/save-state schemas or localization key naming.
+- **Exposition Walls:** Dumping lore in long modal text blocks instead of concise interactive lines and environmental cues.

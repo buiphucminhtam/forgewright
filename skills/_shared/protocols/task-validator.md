@@ -183,4 +183,4 @@ When a check fails with retry allowed:
 2. Worker reads VALIDATION.json and fixes the issues
 3. Worker regenerates DELIVERY.json
 4. Re-run validation pipeline
-5. After `max_retries` failures → escalate to CEO agent via notify_user
+5. After `max_retries` failures → escalate to the coordinator or user with the validation failure evidence

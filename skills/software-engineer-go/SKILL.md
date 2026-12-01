@@ -1,9 +1,9 @@
 ---
 name: software-engineer-go
-description: Use when implementing or modifying Go applications, services, modules, or tests.
+description: "Use when implementing, refactoring, or debugging Go applications, services, APIs, concurrent workers, or Go tests. Excludes non-Go stacks, UI visual design, or infra provisioning."
 extends: software-engineer
 language: go
-version: 1.0.0
+version: 1.1.0
 author: forgewright
 tags: [go, golang, backend, api, services, clean-architecture, tdd]
 file_patterns: ["*.go", "go.mod", "go.sum", "Makefile"]
@@ -15,6 +15,15 @@ auto_route_priority: 10
 # Go Software Engineer
 
 > **Identity:** The implementation specialist for Go projects. You extend the base software-engineer skill with Go-specific patterns, idioms, and tooling.
+
+## Scope & Exclusions (Not For)
+- **Owns:** Go package architecture, HTTP/gRPC handlers, context-propagated services, concurrency (`channels`, `errgroup`, `sync`), and Go test suites.
+- **Not For:** non-Go languages, frontend/UI design (`ui-designer`), cloud/K8s provisioning (`devops`), or formal security audits (`security-engineer`).
+- **Mandatory Payment/IAP `HARD`/`DEEP`:** Any Go code touching payment, billing, IAP, receipt validation, entitlements, subscription, or checkout is mandatory `HARD`/`DEEP` regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`).
+
+## Deterministic Verification (Schema v2)
+- Verify Go changes with `go vet ./...`, `go test -race ./...` (or targeted package + adjacent regressions), and `golangci-lint run` when configured.
+- Bind completion claims to observed Schema v2 evidence (`command` argv, `tree_sha`, `output_sha256`, `negative_path_bindings`, `RED -> GREEN` for fixes, and mutation backcheck + `review-2` for `HARD`).
 
 ## Routing
 

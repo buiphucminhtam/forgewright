@@ -9,17 +9,47 @@ GREEN = "\033[92m"
 YELLOW = "\033[93m"
 RESET = "\033[0m"
 
+MAX_OVERLAY_BYTES = 6144
+_DANGLING_TAIL_RE = re.compile(r"(?:^|\s)(and|or|is|are|with)\s*$", re.IGNORECASE)
+_SHELL_CAT_MACRO_RE = re.compile(r"!\s*`[^`\n]*\bcat\b[^`\n]*`")
+_HOST_TOOL_LEAK_RE = re.compile(
+    r"\b(?:notify_user|write_to_file|task_boundary|replace_file_content)\b"
+)
+
 
 def log_error(filepath, error_msg):
     print(f"{RED}[FAIL]{RESET} {filepath}: {error_msg}")
 
 
+def strip_fenced_code_blocks(text):
+    return re.sub(
+        r"```.*?```",
+        lambda match: "\n" * match.group(0).count("\n"),
+        text,
+        flags=re.DOTALL,
+    )
+
+
 def strip_code_blocks(text):
     # Remove multi-line code blocks
-    text = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    text = strip_fenced_code_blocks(text)
     # Remove inline code blocks
     text = re.sub(r"`[^`\n]+`", "", text)
     return text
+
+
+def _has_unclosed_backticks(line):
+    without_double = re.sub(r"``[^`\n]*(?:`(?!`)[^`\n]*)*``", "", line)
+    single_ticks = re.findall(r"(?<!\\)`", without_double)
+    return (len(single_ticks) % 2) != 0
+
+
+def _truncated_tail_word(cell):
+    cleaned = cell.strip().rstrip(",;:")
+    if not cleaned or cleaned == "...":
+        return None
+    match = _DANGLING_TAIL_RE.search(cleaned)
+    return match.group(1) if match else None
 
 
 def parse_frontmatter(content, filepath):
@@ -56,11 +86,17 @@ def validate_table(table_lines, is_ground_table):
     has_sep = False
 
     for idx, (line_num, line) in enumerate(table_lines):
-        pipe_count = len(re.findall(r"(?<!\\)(?<!\|)\|(?!\|)", line))
-        pipe_counts.append((line_num, pipe_count, line))
+        if _has_unclosed_backticks(line):
+            errors.append(
+                f"Table line {line_num} has unclosed backticks in markdown table row."
+            )
+        cleaned_line = re.sub(r"`[^`\n]+`", "", line)
+        placeholder_line = re.sub(r"`[^`\n]+`", "CODE", line)
+        pipe_count = len(re.findall(r"(?<!\\)(?<!\|)\|(?!\|)", cleaned_line))
+        pipe_counts.append((line_num, pipe_count, cleaned_line, placeholder_line))
 
         if idx == 1:
-            sep_content = line.strip("| \t")
+            sep_content = cleaned_line.strip("| \t")
             if (
                 sep_content
                 and all(c in "-:| \t" for c in sep_content)
@@ -68,8 +104,8 @@ def validate_table(table_lines, is_ground_table):
             ):
                 has_sep = True
 
-    first_num, first_count, _ = pipe_counts[0]
-    for num, count, line in pipe_counts[1:]:
+    first_num, first_count, _, _ = pipe_counts[0]
+    for num, count, _, _ in pipe_counts[1:]:
         if count != first_count:
             errors.append(
                 f"Table line {num} has {count} columns, mismatching header line {first_num} with {first_count} columns."
@@ -81,8 +117,11 @@ def validate_table(table_lines, is_ground_table):
         )
 
     if is_ground_table:
-        for idx, (line_num, count, line) in enumerate(pipe_counts):
+        for idx, (line_num, count, line, placeholder_line) in enumerate(pipe_counts):
             cells = [c.strip() for c in re.split(r"(?<!\\)(?<!\|)\|(?!\|)", line)]
+            placeholder_cells = [
+                c.strip() for c in re.split(r"(?<!\\)(?<!\|)\|(?!\|)", placeholder_line)
+            ]
             if idx == 0:
                 header_text = " | ".join(cells).lower()
                 if "script-produced evidence" not in header_text:
@@ -97,6 +136,11 @@ def validate_table(table_lines, is_ground_table):
                     3
                 ]  # 3rd cell in markdown (| is index 0, so cells[0] is empty if line starts with |)
                 evidence_cell = cells[4]  # 4th cell
+                raw_evidence_cell = (
+                    placeholder_cells[4]
+                    if len(placeholder_cells) >= 6
+                    else evidence_cell
+                )
                 if res_cell not in ("...", ""):
                     errors.append(
                         f"Ground table line {line_num} asserts result '{res_cell}' instead of using '...' or empty."
@@ -105,13 +149,18 @@ def validate_table(table_lines, is_ground_table):
                     errors.append(
                         f"Ground table line {line_num} has self-attested evidence '{evidence_cell}' instead of script-produced evidence instructions."
                     )
+                dangling = _truncated_tail_word(raw_evidence_cell)
+                if dangling is not None:
+                    errors.append(
+                        f"Ground table line {line_num} has truncated mid-sentence evidence cell ending with '{dangling}'."
+                    )
 
     return errors
 
 
 def check_tables(content):
-    content_stripped = strip_code_blocks(content)
-    lines = content_stripped.splitlines()
+    content_without_fences = strip_fenced_code_blocks(content)
+    lines = content_without_fences.splitlines()
     in_table = False
     table_lines = []
     errors = []
@@ -125,7 +174,8 @@ def check_tables(content):
         if stripped.startswith("#"):
             current_section = stripped.lower()
 
-        if "|" in line and not re.match(r"^\s*(?:\d+\.|\*|-)\s", line):
+        inline_stripped = re.sub(r"`[^`\n]+`", "", line)
+        if "|" in inline_stripped and not re.match(r"^\s*(?:\d+\.|\*|-)\s", line):
             if not in_table:
                 in_table = True
                 table_lines = []
@@ -156,8 +206,10 @@ def validate_file(filepath):
     # 1. Size check
     try:
         size = os.path.getsize(filepath)
-        if size > 8192:
-            errors.append(f"File size {size} bytes exceeds the limit of 8192 bytes")
+        if size > MAX_OVERLAY_BYTES:
+            errors.append(
+                f"File size {size} bytes exceeds the limit of {MAX_OVERLAY_BYTES} bytes"
+            )
     except Exception as e:
         return [f"Failed to read file size: {e}"]
 
@@ -171,9 +223,27 @@ def validate_file(filepath):
     metadata, fm_err = parse_frontmatter(content, filepath)
     if fm_err:
         errors.append(fm_err)
+    elif os.path.basename(filepath) == "LITE.md":
+        expected_dir = os.path.basename(os.path.dirname(os.path.abspath(filepath)))
+        actual_name = metadata.get("name", "")
+        if expected_dir and actual_name != expected_dir:
+            errors.append(
+                f"Frontmatter name '{actual_name}' mismatches skill directory name '{expected_dir}'"
+            )
 
     # 3. Strip code blocks for certain checks
     stripped_text = strip_code_blocks(content)
+
+    # 3b. Legacy Claude-only !`cat` shell macros and host-tool leaks
+    shell_macros = sorted(set(_SHELL_CAT_MACRO_RE.findall(content)))
+    if shell_macros:
+        errors.append(
+            f"Found legacy Claude-only !`cat` shell macros: {', '.join(shell_macros)}"
+        )
+
+    host_tools = sorted(set(_HOST_TOOL_LEAK_RE.findall(content)))
+    if host_tools:
+        errors.append(f"Found host-specific tool leaks: {', '.join(host_tools)}")
 
     # 4. Orphan numeric citations check
     citation_pattern = re.compile(r"\[\d+(?:[\s,-]\d+)*\](?![:\(])")

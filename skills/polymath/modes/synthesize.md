@@ -31,7 +31,7 @@ Read(".forgewright/polymath/context/domain-research.md")
 For when the user wants a holistic view of the completed project:
 
 ```python
-notify_user with markdown options:
+Present structured markdown options:
   "question": "Here's the full picture:\n\n"
     "**Product:** [name — one-line description]\n"
     "**Architecture:** [pattern, tech stack, key decisions]\n"

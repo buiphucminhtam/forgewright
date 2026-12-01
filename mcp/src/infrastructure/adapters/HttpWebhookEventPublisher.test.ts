@@ -222,4 +222,38 @@ describe('HttpWebhookEventPublisher containment', () => {
     });
     await expect(reboundPublisher.publishAsync('PIPELINE_STATE_UPDATE', {})).resolves.toBe(false);
   });
+
+  it.each([
+    '0:0:0:0:0:0:0:1',
+    '0000:0000:0000:0000:0000:0000:0000:0001',
+    '::ffff:7f00:1',
+    '0:0:0:0:0:ffff:127.0.0.1',
+  ])('canonicalizes IPv6 loopback form %s via ipv6Words (GR-26)', async (address) => {
+    const fetch = fetcher({ remoteAddress: address });
+    const publisher = new HttpWebhookEventPublisher('/workspace', 'session', {
+      url: 'http://localhost:4318',
+      allowedPorts: [4318],
+      resolver: resolver(address),
+      fetch,
+    });
+
+    await expect(publisher.publishAsync('PIPELINE_STATE_UPDATE', { ok: true })).resolves.toBe(true);
+    expect(fetch).toHaveBeenCalledWith(expect.objectContaining({ resolvedAddress: address }));
+  });
+
+  it.each(['::2', '::ffff:128.0.0.1', '::127.0.0.1', '::ffff:127.999.0.1'])(
+    'rejects non-loopback or malformed IPv6 address %s for local webhook destinations (GR-26)',
+    async (address) => {
+      const fetch = fetcher({ remoteAddress: address });
+      const publisher = new HttpWebhookEventPublisher('/workspace', 'session', {
+        url: 'http://localhost:4318',
+        allowedPorts: [4318],
+        resolver: resolver(address),
+        fetch,
+      });
+
+      await expect(publisher.publishAsync('PIPELINE_STATE_UPDATE', {})).resolves.toBe(false);
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
 });

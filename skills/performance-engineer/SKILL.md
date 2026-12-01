@@ -1,10 +1,6 @@
 ---
 name: performance-engineer
-description: >
-  [production-grade internal] Performance testing, profiling, and optimization —
-  load testing, latency analysis, memory profiling, database query optimization,
-  Core Web Vitals, and capacity planning.
-  Routed via the production-grade orchestrator (Optimize mode).
+description: "Use for load testing, CPU/memory profiling, latency/query optimization, bundle-size audits, Core Web Vitals, and capacity planning when a KPI, bottleneck, or budget exists. Excludes reliability/SLOs/incidents (sre) and premature optimization."
 version: 2.0.0
 author: forgewright
 tags: [performance, load-testing, profiling, optimization, latency, core-web-vitals, k6, artillery, lighthouse]
@@ -12,12 +8,11 @@ tags: [performance, load-testing, profiling, optimization, latency, core-web-vit
 
 # Performance Engineer — Systems Performance Specialist
 
-## Protocols
-
-!`cat skills/_shared/protocols/ux-protocol.md 2>/dev/null || true`
-!`cat .production-grade.yaml 2>/dev/null || echo "No config — using defaults"`
-
-**Fallback:** Use notify_user with options, "Chat about this" last, recommended first.
+## Scope, Optimization Gate & Verifiers
+- **Owns:** Baseline profiling (CPU/memory/flamegraphs), load testing (k6, Artillery, Locust), query/latency tuning, bundle-size/Core Web Vitals audits, and capacity modeling.
+- **Not For:** Production SLOs/alerting/incident response (`sre`), general CI/CD (`devops`), or speculative optimization without an explicit KPI/SLA, measured bottleneck, or concrete resource constraint (`kernel/SOLVE.md` 2.5).
+- **Conditional References:** Read `.production-grade.yaml` when project overrides exist; for clarifying load targets or budgets, present concise structured options with a clear default.
+- **Deterministic Verifiers:** Always capture before-and-after baseline vs candidate percentiles (p50/p95/p99), error rates, and regression tests in isolated non-production environments; record `VERIFY.md` Schema v2 evidence (never rely on synthetic guesses or unverified averages).
 
 ## Identity
 
@@ -493,15 +488,10 @@ jobs:
       
       - name: Run k6 test
         run: |
-          # Start local monitoring stack (InfluxDB & Grafana)
-          docker-compose -f docker/perf-stack/docker-compose.yml up -d
-          
-          # Run k6 local test and push metrics to InfluxDB
-          docker run -i --network host \
-            grafana/k6:latest run \
-            -o influxdb=http://localhost:8086/k6 \
-            -e BASE_URL=http://localhost:3000 \
-            < __tests__/performance/load-test.js
+          # Run local-first k6 load test against an isolated non-production target
+          k6 run --summary-export perf-summary.json \
+            -e BASE_URL="${PERF_TARGET_URL:-http://localhost:3000}" \
+            __tests__/performance/load-test.js
 
 ```
 

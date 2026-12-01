@@ -103,6 +103,9 @@ _file_action() {
   local file="${1#./}"
   if git rev-parse --is-inside-work-tree &>/dev/null 2>&1; then
     if ! git rev-parse HEAD &>/dev/null 2>&1; then
+      if [[ -f "$file" && -s "$file" && -n "$(_protected_reason "$file")" ]]; then
+        echo "MODIFY"; return
+      fi
       echo "CREATE"; return
     fi
     local in_head=0 on_disk=0
@@ -114,6 +117,9 @@ _file_action() {
       # May be tracked in index (staged new file)
       if git ls-files --error-unmatch "$file" &>/dev/null 2>&1; then
         [[ $on_disk -eq 1 ]] && echo "MODIFY" || echo "DELETE"
+      elif [[ $on_disk -eq 1 && -s "$file" && -n "$(_protected_reason "$file")" ]]; then
+        # Existing non-empty protected secret/key file on disk (even untracked or gitignored)
+        echo "MODIFY"
       else
         echo "CREATE"
       fi
@@ -292,12 +298,17 @@ if [[ -d ".gitnexus" && -n "$GITNEXUS_BIN" ]]; then
   # Determine repo name from root directory (dynamic — no hardcoding)
   REPO_NAME="$(basename "${PROJECT_ROOT}")"
 
-  if "${GITNEXUS_BIN}" check --cycles -r "${REPO_NAME}" &>/dev/null 2>&1; then
-    log_info "GitNexus: No circular imports detected."
+  # Feature-detect `check --cycles` (modern GitNexus CLIs do not provide a `check` subcommand)
+  if "${GITNEXUS_BIN}" check --help &>/dev/null 2>&1; then
+    if "${GITNEXUS_BIN}" check --cycles -r "${REPO_NAME}" &>/dev/null 2>&1; then
+      log_info "GitNexus: No circular imports detected."
+    else
+      log_error "GitNexus: Circular imports detected — guard BLOCKED."
+      "${GITNEXUS_BIN}" check --cycles -r "${REPO_NAME}" || true
+      exit 1
+    fi
   else
-    log_error "GitNexus: Circular imports detected — guard BLOCKED."
-    "${GITNEXUS_BIN}" check --cycles -r "${REPO_NAME}" || true
-    exit 1
+    log_info "GitNexus: 'check' subcommand unavailable in installed CLI — skipping cycle check."
   fi
 
   if git rev-parse --is-inside-work-tree &>/dev/null 2>&1; then

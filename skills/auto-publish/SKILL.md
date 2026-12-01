@@ -1,11 +1,9 @@
 ---
 name: auto-publish
-description: >
-  Use when configuring, adopting or executing Android/iOS build and store
-  distribution for Expo/RN or packaged Phaser 4/Three.js projects.
+description: "Use when configuring, adopting, or running Android/iOS store builds, TestFlight distribution, Google Play tracks, and EAS or Fastlane release automation."
 version: 2.0.0
-author: forgewright
 tags: [auto-publish, mobile, play-store, testflight, xcode-cloud, credentials-security]
+author: forgewright
 ---
 
 # Auto-Publish — Mobile Build and Distribution
@@ -83,3 +81,8 @@ and prove sandbox correctness before enabling live submissions.
 External TestFlight/production distribution, paid campaigns and new account
 permissions require their own requested scope. Repeat in-scope beta actions
 under the existing standing policy without adding per-command confirmation.
+
+## Scope, Verification & Guardrail Contract
+
+- **Out of Scope (Not For):** local CI pipeline architecture (`devops`), game multi-platform engine builds (`build-release-engineer`), or server-side IAP ledger verification (`mobile-monetization.md`).
+- **Deterministic Verifier:** Run local compile/tests + `eas build:configure` / Fastlane dry-run before store upload; require explicit user approval (`guardrail.md` Rule 4) for live tracks.
