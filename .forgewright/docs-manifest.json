@@ -188,6 +188,10 @@
     {
       "path": "skills/ui-designer/references/unslop/signs-tokens-and-visuals.md",
       "type": "operations"
+    },
+    {
+      "path": "docs/game-craft-research-digest.md",
+      "type": "documentation"
     }
   ],
   "project_docs": {
@@ -268,7 +272,8 @@
       "skills/ui-designer/references/evondevkit/workflows-u-v-l-d.md",
       "skills/ui-designer/references/evondevkit/engineering-rules-t-i-r-m-w.md",
       "skills/ui-designer/references/unslop/redline-passes-and-direction.md",
-      "skills/ui-designer/references/unslop/signs-tokens-and-visuals.md"
+      "skills/ui-designer/references/unslop/signs-tokens-and-visuals.md",
+      "docs/game-craft-research-digest.md"
     ],
     "exclude": [
       "docs/archive/**",
