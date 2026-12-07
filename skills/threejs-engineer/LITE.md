@@ -28,6 +28,7 @@ Own **Three.js 3D browser rendering, scene/camera/input wiring, GLB/glTF loading
 ## Load On Demand
 - Web3D batching/shadows/governor/FBO/zero-GC & custom WebGL2/WebGPU rubric: [web3d-optimization-and-batching.md](references/web3d-optimization-and-batching.md) (use lightweight custom WebGL2/WebGPU only when zero-dep/bundle size or specialized shader pipelines warrant it; never force an engine rewrite).
 - Streaming, clipmaps, frustum/spatial culling, hysteresis LOD & 3D IK: [procedural-worlds-and-streaming.md](references/procedural-worlds-and-streaming.md); provenance map: [brushwild-recipe-map.md](references/brushwild-recipe-map.md).
+- Voxel greedy meshing + 4-corner AO, `KTX2`/Basis, `InstancedMesh`/`BatchedMesh`, VAO leak disposer (`<= 8` VAOs), and bundle caps: [voxel-and-mobile-perf-kit.md](references/voxel-and-mobile-perf-kit.md); feel/audio/haptics: [game-juice-recipes.md](../game-designer/references/game-juice-recipes.md).
 
 ## Failure Modes
 WebGL1 NPOT dogma applied to WebGL2 (`r163+`); uncancelled `requestAnimationFrame`/late loaders; disposing shared/borrowed textures; missing reduced-motion vs low-quality separation; claiming FPS without target hardware measurement.

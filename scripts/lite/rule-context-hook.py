@@ -644,10 +644,10 @@ def _serialize_native_response(platform: str, event: str, context: str = "") -> 
 
 
 PROJECT_CLAUDE_CONTEXT_COMMAND = (
-    "bash -c 'root=\"$(git rev-parse --show-toplevel 2>/dev/null)\" || exit 0; "
-    "[ -n \"$root\" ] || exit 0; command -v python3 >/dev/null 2>&1 || exit 0; "
-    "script=\"$root/scripts/lite/rule-context-hook.py\"; [ -f \"$script\" ] || exit 0; "
-    "python3 \"$script\" --workspace \"$root\" --platform CLAUDE --event {event} || true'"
+    'bash -c \'root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0; '
+    '[ -n "$root" ] || exit 0; command -v python3 >/dev/null 2>&1 || exit 0; '
+    'script="$root/scripts/lite/rule-context-hook.py"; [ -f "$script" ] || exit 0; '
+    'python3 "$script" --workspace "$root" --platform CLAUDE --event {event} || true\''
 )
 PROJECT_CLAUDE_CONTEXT_EVENTS = frozenset(
     {"SessionStart", "UserPromptSubmit", "SubagentStart"}
@@ -689,7 +689,10 @@ def _project_claude_hook_owns(
     (git toplevel == workspace, python3 on PATH, a regular hook file) hold.
     Any doubt keeps the global hook active: a duplicate beats a missing rule.
     """
-    if platform.strip().upper() != "CLAUDE" or event not in PROJECT_CLAUDE_CONTEXT_EVENTS:
+    if (
+        platform.strip().upper() != "CLAUDE"
+        or event not in PROJECT_CLAUDE_CONTEXT_EVENTS
+    ):
         return False
     payload = payload or {}
     project_lite = root / "scripts" / "lite"
@@ -708,7 +711,10 @@ def _project_claude_hook_owns(
             timeout=2,
             check=False,
         )
-        if toplevel.returncode != 0 or Path(toplevel.stdout.strip()).resolve() != root.resolve():
+        if (
+            toplevel.returncode != 0
+            or Path(toplevel.stdout.strip()).resolve() != root.resolve()
+        ):
             return False
     except (OSError, ValueError, subprocess.SubprocessError):
         return False
@@ -739,6 +745,60 @@ def _project_claude_hook_owns(
     return False
 
 
+_GOVERNED_PROJECT_MARKERS = (
+    "kernel/rule-manifest.json",
+    "scripts/lite/stop-gate.sh",
+    "forgewright/scripts/lite/stop-gate.sh",
+    ".forgewright/execution-policy.yaml",
+    ".forgewright/docs-manifest.json",
+    ".forgewright/verify",
+)
+
+
+def _turn_scope_root(root: Path, payload: dict[str, Any]) -> Path:
+    if os.environ.get("FORGEWRIGHT_WORKSPACE", "").strip():
+        return root
+    framework_root = Path(__file__).resolve().parents[2]
+    if root.resolve() != framework_root.resolve():
+        return root
+    hint = payload.get("cwd") or payload.get("workspace")
+    candidate = (
+        Path(hint).expanduser().resolve()
+        if isinstance(hint, str) and hint.strip()
+        else Path.cwd().resolve()
+    )
+    if candidate == root.resolve() or not candidate.is_dir():
+        return root
+    try:
+        git_top = subprocess.run(
+            ["git", "-C", str(candidate), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        if git_top.returncode == 0 and git_top.stdout.strip():
+            candidate = Path(git_top.stdout.strip()).resolve()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    if any((candidate / marker).exists() for marker in _GOVERNED_PROJECT_MARKERS):
+        return candidate
+    return root
+
+
+def _capture_turn_baseline(root: Path, payload: dict[str, Any]) -> None:
+    from turn_scope import capture_turn
+
+    try:
+        capture_turn(_turn_scope_root(root, payload), payload)
+    except Exception as error:
+        # Admission remains conservative; expose the missing baseline
+        # without logging prompts, paths, or host credentials.
+        sys.stderr.write(
+            f"[FORGEWRIGHT-TURN-SCOPE] unavailable:{type(error).__name__}; Stop uses worktree scope\n"
+        )
+
+
 def run_hook(
     platform: str, event: str, raw_input: str, workspace: str | Path | None = None
 ) -> int:
@@ -756,17 +816,9 @@ def run_hook(
         if _project_claude_hook_owns(root, platform, event, payload):
             _allow_output(platform, event)
             return 0
+        if event in {"UserPromptSubmit", "BeforeAgent"}:
+            _capture_turn_baseline(root, payload)
         if event == "UserPromptSubmit":
-            from turn_scope import capture_turn
-
-            try:
-                capture_turn(root, payload)
-            except Exception as error:
-                # Admission remains conservative; expose the missing baseline
-                # without logging prompts, paths, or host credentials.
-                sys.stderr.write(
-                    f"[FORGEWRIGHT-TURN-SCOPE] unavailable:{type(error).__name__}; Stop uses worktree scope\n"
-                )
             context = ""
             if platform.strip().upper() == "CODEX":
                 turn = payload.get("turn_id") or payload.get("turn")

@@ -22,7 +22,7 @@ version: 3.0.0
 4. PROGRESSION | Unlock/mastery/difficulty arc | Evolve player capability and decisions, not just numeric inflation.
 5. ECONOMY | Sources/sinks/stock/flow | Check scarcity, pacing, inflation/dead-resource risks, and monetization fit.
 6. BALANCE | Externalized tunables/curves | Derive parameter bounds; validate via simulation/schema checks and real telemetry.
-7. ONBOARD & GAME FEEL | Learn → practice → prove; [action card](references/game-feel.md) | Diagnose intent/result mismatch before treatment; preserve protected mechanics and essential cues.
+7. ONBOARD & GAME FEEL | Learn -> practice -> prove; [action card](references/game-feel.md) + [juice recipes](references/game-juice-recipes.md) | Diagnose intent/result mismatch before treatment; preserve protected mechanics and essential cues.
 8. PLAYTEST | Hypotheses + [game-evaluation-rubric.md](../_shared/protocols/game-evaluation-rubric.md) | Record observed `miniPXI`, blind FTUE, readability, feel, XAG, and 1% low evidence (`VERIFY.md` Schema v2 for automated sims/configs).
 
 ## Game Studio Control Plane & Handoff

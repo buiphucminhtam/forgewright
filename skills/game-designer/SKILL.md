@@ -15,7 +15,7 @@ For Phaser 4/Three.js on Android/iOS, use [Mobile Monetization](../_shared/proto
 ## Scope, Verifiers & Gates
 - **Owns:** Player promise, core/secondary loops, MDA/system dynamics, progression/economy balancing, externalized tunables, onboarding sequences, game-feel action cards, and playtest hypotheses (`design-ready handoff`).
 - **Not For:** Engine implementation code (`game-engineer` / engine specialists), visual Style DNA (`art-director`), or payment/billing/IAP backend code.
-- **Conditional References:** Read `skills/_shared/protocols/design-mindset-and-rules.md` for design foundations, `skills/_shared/protocols/game-studio-pipeline.md` for studio phase gates, and `.production-grade.yaml` when project overrides exist.
+- **Conditional References:** Read `skills/_shared/protocols/design-mindset-and-rules.md` for design foundations, `skills/_shared/protocols/game-studio-pipeline.md` for studio phase gates, [game-juice-recipes.md](references/game-juice-recipes.md) for zero-dep juice/feel patterns, and `.production-grade.yaml` when project overrides exist.
 - **Mandatory Payment / IAP `HARD` Gate:** Any design specification touching IAP, store monetization, subscriptions, receipt-gated entitlements, or checkout flows triggers mandatory `HARD` and `DEEP` classification on implementation and review per `kernel/SOLVE.md` and `kernel/VERIFY.md` — no small-file `QUICK` shortcut applies.
 - **Deterministic Verifiers:** Validate economy sink/faucet models via simulation scripts or spreadsheet checks, schema-check tunable JSON/YAML tables, and record observed playtest evidence against `skills/_shared/protocols/game-evaluation-rubric.md` (`VERIFY.md` Schema v2); never claim balance or fun from intuition or passing unit tests alone.
 

@@ -34,6 +34,7 @@ assets/!(donate)
 !guides/peer-collaboration.md
 !guides/auto-bootstrap.md
 !guides/game-vfx.md
+!guides/studio-game-rollout.md
 !game-craft-research-digest.md
 !process/
 !process/release-readiness.md

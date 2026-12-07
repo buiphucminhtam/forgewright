@@ -12,6 +12,7 @@ Own mobile store packaging, signing verification, and automated store submission
 ## Release & Credential Gate
 - Publishing/submission is an external release action (`guardrail.md` Rule 4 — `ESCALATE`): require explicit user approval and verified local preflight before uploading binaries to live or production tracks.
 - Never hardcode keystores, signing certs, or store API keys in `Fastfile`, `eas.json`, or source files; inject secrets only via environment/vault bindings.
+- Load [game-store-compliance-2027.md](../_shared/protocols/game-store-compliance-2027.md) for Fastlane `supply`/`Deliverfile` guards, Q Blocks `internal` Android vs `production` iOS split, ASO Auto-Refresh, VN Decree 147, 16 KB ELF, and EU DSA checks.
 
 ## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |

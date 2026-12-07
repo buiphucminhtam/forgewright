@@ -10,7 +10,7 @@ author: forgewright
 
 ## Protocols
 
-> **On-demand references:** Read `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, `skills/_shared/protocols/task-validator.md`, `.production-grade.yaml` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
+> **On-demand references:** Read `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, `skills/_shared/protocols/task-validator.md`, [game-store-compliance-2027.md](../_shared/protocols/game-store-compliance-2027.md) (Fastlane `supply`/`Deliverfile` guards, Q Blocks track split, `$0` web portals, 16 KB ELF, EU DSA, VN Decree 147), `.production-grade.yaml` only when applicable to the active task (cross-cutting protocols are pipeline-owned).
 
 **Fallback (if protocols not loaded):** Work continuously. Print progress constantly.
 

@@ -13,7 +13,7 @@ version: 2.0.0
 ## Domain Grounding
 - Inspect `package.json` or engine project manifests (`project.godot`, `ProjectSettings/`, `*.uproject`) to verify active audio engine/middleware (Web Audio, Phaser, Three.js, Wwise, FMOD).
 - Inventory existing audio assets (`.ogg`, `.mp3`, `.wav`, banks) for channel layout (mono vs stereo), sample rate, and memory footprint.
-- Read the designer's [action card](../game-designer/references/game-feel.md) for event meaning, authoritative contact/recovery timing, and essential vs decorative cue priority.
+- Read the designer's [action card](../game-designer/references/game-feel.md) and [procedural Web Audio / iOS recovery recipes](../game-designer/references/game-juice-recipes.md) for event meaning, authoritative contact/recovery timing, `interrupted` context resume, and essential vs decorative cue priority.
 
 ## Domain Actions & Verifiers
 1. AUDIT | Asset compression, stereo/mono profiles, and memory budget | Verify streaming BGM uses compressed `.ogg`/`.mp3` and 3D positional SFX use mono sources.

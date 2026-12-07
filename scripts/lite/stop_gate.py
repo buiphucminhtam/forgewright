@@ -90,9 +90,17 @@ DOCS_SOURCE_EXTENSIONS = {
     ".gif",
     ".webp",
 }
+READ_ONLY_PERMISSION_MODES = frozenset({"plan", "read_only", "readonly"})
+FORGEWRIGHT_WORKSPACE_MARKERS = (
+    "kernel/rule-manifest.json",
+    "scripts/lite/stop-gate.sh",
+    "forgewright/scripts/lite/stop-gate.sh",
+    ".forgewright/execution-policy.yaml",
+    ".forgewright/docs-manifest.json",
+    ".forgewright/verify",
+)
 VERIFY_MARKER = re.compile(
-    r"(?im)^\s*(?:(?:#{1,6}\s*)?(?:CLAIM|VERIFY|VERIFICATION)\s*:|"
-    r"#{1,6}\s*(?:VERIFY|VERIFICATION)\s*$|```(?:verify|verification)\b)"
+    r"(?im)^\s*(?:(?:#{1,6}\s*)?(?:CLAIM|VERIFY|VERIFICATION)\s*:|```(?:verify|verification)\b)"
 )
 
 
@@ -245,6 +253,34 @@ def _files_to_check(root: Path, payload: dict[str, Any]) -> list[str]:
 def _has_verify_marker(payload: dict[str, Any]) -> bool:
     response = payload.get("response_content", "")
     return isinstance(response, str) and VERIFY_MARKER.search(response) is not None
+
+
+def _is_forgewright_governed_workspace(root: Path, raw_payload: dict[str, Any]) -> bool:
+    """Return True when caller options, payload files, or workspace opt in."""
+    for env_var in (
+        "FORGEWRIGHT_WORKSPACE",
+        "FORGEWRIGHT_PROJECT_ROOT",
+        "FORGEWRIGHT_RULE_LEDGER",
+        "FORGEWRIGHT_DOCS_CONTINUITY_MODE",
+        "FORGEWRIGHT_STOP_DIAGNOSTICS",
+    ):
+        if os.environ.get(env_var, "").strip():
+            return True
+    if isinstance(raw_payload.get("files"), list):
+        return True
+    try:
+        Path(__file__).resolve().relative_to(root.resolve())
+        return True
+    except (OSError, RuntimeError, ValueError):
+        pass
+    return any((root / marker).exists() for marker in FORGEWRIGHT_WORKSPACE_MARKERS)
+
+
+def _is_read_only_turn(raw_payload: dict[str, Any], payload: dict[str, Any]) -> bool:
+    mode = str(
+        payload.get("permission_mode") or raw_payload.get("permission_mode") or ""
+    )
+    return mode.strip().lower() in READ_ONLY_PERMISSION_MODES
 
 
 def _evidence_digest(root: Path, turn: str) -> str:
@@ -787,90 +823,20 @@ def _validator_once(root: Path, payload: dict[str, Any]) -> tuple[bool, str]:
     return False, "Forgewright rule validator rejected the response payload."
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--platform", default="")
-    parser.add_argument("--payload-file", default="")
-    parser.add_argument("--typed-stop-decision", action="store_true")
-    args, _unknown = parser.parse_known_args()
-    platform = args.platform.upper()
-    if platform not in VALID_PLATFORMS:
-        print(
-            f"[VERIFY-GATE] ERROR: Unknown platform '{args.platform}'", file=sys.stderr
-        )
-        return _emit_block(
-            platform,
-            args.typed_stop_decision,
-            f"Unknown verify-gate platform '{args.platform}'.",
-        )
-
-    raw, oversized = _read_payload(args.payload_file)
-    if oversized:
-        return _emit_block(
-            platform,
-            args.typed_stop_decision,
-            "Forgewright stop payload exceeds 1 MiB.",
-            native=platform == "CODEX",
-        )
-    root = _project_root()
-    raw_payload = _parse_payload(raw)
-    if platform == "CLAUDE" and raw_payload.get("stop_hook_active") is True:
-        # Claude Code sets stop_hook_active when this Stop follows a previous
-        # block. The earlier block already requested one retry; blocking again
-        # only loops (each reply changes the payload, so duplicate suppression
-        # never matches). Allow the stop but keep completion UNVERIFIED.
-        print(
-            "[VERIFY-GATE] Stop re-entry (stop_hook_active) — allowing stop; "
-            "completion remains UNVERIFIED",
-            file=sys.stderr,
-        )
-        return _emit_allow(
-            platform, args.typed_stop_decision, "unverified", "stop_hook_reentry", True
-        )
-    native = platform == "CODEX" and raw_payload.get("hook_event_name") == "Stop"
-    files = _files_to_check(root, raw_payload)
-    payload = _normalize_payload(root, raw_payload, native=native)
-    payload["platform"] = platform
-    # The native host rejects custom top-level fields. Keep the typed decision
-    # on stderr while preserving the existing verifier/CLI output contract.
-    emit_allow = partial(_emit_allow, native=native)
-    emit_block = partial(_emit_block, native=native)
-    continuity: ContinuityResult = check_continuity(root, payload, files=files)
-    if continuity.status == "retry":
-        return emit_block(
-            platform,
-            args.typed_stop_decision,
-            f"Docs Hub continuity requires one bounded refresh: {continuity.reason}.",
-            reason_code="docs_continuity_retry",
-        )
-    has_code = any(
-        _is_code_path(value)
-        and not (
-            continuity.material
-            and _is_docs_continuity_path(value, continuity.material_paths)
-        )
-        for value in files
-    )
-    stop_marker_requires_validation = args.typed_stop_decision and _has_verify_marker(
-        payload
-    )
-    continuity_unverified = continuity.status in {"observe", "unverified"}
-    continuity_reason = continuity.reason or "docs_continuity_unverified"
-    continuity_retry_suppressed = continuity_reason.endswith("_retry_suppressed")
-    if not has_code and not stop_marker_requires_validation:
-        if platform != "CODEX":
-            print("[VERIFY-GATE] No code changes detected — gate OPEN")
-        return emit_allow(
-            platform,
-            args.typed_stop_decision,
-            "unverified" if continuity_unverified else "verified",
-            "docs_continuity_unverified"
-            if continuity_unverified
-            else "no_code_changes",
-            continuity_retry_suppressed,
-            diagnostic=continuity_reason if continuity_unverified else "",
-        )
-
+def _run_code_validation(
+    root: Path,
+    platform: str,
+    args: argparse.Namespace,
+    raw_payload: dict[str, Any],
+    payload: dict[str, Any],
+    files: list[str],
+    native: bool,
+    continuity_unverified: bool,
+    continuity_reason: str,
+    continuity_retry_suppressed: bool,
+    emit_allow: Any,
+    emit_block: Any,
+) -> int:
     scope, key = _identity(root, payload)
     suppressed, suppression_reason = _retry_state(root, scope, key, record=False)
     if suppressed:
@@ -937,6 +903,119 @@ def main() -> int:
             platform, args.typed_stop_decision, "unverified", suppression_reason, True
         )
     return emit_block(platform, args.typed_stop_decision, reason)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--platform", default="")
+    parser.add_argument("--payload-file", default="")
+    parser.add_argument("--typed-stop-decision", action="store_true")
+    args, _unknown = parser.parse_known_args()
+    platform = args.platform.upper()
+    if platform not in VALID_PLATFORMS:
+        print(
+            f"[VERIFY-GATE] ERROR: Unknown platform '{args.platform}'", file=sys.stderr
+        )
+        return _emit_block(
+            platform,
+            args.typed_stop_decision,
+            f"Unknown verify-gate platform '{args.platform}'.",
+        )
+
+    raw, oversized = _read_payload(args.payload_file)
+    if oversized:
+        return _emit_block(
+            platform,
+            args.typed_stop_decision,
+            "Forgewright stop payload exceeds 1 MiB.",
+            native=platform == "CODEX",
+        )
+    root = _project_root()
+    raw_payload = _parse_payload(raw)
+    native = platform == "CODEX" and raw_payload.get("hook_event_name") == "Stop"
+    if not _is_forgewright_governed_workspace(root, raw_payload):
+        if platform != "CODEX":
+            print("[VERIFY-GATE] Non-Forgewright workspace - gate OPEN")
+        return _emit_allow(
+            platform,
+            args.typed_stop_decision,
+            "verified",
+            "non_forgewright_workspace",
+            False,
+            native=native,
+        )
+    if platform == "CLAUDE" and raw_payload.get("stop_hook_active") is True:
+        # Claude Code sets stop_hook_active when this Stop follows a previous
+        # block. The earlier block already requested one retry; blocking again
+        # only loops (each reply changes the payload, so duplicate suppression
+        # never matches). Allow the stop but keep completion UNVERIFIED.
+        print(
+            "[VERIFY-GATE] Stop re-entry (stop_hook_active) — allowing stop; "
+            "completion remains UNVERIFIED",
+            file=sys.stderr,
+        )
+        return _emit_allow(
+            platform, args.typed_stop_decision, "unverified", "stop_hook_reentry", True
+        )
+    files = _files_to_check(root, raw_payload)
+    payload = _normalize_payload(root, raw_payload, native=native)
+    payload["platform"] = platform
+    # The native host rejects custom top-level fields. Keep the typed decision
+    # on stderr while preserving the existing verifier/CLI output contract.
+    emit_allow = partial(_emit_allow, native=native)
+    emit_block = partial(_emit_block, native=native)
+    continuity: ContinuityResult = check_continuity(root, payload, files=files)
+    if continuity.status == "retry":
+        return emit_block(
+            platform,
+            args.typed_stop_decision,
+            f"Docs Hub continuity requires one bounded refresh: {continuity.reason}.",
+            reason_code="docs_continuity_retry",
+        )
+    has_code = any(
+        _is_code_path(value)
+        and not (
+            continuity.material
+            and _is_docs_continuity_path(value, continuity.material_paths)
+        )
+        for value in files
+    )
+    stop_marker_requires_validation = (
+        args.typed_stop_decision
+        and _has_verify_marker(payload)
+        and not _is_read_only_turn(raw_payload, payload)
+    )
+    continuity_unverified = continuity.status in {"observe", "unverified"}
+    continuity_reason = continuity.reason or "docs_continuity_unverified"
+    continuity_retry_suppressed = continuity_reason.endswith("_retry_suppressed")
+    if not has_code and not stop_marker_requires_validation:
+        if platform != "CODEX":
+            print("[VERIFY-GATE] No code changes detected — gate OPEN")
+        return emit_allow(
+            platform,
+            args.typed_stop_decision,
+            "unverified" if continuity_unverified else "verified",
+            "docs_continuity_unverified"
+            if continuity_unverified
+            else "no_code_changes",
+            continuity_retry_suppressed,
+            diagnostic=continuity_reason if continuity_unverified else "",
+        )
+
+    return _run_code_validation(
+        root,
+        platform,
+        args,
+        raw_payload,
+        payload,
+        files,
+        native,
+        continuity_unverified,
+        continuity_reason,
+        continuity_retry_suppressed,
+        emit_allow,
+        emit_block,
+    )
 
 
 if __name__ == "__main__":

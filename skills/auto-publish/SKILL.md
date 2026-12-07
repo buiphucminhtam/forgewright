@@ -85,4 +85,5 @@ under the existing standing policy without adding per-command confirmation.
 ## Scope, Verification & Guardrail Contract
 
 - **Out of Scope (Not For):** local CI pipeline architecture (`devops`), game multi-platform engine builds (`build-release-engineer`), or server-side IAP ledger verification (`mobile-monetization.md`).
+- **Load On Demand:** [game-store-compliance-2027.md](../_shared/protocols/game-store-compliance-2027.md) for Fastlane `supply` auto-complete rollout guards, `Deliverfile` `screenshots_path` checks, Store Assets Auto-Refresh checklist, Q Blocks `internal` Android vs `production` iOS split, and 2026-2027 store mandates.
 - **Deterministic Verifier:** Run local compile/tests + `eas build:configure` / Fastlane dry-run before store upload; require explicit user approval (`guardrail.md` Rule 4) for live tracks.

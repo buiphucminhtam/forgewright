@@ -20,6 +20,8 @@ Welcome to Forgewright — an adaptive orchestrator with 90 AI skills covering t
 - **[CLI Init/Onboard Golden Path](guides/forge-init-onboard.md)** — Deterministic project initialization and profiling workflow
 - **[Docs Hub](guides/docs-hub.md)** — Build a privacy-safe multi-project HTML/CSS documentation portal
 - **[Peer Collaboration Guide](guides/peer-collaboration.md)** — Use bounded, parent-mediated advisory feedback safely
+- **[Studio Game Rollout Guide](guides/studio-game-rollout.md)** - Dry-run default propagation and read-only audit across studio game repos
+- **[Game Craft Research Digest](game-craft-research-digest.md)** - Source-cited external OSS and studio game-craft research baseline
 
 ### Core Concepts
 - **[Mode Reference](mode-reference.md)** — 24 execution modes explained

@@ -89,6 +89,7 @@ _FINGERPRINT_RUNTIME_FILES = frozenset(
     }
 )
 _GENERATED_KERNEL_DOCS = frozenset({"AGENTS.md", "CLAUDE.md", "GEMINI.md"})
+_PROSE_DOC_SUFFIXES = frozenset({".md", ".markdown", ".txt", ".rst"})
 _LARGE_FILE_CACHE_THRESHOLD = 65536
 _STAT_CACHE_MATURITY_NS = 2_000_000_000
 _MEMORY_STAT_CACHE: dict[str, tuple[int, dict[str, list[Any]]]] = {}
@@ -1314,8 +1315,16 @@ def changed_files(workspace: Path) -> list[str]:
         return []
 
 
+def _ignored_hard_signal_path(path: str) -> bool:
+    normalized = path.replace("\\", "/").removeprefix("./")
+    return (
+        _ignored_verify_path(normalized)
+        or Path(normalized).suffix.lower() in _PROSE_DOC_SUFFIXES
+    )
+
+
 def hard_signal(workspace: Path, files: Iterable[str]) -> bool:
-    file_list = [path for path in files if not _ignored_verify_path(path)]
+    file_list = [path for path in files if not _ignored_hard_signal_path(path)]
     pieces: list[str] = [*file_list]
     has_git_diff = False
     try:
@@ -1327,7 +1336,7 @@ def hard_signal(workspace: Path, files: Iterable[str]) -> bool:
             paths = [
                 path
                 for path in _git_paths(workspace, [*diff_args, "--name-only", "-z"])
-                if not _ignored_verify_path(path)
+                if not _ignored_hard_signal_path(path)
             ]
             if paths:
                 pieces.append(
@@ -1339,7 +1348,7 @@ def hard_signal(workspace: Path, files: Iterable[str]) -> bool:
     except (OSError, subprocess.SubprocessError, RuntimeError):
         pass
     for relative in file_list:
-        if _ignored_verify_path(relative):
+        if _ignored_hard_signal_path(relative):
             continue
         normalized = relative.replace("\\", "/").removeprefix("./")
         if has_git_diff and normalized in _GENERATED_KERNEL_DOCS:

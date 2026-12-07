@@ -20,6 +20,7 @@ sub_skills:
 
 ## Scope & Exclusions (Not For)
 - **Owns:** Engine selection/routing, cross-engine gameplay loop architecture, pooling/lifecycle patterns, collision sweep hygiene, and `implementation-ready` → `done` studio handoffs (`skills/_shared/protocols/game-studio-pipeline.md`).
+- **Load On Demand:** [game-juice-recipes.md](../game-designer/references/game-juice-recipes.md) (hitstop, `trauma^2` shake, springs, pooled bursts, procedural audio, haptics), [phaser4-perf-kit.md](../phaser4-engineer/references/phaser4-perf-kit.md), [voxel-and-mobile-perf-kit.md](../threejs-engineer/references/voxel-and-mobile-perf-kit.md), and [game-store-compliance-2027.md](../_shared/protocols/game-store-compliance-2027.md).
 - **Not For:** GDD/economy design (`game-designer`), visual Style DNA (`art-director`), shader/VFX authoring (`game-asset-vfx`), or payment/store billing without mandatory `HARD`/`DEEP` escalation.
 - **Deterministic Verifiers:** Run project build/typecheck, deterministic unit/simulation tests (frame-rate invariance across 30/60/120 Hz, pool recycling, scene-teardown leak checks), and target-engine smoke checks with `VERIFY.md` Schema v2 evidence.
 

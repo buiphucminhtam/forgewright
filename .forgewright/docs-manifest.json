@@ -192,6 +192,26 @@
     {
       "path": "docs/game-craft-research-digest.md",
       "type": "documentation"
+    },
+    {
+      "path": "docs/guides/studio-game-rollout.md",
+      "type": "operations"
+    },
+    {
+      "path": "skills/_shared/protocols/game-store-compliance-2027.md",
+      "type": "operations"
+    },
+    {
+      "path": "skills/game-designer/references/game-juice-recipes.md",
+      "type": "operations"
+    },
+    {
+      "path": "skills/phaser4-engineer/references/phaser4-perf-kit.md",
+      "type": "operations"
+    },
+    {
+      "path": "skills/threejs-engineer/references/voxel-and-mobile-perf-kit.md",
+      "type": "operations"
     }
   ],
   "project_docs": {
@@ -273,7 +293,12 @@
       "skills/ui-designer/references/evondevkit/engineering-rules-t-i-r-m-w.md",
       "skills/ui-designer/references/unslop/redline-passes-and-direction.md",
       "skills/ui-designer/references/unslop/signs-tokens-and-visuals.md",
-      "docs/game-craft-research-digest.md"
+      "docs/game-craft-research-digest.md",
+      "docs/guides/studio-game-rollout.md",
+      "skills/_shared/protocols/game-store-compliance-2027.md",
+      "skills/game-designer/references/game-juice-recipes.md",
+      "skills/phaser4-engineer/references/phaser4-perf-kit.md",
+      "skills/threejs-engineer/references/voxel-and-mobile-perf-kit.md"
     ],
     "exclude": [
       "docs/archive/**",

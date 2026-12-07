@@ -13,6 +13,7 @@ tags: [mobile, react-native, flutter, ios, android, cross-platform, app-store]
 - **Not For:** Real-device/emulator E2E test authoring and execution (`mobile-tester`), backend API services (`software-engineer`), or standalone web apps (`frontend-engineer`).
 - **Mandatory Payment / IAP `HARD` Gate:** Any mobile task touching StoreKit, Google Play Billing, IAP, receipt validation, subscriptions, entitlements, or checkout is mandatory **`HARD` and `DEEP`** regardless of file count (`kernel/SOLVE.md`, `kernel/VERIFY.md`) — requiring contract/runtime/E2E negative-path checks, mutation backcheck, and independent keyless `review-2`.
 - **Deterministic Verifiers:** Run typecheck/unit tests (`tsc`/`jest` or `flutter analyze`/`flutter test`), native build/bundle checks, and local emulator bootstrap (`bash scripts/testing/setup-local-emulators.sh`) with `VERIFY.md` Schema v2 evidence; manage long-running emulators/Metro servers via `bash scripts/runtime/dev-run.sh`.
+- **Load On Demand:** [game-store-compliance-2027.md](../_shared/protocols/game-store-compliance-2027.md) (Capacitor 8.6.x AdMob/UMP/ATT/SSV, `app-ads.txt` `DIRECT` parity, Play Billing 8/9, StoreKit 2, GA4 `value`+`currency`, Feb 2027 16 KB ELF, EU DSA, Vietnam Decree 147) and [game-juice-recipes.md](../game-designer/references/game-juice-recipes.md) (haptics throttling, iOS audio recovery).
 
 ## Identity
 

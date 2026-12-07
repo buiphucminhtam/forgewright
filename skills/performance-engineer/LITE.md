@@ -22,6 +22,7 @@ version: 2.0.0
 ## Load On Demand
 - Read [real-time 3D profiling & budgets](references/realtime-3d-profiling-and-budgets.md) for WebGL2/Three.js/WebGPU frame pacing (rolling `Float32Array` p50/p95/p99), async GPU timing + Futility Guard, tiered draw/tri/VRAM/bundle hypotheses, zero-GC 60 Hz heap audits, thermal soak hysteresis, and `UNVERIFIED` hardware boundaries.
 - Read [real-phone VFX profiling](../game-asset-vfx/references/profiling-and-acceptance.md) for physical-device mobile VFX acceptance.
+- Read [Phaser 4 perf kit](../phaser4-engineer/references/phaser4-perf-kit.md) & [Three.js voxel/KTX2 perf kit](../threejs-engineer/references/voxel-and-mobile-perf-kit.md) for 2D/3D draw calls, VAO leak `<= 8`, `KTX2`, and `<= 8/20 MB` portal caps.
 
 ## Common Mistakes
 - **Optimizing Without Profiling:** Guessing at bottlenecks or reporting averages instead of p95/p99 tail latency.

@@ -10,6 +10,7 @@ canonical: true
 # Game feel: diagnose, fit, differentiate
 
 Load for a material control, feedback, camera, polish or distinctiveness task.
+For copyable zero-dep TS juice recipes (hitstop, `trauma^2` shake, squash-and-stretch, Symplectic springs, pooled particles, Web Audio + iOS `interrupted` recovery, `@capacitor/haptics`, tactile onboarding, and anti-slop hierarchy), see [game-juice-recipes.md](game-juice-recipes.md).
 Use within the current GDD and studio handoff; a compiler/import fix needs no
 feel exercise. Game Designer owns intent, rules and design trade-offs. Engine,
 Art/VFX, audio, accessibility and QA retain their existing authority.

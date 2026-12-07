@@ -12,7 +12,8 @@ canonical: true
 # Packaged web games: player value, native integration and beta delivery
 
 Use this domain contract when a Phaser 4/Three.js project needs mobile billing,
-AdMob mediation or internal store distribution. Keep the existing seven-phase
+AdMob mediation or internal store distribution. Pair with the 2026-2027 store and
+web-portal checklist in [game-store-compliance-2027.md](game-store-compliance-2027.md). Keep the existing seven-phase
 [studio lifecycle](game-studio-pipeline.md), resolved studio state, engine choice,
 ProductIntent/Delta and [managed test resources](game-test-protocol.md). This is
 an additive handoff, not another lifecycle, secret store or memory database.

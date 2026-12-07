@@ -15,6 +15,7 @@ tags: [performance, load-testing, profiling, optimization, latency, core-web-vit
   - Read `.production-grade.yaml` when project overrides exist; for clarifying load targets or budgets, present concise structured options with a clear default.
   - [Real-Time 3D Profiling & Budgets](references/realtime-3d-profiling-and-budgets.md) — load for WebGL2/Three.js/WebGPU or game-loop tasks: rolling `Float32Array` p50/p95/p99 frame pacing, async `EXT_disjoint_timer_query_webgl2` vs CPU/vsync bottlenecks + Futility Guard, tiered draw/triangle/VRAM/bundle hypotheses, zero-GC 60 Hz heap-snapshot audits, thermal soak hysteresis, and strict `UNVERIFIED` hardware boundaries.
   - [Real-Phone VFX Profiling & Acceptance](../game-asset-vfx/references/profiling-and-acceptance.md) — load for physical-device mobile VFX overdraw/overlap acceptance.
+  - [Phaser 4 Perf Kit](../phaser4-engineer/references/phaser4-perf-kit.md) & [Three.js Voxel & KTX2 Perf Kit](../threejs-engineer/references/voxel-and-mobile-perf-kit.md) - load for 2D/3D draw-call budgets, `SpriteGPULayer`, `KTX2`/Basis, VAO leak target `<= 8`, DPR/DRS, GC-zero loops, and `<= 8/20 MB` portal bundle caps.
 - **Deterministic Verifiers:** Always capture before-and-after baseline vs candidate percentiles (p50/p95/p99), error rates, and regression tests in isolated non-production environments; record `VERIFY.md` Schema v2 evidence (never rely on synthetic guesses or unverified averages).
 
 ## Identity

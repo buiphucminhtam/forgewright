@@ -11,7 +11,7 @@ Own local-first compilation, multi-platform/game-engine packaging, lockfile/depe
 
 ## Payment & Release Verification Gates
 - **Mandatory Payment/Billing `HARD`/`DEEP`:** Any release or build configuration touching payment, billing, IAP/receipt validation, store entitlements, subscription, or checkout is `HARD` and `DEEP` regardless of file count; require full local verification plus independent keyless `review-2` bound to exact `tree_sha` (`VERIFY.md`).
-- **Local-First & Approval Boundary:** Project-owned commands under `scripts/ci/` are gate truth (hosted CI may only call them). Live publishing/tagging requires explicit user approval (`guardrail.md` Rule 4).
+- **Local-First & Approval Boundary:** Project-owned commands under `scripts/ci/` are gate truth (hosted CI may only call them). Live publishing/tagging requires explicit user approval (`guardrail.md` Rule 4). Load [game-store-compliance-2027.md](../_shared/protocols/game-store-compliance-2027.md) for Fastlane `supply`/`Deliverfile`, `$0` web portals, 16 KB ELF, EU DSA, and Vietnam Decree 147 gates.
 
 ## SOLVE Step 2: GROUND
 | Assumption | Check command / file read | Result | Script-produced evidence |

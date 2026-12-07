@@ -106,6 +106,10 @@
       "authority": "shared_protocol"
     },
     {
+      "path": "skills/_shared/protocols/game-store-compliance-2027.md",
+      "authority": "shared_protocol"
+    },
+    {
       "path": "skills/_shared/protocols/game-studio-pipeline.md",
       "authority": "shared_protocol"
     },
