@@ -78,6 +78,41 @@ function isTestFile(relPath) {
   return TEST_PATH_RE.test(relPath);
 }
 
+class UsageError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "UsageError";
+    this.exitCode = 2;
+  }
+}
+
+const VALID_PORTALS = Object.keys(PORTAL_LIMITS_BYTES);
+
+function validatePortal(portal) {
+  const value = portal === undefined || portal === null ? "auto" : String(portal);
+  if (!Object.prototype.hasOwnProperty.call(PORTAL_LIMITS_BYTES, value)) {
+    throw new UsageError(`Unknown --portal '${value}'. Valid values: ${VALID_PORTALS.join(", ")}.`);
+  }
+  return value;
+}
+
+function assertReadableDir(dirPath, label) {
+  let stat;
+  try {
+    stat = fs.statSync(dirPath);
+  } catch (err) {
+    throw new UsageError(`${label} does not exist or cannot be accessed: ${dirPath} (${err.code || err.message}).`);
+  }
+  if (!stat.isDirectory()) {
+    throw new UsageError(`${label} is not a directory: ${dirPath}.`);
+  }
+  try {
+    fs.readdirSync(dirPath);
+  } catch (err) {
+    throw new UsageError(`${label} is not readable: ${dirPath} (${err.code || err.message}).`);
+  }
+}
+
 function readTextSafe(filePath) {
   try {
     return fs.readFileSync(filePath, "utf8");
@@ -143,7 +178,7 @@ function addFinding(findings, rule, severity, file, line, message) {
 
 function checkHemisphereLight(files, findings) {
   const ctorRe = /new\s+(?:THREE\.)?HemisphereLight\s*\(([^)]*)\)/g;
-  const propRe = /([a-zA-Z_$][\w$]*hemi\w*|hemisphereLight\w*)\s*\.intensity\s*=\s*([0-9]+(?:\.[0-9]+)?)/gi;
+  const propRe = /(?<![\w$])((?:[\w$]*)hemi[\w$]*)\s*\.intensity\s*=\s*([0-9]+(?:\.[0-9]+)?)/gi;
   for (const item of files) {
     if (!CODE_EXTENSIONS.has(item.ext) || isTestFile(item.relPath)) continue;
     const text = readTextSafe(item.fullPath);
@@ -397,12 +432,16 @@ function measureDirBytes(dirPath) {
 }
 
 function checkBundleBudget(repoRoot, options, findings) {
-  const portal = PORTAL_LIMITS_BYTES[options.portal] ? options.portal : "auto";
+  const portal = validatePortal(options.portal);
   const limits = PORTAL_LIMITS_BYTES[portal];
-  const candidates = options.distDir ? [options.distDir] : ["dist", "www", "build"];
+  const hasExplicitDist = options.distDir !== null && options.distDir !== undefined;
+  const candidates = hasExplicitDist ? [options.distDir] : ["dist", "www", "build"];
   let targetRel = null;
   for (const rel of candidates) {
     const abs = path.resolve(repoRoot, rel);
+    if (hasExplicitDist) {
+      assertReadableDir(abs, "Bundle --dist directory");
+    }
     if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
       targetRel = path.relative(repoRoot, abs).split(path.sep).join("/") || ".";
       const totalBytes = measureDirBytes(abs);
@@ -536,7 +575,18 @@ function checkDashLeaks(files, findings) {
 }
 
 export function auditGameRepo(repoRoot, options = {}) {
+  if (typeof repoRoot !== "string" || !repoRoot.trim()) {
+    throw new UsageError("--root must be a non-empty directory path.");
+  }
+  const portal = validatePortal(options.portal);
   const absRoot = path.resolve(repoRoot);
+  assertReadableDir(absRoot, "Repository --root directory");
+  if (options.distDir !== null && options.distDir !== undefined) {
+    if (typeof options.distDir !== "string" || !options.distDir.trim()) {
+      throw new UsageError("--dist must be a non-empty directory path.");
+    }
+    assertReadableDir(path.resolve(absRoot, options.distDir), "Bundle --dist directory");
+  }
   const files = walkRepo(absRoot);
   const findings = [];
 
@@ -544,7 +594,7 @@ export function auditGameRepo(repoRoot, options = {}) {
   checkGpuDisposeAndHotLoops(files, findings);
   checkAdMobIds(files, findings);
   checkAppAdsTxt(absRoot, files, findings);
-  const bundleStats = checkBundleBudget(absRoot, options, findings);
+  const bundleStats = checkBundleBudget(absRoot, { ...options, portal }, findings);
   checkFastlaneHazards(files, findings);
   checkDashLeaks(files, findings);
 
@@ -555,7 +605,7 @@ export function auditGameRepo(repoRoot, options = {}) {
 
   return {
     root: absRoot,
-    portal: options.portal || "auto",
+    portal,
     scannedFiles: files.length,
     bundle: bundleStats,
     failCount,
@@ -567,39 +617,95 @@ export function auditGameRepo(repoRoot, options = {}) {
 
 function parseArgs(argv) {
   const opts = { root: ".", portal: "auto", distDir: null, json: false, strict: false };
+  const readValue = (flag, inlineVal, idx) => {
+    if (inlineVal !== null) {
+      if (!inlineVal.trim()) {
+        throw new UsageError(`Option ${flag} requires a non-empty value.`);
+      }
+      return { value: inlineVal, nextIdx: idx };
+    }
+    if (idx + 1 >= argv.length) {
+      throw new UsageError(`Option ${flag} requires a value.`);
+    }
+    const next = argv[idx + 1];
+    if (!next.trim() || next.startsWith("-")) {
+      throw new UsageError(`Option ${flag} requires a value (got '${next}').`);
+    }
+    return { value: next, nextIdx: idx + 1 };
+  };
+
   for (let i = 0; i < argv.length; i += 1) {
-    const arg = argv[i];
-    if (arg === "--root" && argv[i + 1]) {
-      opts.root = argv[++i];
-    } else if (arg === "--portal" && argv[i + 1]) {
-      opts.portal = argv[++i];
-    } else if (arg === "--dist" && argv[i + 1]) {
-      opts.distDir = argv[++i];
-    } else if (arg === "--json") {
+    const raw = argv[i];
+    if (!raw.startsWith("--")) {
+      throw new UsageError(`Unexpected argument '${raw}'.`);
+    }
+    const eqIdx = raw.indexOf("=");
+    const flag = eqIdx === -1 ? raw : raw.slice(0, eqIdx);
+    const inlineVal = eqIdx === -1 ? null : raw.slice(eqIdx + 1);
+
+    if (flag === "--root") {
+      const parsed = readValue(flag, inlineVal, i);
+      opts.root = parsed.value;
+      i = parsed.nextIdx;
+    } else if (flag === "--portal") {
+      const parsed = readValue(flag, inlineVal, i);
+      opts.portal = parsed.value;
+      i = parsed.nextIdx;
+    } else if (flag === "--dist") {
+      const parsed = readValue(flag, inlineVal, i);
+      opts.distDir = parsed.value;
+      i = parsed.nextIdx;
+    } else if (flag === "--json") {
+      if (inlineVal !== null) throw new UsageError("Option --json does not accept a value.");
       opts.json = true;
-    } else if (arg === "--strict") {
+    } else if (flag === "--strict") {
+      if (inlineVal !== null) throw new UsageError("Option --strict does not accept a value.");
       opts.strict = true;
+    } else {
+      throw new UsageError(`Unknown option '${flag}'.`);
     }
   }
+  opts.portal = validatePortal(opts.portal);
   return opts;
 }
 
 function runCli() {
-  const opts = parseArgs(process.argv.slice(2));
-  const report = auditGameRepo(opts.root, opts);
-  if (opts.json) {
-    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
-  } else {
-    process.stdout.write(
-      `[game-craft-audit] root=${report.root} scanned=${report.scannedFiles} fail=${report.failCount} warn=${report.warnCount} status=${report.passed ? "PASS" : "FAIL"}\n`
-    );
-    for (const f of report.findings) {
-      process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.rule} ${f.file}:${f.line} - ${f.message}\n`);
+  const argv = process.argv.slice(2);
+  const wantsJson = argv.includes("--json");
+  try {
+    const opts = parseArgs(argv);
+    const report = auditGameRepo(opts.root, opts);
+    if (opts.json) {
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+    } else {
+      process.stdout.write(
+        `[game-craft-audit] root=${report.root} scanned=${report.scannedFiles} fail=${report.failCount} warn=${report.warnCount} status=${report.passed ? "PASS" : "FAIL"}\n`
+      );
+      for (const f of report.findings) {
+        process.stdout.write(`  [${f.severity.toUpperCase()}] ${f.rule} ${f.file}:${f.line} - ${f.message}\n`);
+      }
     }
+    process.exitCode = report.passed ? 0 : 1;
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (wantsJson) {
+      process.stdout.write(`${JSON.stringify({ passed: false, error: message, exitCode: 2 }, null, 2)}\n`);
+    }
+    process.stderr.write(`[game-craft-audit] ERROR: ${message}\n`);
+    process.exitCode = 2;
   }
-  process.exitCode = report.passed ? 0 : 1;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  const selfPath = fileURLToPath(import.meta.url);
+  try {
+    return fs.realpathSync(process.argv[1]) === fs.realpathSync(selfPath);
+  } catch {
+    return path.resolve(process.argv[1]) === selfPath;
+  }
+}
+
+if (isMainModule()) {
   runCli();
 }

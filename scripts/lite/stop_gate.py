@@ -62,6 +62,12 @@ except ImportError:  # An older global install must preserve the old Stop path.
         return ContinuityResult("off")
 
 
+from evidence_common import (
+    FORGEWRIGHT_WORKSPACE_MARKERS,
+    GOVERNED_RUNTIME_MARKERS,
+    is_known_governed_root,
+    record_governed_root,
+)
 from verify_gate import _check_stubs, changed_files
 from turn_scope import files_changed_this_turn
 
@@ -91,14 +97,6 @@ DOCS_SOURCE_EXTENSIONS = {
     ".webp",
 }
 READ_ONLY_PERMISSION_MODES = frozenset({"plan", "read_only", "readonly"})
-FORGEWRIGHT_WORKSPACE_MARKERS = (
-    "kernel/rule-manifest.json",
-    "scripts/lite/stop-gate.sh",
-    "forgewright/scripts/lite/stop-gate.sh",
-    ".forgewright/execution-policy.yaml",
-    ".forgewright/docs-manifest.json",
-    ".forgewright/verify",
-)
 VERIFY_MARKER = re.compile(
     r"(?im)^\s*(?:(?:#{1,6}\s*)?(?:CLAIM|VERIFY|VERIFICATION)\s*:|```(?:verify|verification)\b)"
 )
@@ -255,8 +253,113 @@ def _has_verify_marker(payload: dict[str, Any]) -> bool:
     return isinstance(response, str) and VERIFY_MARKER.search(response) is not None
 
 
+def _has_workspace_markers(directory: Path) -> bool:
+    for marker in (*FORGEWRIGHT_WORKSPACE_MARKERS, *GOVERNED_RUNTIME_MARKERS):
+        try:
+            if (directory / marker).exists():
+                return True
+        except OSError:
+            return True
+    return False
+
+
+def _git_common_worktree_root(root: Path) -> Path | None:
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "--git-common-dir"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0 or not res.stdout.strip():
+        return None
+    raw = Path(res.stdout.strip())
+    common = raw.resolve() if raw.is_absolute() else (root / raw).resolve()
+    return common.parent if common.name == ".git" else None
+
+
+def _git_has_governed_markers(root: Path) -> bool:
+    """Detect tracked markers in HEAD/index or forgewright submodule even if removed."""
+    for cmd in (
+        [
+            "git",
+            "-C",
+            str(root),
+            "ls-tree",
+            "--name-only",
+            "HEAD",
+            "--",
+            *FORGEWRIGHT_WORKSPACE_MARKERS,
+        ],
+        ["git", "-C", str(root), "ls-files", "--", *FORGEWRIGHT_WORKSPACE_MARKERS],
+    ):
+        try:
+            res = subprocess.run(
+                cmd, capture_output=True, text=True, timeout=2, check=False
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+    gitmodules = root / ".gitmodules"
+    try:
+        if (
+            gitmodules.is_file()
+            and "forgewright"
+            in gitmodules.read_text(encoding="utf-8", errors="ignore").lower()
+        ):
+            return True
+    except OSError:
+        return True
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(root), "show", "HEAD:.gitmodules"],
+            capture_output=True,
+            text=True,
+            timeout=2,
+            check=False,
+        )
+        if res.returncode == 0 and "forgewright" in res.stdout.lower():
+            return True
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return False
+
+
+def _parent_git_repo_governed(root: Path) -> bool:
+    try:
+        resolved = root.resolve()
+        home = Path.home().resolve()
+    except (OSError, RuntimeError):
+        return False
+    for parent in resolved.parents:
+        if parent == home or parent == parent.parent:
+            break
+        try:
+            if (parent / ".git").exists() and (
+                _has_workspace_markers(parent) or is_known_governed_root(parent)
+            ):
+                return True
+        except OSError:
+            return True
+    return False
+
+
+def _has_existing_stop_state(root: Path) -> bool:
+    directory = _state_dir(root)
+    if directory is None:
+        return False
+    try:
+        return directory.is_dir() and any(directory.iterdir())
+    except OSError:
+        return True
+
+
 def _is_forgewright_governed_workspace(root: Path, raw_payload: dict[str, Any]) -> bool:
-    """Return True when caller options, payload files, or workspace opt in."""
+    """Return True when caller options, markers, git history, or sticky state opt in."""
     for env_var in (
         "FORGEWRIGHT_WORKSPACE",
         "FORGEWRIGHT_PROJECT_ROOT",
@@ -273,7 +376,28 @@ def _is_forgewright_governed_workspace(root: Path, raw_payload: dict[str, Any]) 
         return True
     except (OSError, RuntimeError, ValueError):
         pass
-    return any((root / marker).exists() for marker in FORGEWRIGHT_WORKSPACE_MARKERS)
+
+    common_root = _git_common_worktree_root(root)
+    if (
+        _has_workspace_markers(root)
+        or _git_has_governed_markers(root)
+        or (
+            common_root is not None
+            and common_root != root.resolve()
+            and _has_workspace_markers(common_root)
+        )
+        or _parent_git_repo_governed(root)
+    ):
+        record_governed_root(root)
+        if common_root is not None:
+            record_governed_root(common_root)
+        return True
+
+    if _has_existing_stop_state(root) or is_known_governed_root(root):
+        return True
+    if common_root is not None and is_known_governed_root(common_root):
+        return True
+    return False
 
 
 def _is_read_only_turn(raw_payload: dict[str, Any], payload: dict[str, Any]) -> bool:
@@ -939,7 +1063,7 @@ def main() -> int:
         return _emit_allow(
             platform,
             args.typed_stop_decision,
-            "verified",
+            "unverified",
             "non_forgewright_workspace",
             False,
             native=native,

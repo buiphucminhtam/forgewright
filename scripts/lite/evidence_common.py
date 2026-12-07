@@ -89,7 +89,25 @@ _FINGERPRINT_RUNTIME_FILES = frozenset(
     }
 )
 _GENERATED_KERNEL_DOCS = frozenset({"AGENTS.md", "CLAUDE.md", "GEMINI.md"})
-_PROSE_DOC_SUFFIXES = frozenset({".md", ".markdown", ".txt", ".rst"})
+# Exclude .txt so dependency/build manifests (requirements*.txt, constraints*.txt,
+# CMakeLists.txt) still contribute to hard_signal.
+_PROSE_DOC_SUFFIXES = frozenset({".md", ".markdown", ".rst"})
+FORGEWRIGHT_WORKSPACE_MARKERS = (
+    "kernel/rule-manifest.json",
+    "scripts/lite/stop-gate.sh",
+    "forgewright/scripts/lite/stop-gate.sh",
+    ".forgewright/execution-policy.yaml",
+    ".forgewright/docs-manifest.json",
+    ".forgewright/verify",
+)
+GOVERNED_RUNTIME_MARKERS = (
+    ".forgewright/runtime/turn-scopes",
+    ".forgewright/runtime/stop-attempts",
+    ".forgewright/rule-ledger.jsonl",
+)
+_GOVERNED_ROOTS_SCHEMA = "forgewright-governed-roots/v1"
+_MAX_GOVERNED_ROOTS = 512
+_MAX_GOVERNED_ROOTS_BYTES = 131072
 _LARGE_FILE_CACHE_THRESHOLD = 65536
 _STAT_CACHE_MATURITY_NS = 2_000_000_000
 _MEMORY_STAT_CACHE: dict[str, tuple[int, dict[str, list[Any]]]] = {}
@@ -1313,6 +1331,92 @@ def changed_files(workspace: Path) -> list[str]:
         )
     except (OSError, subprocess.SubprocessError, RuntimeError):
         return []
+
+
+def _governed_roots_path() -> Path | None:
+    configured = os.environ.get("FORGEWRIGHT_GOVERNANCE_STATE_DIR", "").strip()
+    try:
+        base = (
+            Path(configured).expanduser()
+            if configured
+            else Path.home() / ".forgewright" / "runtime"
+        )
+    except (OSError, RuntimeError):
+        return None
+    return base / "governed-roots.json"
+
+
+def _root_governance_key(root: Path) -> str | None:
+    try:
+        resolved = str(root.resolve())
+    except (OSError, RuntimeError):
+        return None
+    return hashlib.sha256(resolved.encode("utf-8")).hexdigest()
+
+
+def _read_governed_roots(path: Path) -> list[str]:
+    try:
+        if path.is_symlink() or path.parent.is_symlink() or not path.is_file():
+            return []
+        if path.stat().st_size > _MAX_GOVERNED_ROOTS_BYTES:
+            return []
+        data = json.loads(path.read_text(encoding="utf-8"))
+        roots = data.get("roots") if isinstance(data, dict) else None
+        if not isinstance(roots, list):
+            return []
+        return [
+            item
+            for item in roots
+            if isinstance(item, str) and bool(SHA256_RE.fullmatch(item))
+        ]
+    except (OSError, ValueError, TypeError):
+        return []
+
+
+def is_known_governed_root(root: Path) -> bool:
+    """Return True if host-level sticky state recorded ``root`` as governed."""
+    key = _root_governance_key(root)
+    reg_path = _governed_roots_path()
+    if not key or reg_path is None:
+        return False
+    return key in _read_governed_roots(reg_path)
+
+
+def record_governed_root(root: Path) -> None:
+    """Best-effort host-level record preventing mid-turn marker removal bypass."""
+    key = _root_governance_key(root)
+    reg_path = _governed_roots_path()
+    if not key or reg_path is None:
+        return
+    try:
+        reg_dir = reg_path.parent
+        reg_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        if reg_dir.is_symlink() or reg_path.is_symlink():
+            return
+        roots = [item for item in _read_governed_roots(reg_path) if item != key]
+        roots.append(key)
+        if len(roots) > _MAX_GOVERNED_ROOTS:
+            roots = roots[-_MAX_GOVERNED_ROOTS:]
+        payload = json.dumps(
+            {"schema": _GOVERNED_ROOTS_SCHEMA, "roots": roots},
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=".governed-roots-", suffix=".tmp", dir=str(reg_dir)
+        )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(payload)
+            os.chmod(tmp_name, 0o600)
+            os.replace(tmp_name, reg_path)
+        except OSError:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+    except OSError:
+        return
 
 
 def _ignored_hard_signal_path(path: str) -> bool:

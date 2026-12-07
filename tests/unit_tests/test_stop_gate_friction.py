@@ -81,6 +81,198 @@ def test_non_forgewright_workspace_allows_without_writing_ledger(
     assert not (tmp_path / ".forgewright" / "rule-ledger.jsonl").exists()
 
 
+def test_non_forgewright_bypass_emits_unverified_never_verified(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "plain"
+    repo.mkdir()
+    _init_repo(repo)
+    (repo / "app.py").write_text("x = 1\n", encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(LITE_DIR / "stop_gate.py"),
+            "--platform",
+            "CODEX",
+            "--typed-stop-decision",
+        ],
+        cwd=repo,
+        input=json.dumps({"response_content": "Done."}),
+        text=True,
+        capture_output=True,
+        env=_clean_env(
+            {"FORGEWRIGHT_GOVERNANCE_STATE_DIR": str(tmp_path / "gov-state")}
+        ),
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    parsed = json.loads(result.stdout)
+    assert parsed["continue"] is True
+    assert parsed["forgewright"]["reason_code"] == "non_forgewright_workspace"
+    assert parsed["forgewright"]["completion_state"] == "unverified"
+    assert parsed["forgewright"]["completion_state"] != "verified"
+
+
+def test_removed_tracked_markers_mid_turn_stay_governed(tmp_path: Path) -> None:
+    repo = tmp_path / "tracked-tamper"
+    repo.mkdir()
+    _init_repo(repo, governed=True)
+    # Remove tracked marker directory mid-turn to simulate bypass attempt.
+    (repo / ".forgewright").rename(repo / ".moved-fw")
+    (repo / "feature.py").write_text("value = 42\n", encoding="utf-8")
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(LITE_DIR / "stop_gate.py"),
+            "--platform",
+            "CLAUDE",
+            "--typed-stop-decision",
+        ],
+        cwd=repo,
+        input=json.dumps({"response_content": "Done."}),
+        text=True,
+        capture_output=True,
+        env=_clean_env(
+            {
+                "FORGEWRIGHT_STOP_STATE_DIR": str(repo / "stop-state"),
+                "FORGEWRIGHT_GOVERNANCE_STATE_DIR": str(tmp_path / "gov-state"),
+            }
+        ),
+        check=False,
+    )
+    assert result.returncode == 2, f"stdout={result.stdout}\nstderr={result.stderr}"
+
+
+def test_removed_untracked_markers_after_before_agent_stay_governed(
+    tmp_path: Path,
+) -> None:
+    repo = tmp_path / "untracked-tamper"
+    repo.mkdir()
+    _init_repo(repo, governed=False)
+    policy = repo / ".forgewright" / "execution-policy.yaml"
+    policy.parent.mkdir()
+    policy.write_text("mode: strict\n", encoding="utf-8")
+    gov_dir = str(tmp_path / "gov-state")
+
+    payload = {"session_id": "s-tamper", "turn_id": "t-1", "cwd": str(repo)}
+    hook_res = subprocess.run(
+        [
+            sys.executable,
+            str(LITE_DIR / "rule-context-hook.py"),
+            "--platform",
+            "GEMINI",
+            "--event",
+            "BeforeAgent",
+            "--workspace",
+            str(ROOT),
+        ],
+        cwd=repo,
+        input=json.dumps(payload),
+        text=True,
+        capture_output=True,
+        env=_clean_env({"FORGEWRIGHT_GOVERNANCE_STATE_DIR": gov_dir}),
+        check=False,
+    )
+    assert hook_res.returncode == 0, hook_res.stderr
+
+    # Delete all untracked .forgewright markers and turn-scope state mid-turn.
+    (repo / ".forgewright").rename(tmp_path / "removed-fw")
+    (repo / "feature.py").write_text("value = 99\n", encoding="utf-8")
+
+    stop_res = subprocess.run(
+        [
+            sys.executable,
+            str(LITE_DIR / "stop_gate.py"),
+            "--platform",
+            "GEMINI",
+            "--typed-stop-decision",
+        ],
+        cwd=repo,
+        input=json.dumps({**payload, "response_content": "Done."}),
+        text=True,
+        capture_output=True,
+        env=_clean_env(
+            {
+                "FORGEWRIGHT_STOP_STATE_DIR": str(repo / "stop-state"),
+                "FORGEWRIGHT_GOVERNANCE_STATE_DIR": gov_dir,
+            }
+        ),
+        check=False,
+    )
+    assert stop_res.returncode == 2, (
+        f"stdout={stop_res.stdout}\nstderr={stop_res.stderr}"
+    )
+
+
+def test_worktree_and_nested_repo_of_governed_project_stay_governed(
+    tmp_path: Path,
+) -> None:
+    primary = tmp_path / "primary"
+    primary.mkdir()
+    _init_repo(primary, governed=False)
+    # Untracked governance marker only present in primary worktree.
+    (primary / ".forgewright").mkdir()
+    (primary / ".forgewright" / "execution-policy.yaml").write_text(
+        "mode: strict\n", encoding="utf-8"
+    )
+    worktree = tmp_path / "linked-wt"
+    _git(primary, "worktree", "add", "-q", "-b", "wt-branch", str(worktree))
+    (worktree / "mod.py").write_text("x = 1\n", encoding="utf-8")
+    gov_dir = str(tmp_path / "gov-state")
+
+    wt_res = subprocess.run(
+        [
+            sys.executable,
+            str(LITE_DIR / "stop_gate.py"),
+            "--platform",
+            "CLAUDE",
+            "--typed-stop-decision",
+        ],
+        cwd=worktree,
+        input=json.dumps({"response_content": "Done."}),
+        text=True,
+        capture_output=True,
+        env=_clean_env(
+            {
+                "FORGEWRIGHT_STOP_STATE_DIR": str(worktree / "stop-state"),
+                "FORGEWRIGHT_GOVERNANCE_STATE_DIR": gov_dir,
+            }
+        ),
+        check=False,
+    )
+    assert wt_res.returncode == 2, f"stdout={wt_res.stdout}\nstderr={wt_res.stderr}"
+
+    nested = primary / "nested-repo"
+    nested.mkdir()
+    _init_repo(nested, governed=False)
+    (nested / "nested.py").write_text("y = 2\n", encoding="utf-8")
+    nested_res = subprocess.run(
+        [
+            sys.executable,
+            str(LITE_DIR / "stop_gate.py"),
+            "--platform",
+            "CLAUDE",
+            "--typed-stop-decision",
+        ],
+        cwd=nested,
+        input=json.dumps({"response_content": "Done."}),
+        text=True,
+        capture_output=True,
+        env=_clean_env(
+            {
+                "FORGEWRIGHT_STOP_STATE_DIR": str(nested / "stop-state"),
+                "FORGEWRIGHT_GOVERNANCE_STATE_DIR": gov_dir,
+            }
+        ),
+        check=False,
+    )
+    assert nested_res.returncode == 2, (
+        f"stdout={nested_res.stdout}\nstderr={nested_res.stderr}"
+    )
+
+
 def test_governed_workspace_without_env_still_blocks_unverified_code(
     tmp_path: Path,
 ) -> None:
@@ -199,6 +391,23 @@ def test_prose_docs_with_iap_do_not_trigger_hard_signal_but_code_does(
     code_file = tmp_path / "src" / "iap.ts"
     code_file.parent.mkdir(parents=True)
     code_file.write_text("export const purchaseSku = 'remove_ads';\n", encoding="utf-8")
+    assert hard_signal(tmp_path, changed_files(tmp_path))
+
+
+@pytest.mark.parametrize(
+    "filename, content",
+    [
+        ("requirements.txt", "stripe-payment==10.0.0\n"),
+        ("requirements-dev.txt", "billing-client==1.2.3\n"),
+        ("constraints.txt", "payment-sdk==2.0.0\n"),
+        ("CMakeLists.txt", "add_library(checkout_billing STATIC src/pay.cpp)\n"),
+    ],
+)
+def test_txt_manifests_trigger_hard_signal(
+    tmp_path: Path, filename: str, content: str
+) -> None:
+    _init_repo(tmp_path)
+    (tmp_path / filename).write_text(content, encoding="utf-8")
     assert hard_signal(tmp_path, changed_files(tmp_path))
 
 

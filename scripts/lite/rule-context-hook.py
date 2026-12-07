@@ -787,10 +787,14 @@ def _turn_scope_root(root: Path, payload: dict[str, Any]) -> Path:
 
 
 def _capture_turn_baseline(root: Path, payload: dict[str, Any]) -> None:
-    from turn_scope import capture_turn
-
     try:
-        capture_turn(_turn_scope_root(root, payload), payload)
+        from evidence_common import record_governed_root
+        from turn_scope import capture_turn
+
+        scope_root = _turn_scope_root(root, payload)
+        if any((scope_root / marker).exists() for marker in _GOVERNED_PROJECT_MARKERS):
+            record_governed_root(scope_root)
+        capture_turn(scope_root, payload)
     except Exception as error:
         # Admission remains conservative; expose the missing baseline
         # without logging prompts, paths, or host credentials.

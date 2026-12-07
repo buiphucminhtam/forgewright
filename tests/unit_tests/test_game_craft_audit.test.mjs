@@ -187,3 +187,83 @@ test("CLI outputs machine-readable JSON and exits 1 on failing audit", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("detects canonical HemisphereLight identifiers (hemiLight, hemi, this.hemiLight, hemisphere)", () => {
+  const dir = makeTmpRepo({
+    "src/lights.ts": [
+      "hemiLight.intensity = 3;",
+      "hemi.intensity = 2.1;",
+      "this.hemiLight.intensity = 1.9;",
+      "hemisphere.intensity = 1.6;",
+      "hemi.intensity = 1.0;",
+    ].join("\n"),
+  });
+  try {
+    const report = auditGameRepo(dir);
+    const hits = report.findings.filter((f) => f.rule === "hemisphere-light-flood");
+    assert.equal(hits.length, 4, JSON.stringify(hits, null, 2));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("CLI runs through a symlinked entrypoint and supports --key=value flags", () => {
+  const dir = makeTmpRepo({
+    "src/leak.js": `const msg = "bad ${String.fromCharCode(0x2014)} dash";\n`,
+    "custom-dist/bundle.bin": Buffer.alloc(1024, 65),
+  });
+  const linkDir = fs.mkdtempSync(path.join(os.tmpdir(), "fw-audit-link-"));
+  const symlinkCli = path.join(linkDir, "game-craft-audit-link.mjs");
+  fs.symlinkSync(AUDIT_CLI, symlinkCli);
+  try {
+    const res = spawnSync(
+      process.execPath,
+      [symlinkCli, `--root=${dir}`, "--portal=poki", "--dist=custom-dist", "--json"],
+      { encoding: "utf8" }
+    );
+    assert.equal(res.status, 1, `stderr=${res.stderr}\nstdout=${res.stdout}`);
+    const parsed = JSON.parse(res.stdout);
+    assert.equal(parsed.portal, "poki");
+    assert.equal(parsed.bundle?.dir, "custom-dist");
+    assert.ok(parsed.findings.some((f) => f.rule === "em-en-dash-leak"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.rmSync(linkDir, { recursive: true, force: true });
+  }
+});
+
+test("CLI exits 2 on invalid --root, unknown flags, unknown --portal, malformed --k=v, or missing --dist", () => {
+  const dir = makeTmpRepo({ "src/ok.js": "export const ok = 1;\n" });
+  const fileAsRoot = path.join(dir, "src/ok.js");
+  const missingDir = path.join(dir, "does-not-exist");
+  try {
+    const badCases = [
+      ["--root", missingDir],
+      ["--root", fileAsRoot],
+      ["--root", dir, "--stric"],
+      ["--root", dir, "--portal", "pokii"],
+      ["--root", dir, "--portal=pokii"],
+      ["--root", dir, "--portal="],
+      ["--root", dir, "--dist", "no-such-dist"],
+      ["--root", dir, "--json=true"],
+      ["--root"],
+      ["unexpected-positional"],
+    ];
+    for (const args of badCases) {
+      const res = spawnSync(process.execPath, [AUDIT_CLI, ...args], { encoding: "utf8" });
+      assert.equal(res.status, 2, `Expected exit 2 for ${JSON.stringify(args)}, got ${res.status}`);
+      assert.match(res.stderr, /\[game-craft-audit\] ERROR:/);
+    }
+    const jsonErr = spawnSync(
+      process.execPath,
+      [AUDIT_CLI, "--root", dir, "--portal=unknown", "--json"],
+      { encoding: "utf8" }
+    );
+    assert.equal(jsonErr.status, 2);
+    const parsed = JSON.parse(jsonErr.stdout);
+    assert.equal(parsed.passed, false);
+    assert.equal(parsed.exitCode, 2);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
