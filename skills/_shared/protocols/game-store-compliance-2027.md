@@ -153,6 +153,14 @@ release_policy:
   unknown_or_unspecified_platform: "internal"  # Fail closed
 ```
 
+### 5.4 Mandatory Android Emulator Release-Artifact Verification Gate
+
+Before ANY Google Play `production` upload or promotion:
+1. Extract and install the **exact signed release `.aab`** built for upload onto an Android Emulator (`bundletool build-apks --connected-device` + `install-apks`, headless flags `-no-window -no-audio -no-boot-anim -no-snapshot-save`).
+2. Cold-launch the app, enter active gameplay, capture `adb logcat -d`, and confirm **0 `FATAL EXCEPTION`, 0 native crashes, 0 uncaught WebView/JS errors, and 0 missing-asset 404 errors**.
+3. Capture and visually inspect `adb exec-out screencap -p` screenshots of both Home and active gameplay, then shut down the emulator cleanly (`adb emu kill`).
+4. Missing emulator verification on the exact release artifact is a hard `FAIL` blocker for production upload.
+
 ---
 
 ## 6. Regional & 2026-2027 Mandatory Compliance Checks

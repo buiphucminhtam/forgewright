@@ -172,6 +172,10 @@ Drive a representative automated playthrough on the current build using managed 
    - Unclickable controls or mis-scaled hitboxes across aspect ratios;
    - Low contrast / grayscale readability collapse;
    - FPS drops (`1% low` breach), unbounded memory growth, or uncaught console/runtime errors.
+4. **Mandatory Android Emulator Release-Artifact Gate (Before Any Play Production Upload):**
+   - NEVER upload an Android `.aab` or `.apk` to Google Play `production` (or promote to production) until the **exact signed release artifact** built for upload has been installed (via `bundletool build-apks --connected-device` + `install-apks` or exact release APK) and cold-booted on an Android Emulator (headless flags `-no-window -no-audio -no-boot-anim -no-snapshot-save`).
+   - Observed evidence MUST confirm: (a) clean boot into Home and interactive gameplay, (b) zero `FATAL EXCEPTION`, native crash, uncaught WebView/JS error, or missing-asset 404 in `adb logcat`, (c) visually inspected `adb exec-out screencap -p` captures of Home and gameplay, and (d) clean emulator teardown (`adb emu kill`).
+   - Static unit tests, `vite build`, and `game-craft-audit.mjs` are mandatory preconditions, NEVER substitutes for real release-artifact emulator runtime verification.
 
 ---
 
