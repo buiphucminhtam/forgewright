@@ -30,6 +30,7 @@ related:
   - mobile-monetization
   - guardrail
   - game-studio-pipeline
+  - commercial-game-factory
 supersedes: []
 superseded_by: null
 ---
@@ -159,3 +160,12 @@ release_policy:
 1. **Vietnam Decree 147/2024/ND-CP Geo-Exclusion:** Any game distributed on Google Play / App Store without a Vietnamese corporate entity and G1-G4 license (plus local phone verification and minor playtime caps) MUST geo-exclude Vietnam (`VN`) on Production track availability.
 2. **Android 16 KB ELF Page Alignment (Mandated API 35+ through Feb 2027+):** Recompile all native `.so` binaries with NDK `r27+` (`--page-size=16384`) and AGP `>= 8.5.1`, and verify every 64-bit `.so` in the `.aab` passes `PT_LOAD p_align >= 0x4000` (`readelf -l`). Ensure `targetSdkVersion >= 36`.
 3. **EU Digital Services Act (DSA) Trader Status:** Apple App Store EU trader enforcement has been active since Feb 2025; Google Play Console EU DSA trader declaration enforcement runs through **Feb 2027**. Ensure verified legal address/contact trader status is declared before EU availability checks fail.
+
+---
+
+## 7. Store Featuring Readiness & Original IP Guard (Apple & Google Editorial)
+
+- **Original IP & Visual Craft Gate:** Run an explicit Apple Guideline `4.1(a)` and trademark clearance check on game title, subtitle, keywords, character silhouettes, and store art. Never ship flat SVG files or low-craft geometric vector placeholders as App Icon, Feature Graphic, or Store Key Art; verify rendered icons and screenshots match live gameplay and approved Style DNA.
+- **Apple App Store Editorial Boosters:** Adopt `UIScene` lifecycle (`UIApplicationSceneManifest`, iOS 26/27 ready), opaque `1024x1024` + Dark/Tinted icon support, Game Center, Core Haptics, iPad/120Hz responsiveness, Sign in with Apple (if accounts exist), In-App Events, and submit the App Store Featuring Nomination 6-8 weeks pre-launch.
+- **Google Play Editorial & Excellence Boosters:** Enforce 16 KB ELF alignment, Android Vitals Crash `< 0.5%` and ANR `< 0.47%`, Adaptive Icon, tablet/foldable resizeability, Play Games Services, Promotional Content cards, and Google Play Indie Games Showcase eligibility.
+- **Global Store Reach:** Localize store listing and core HUD into `>= 5` target markets (zero em/en dashes, UTF-8 byte-checked iOS keywords `<= 100` bytes) and ship a crisp 15-30s 60fps gameplay preview video.

@@ -7,7 +7,7 @@ version: 1.0.0
 owners: [core]
 triggers: [game build, cross-discipline game work]
 used_by: [game-designer, game-engineer, production-grade]
-related: [game-test-protocol, game-evaluation-rubric, game-art-production-pipeline, model-tier, peer-collaboration, quality-gate, task-validator]
+related: [game-test-protocol, game-evaluation-rubric, game-art-production-pipeline, commercial-game-factory, model-tier, peer-collaboration, quality-gate, task-validator]
 supersedes: []
 superseded_by: null
 ---
@@ -540,10 +540,27 @@ Use the existing Forgewright controls rather than duplicating them:
    bi-weekly (`miniPXI`/blind playtest), and milestone 8-angle evaluation
    (MDA/Tetrad, PENS/PXI, Game Feel, Hodent UX/PLAY, Korhonen Mobility,
    Readability/Unslop, XAG Accessibility, Technical/Economy/Ethics).
+6. `skills/_shared/protocols/commercial-game-factory.md` - 8-stage commercial
+   production overlay, 1-Home-1-Level Golden Demo hard stop, Stage 6 Content
+   Factory Trio, and Soft Launch profitability gates.
 
 Build success does not prove playability, fun, legibility, accessibility, or
 performance. A visual review does not prove mechanics or state correctness.
 Both forms of evidence are required when the acceptance criteria span both.
+
+### Commercial 8-Stage Stop-Gates
+
+When shipping a commercial title, bind these 3 stop-gates from
+`skills/_shared/protocols/commercial-game-factory.md` onto the existing 7-phase
+lifecycle without adding an eighth phase:
+
+- **Concept (Stage 1-2):** Competitor & Commercial Teardown Card + Original IP
+  lock (`4.1(a)` clearance) before Systems Design.
+- **Pre-Production (Stage 4-5):** `1 Home + 1 Golden Demo Level` hard stop
+  (`PASS | ITERATE | PIVOT | KILL`) before committing Production scale.
+- **Production (Stage 6):** Content Factory Trio (`Parametric Generator +
+  Deterministic Solver + Automated Difficulty Evaluator`) before producing
+  `>= 10` levels.
 
 ## Session Close
 

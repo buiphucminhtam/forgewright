@@ -27,6 +27,10 @@ version: 3.0.0
 
 ## Game Studio Control Plane & Handoff
 Follow `skills/_shared/protocols/game-studio-pipeline.md`; Game Designer owns the **design-ready handoff** (pillars, loop/state rules, economy/tunables, onboarding, feel specs, playtest hypotheses), never the control plane. For early web prototypes, test one risky core-loop hypothesis on the isolated prototype branch and map required states via `game-experience/v1`.
+- **Commercial Factory Hooks ([commercial-game-factory.md](../_shared/protocols/commercial-game-factory.md)):**
+  - **Stage 1 Teardown:** Produce the Competitor & Commercial Teardown Card (coordinate market research with `growth-marketer`; label all unmeasured retention, ARPDAU, CPI, and LTV metrics as `target/hypothesis`).
+  - **Stage 2 Original IP & Hook:** Lock a feature-worthy 1-sentence core hook with Apple `4.1(a)` original IP clearance.
+  - **Stage 4 Golden Demo Gate:** Enforce the **1 Home + 1 Golden Demo Level** hard stop-gate (`PASS | ITERATE | PIVOT | KILL`) before Stage 6 production scale-up.
 
 ## Domain Failure Modes
 - **Feature pile instead of loop:** systems lack a binding decision/reward cycle.

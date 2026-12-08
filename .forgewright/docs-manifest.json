@@ -212,6 +212,10 @@
     {
       "path": "skills/threejs-engineer/references/voxel-and-mobile-perf-kit.md",
       "type": "operations"
+    },
+    {
+      "path": "skills/_shared/protocols/commercial-game-factory.md",
+      "type": "operations"
     }
   ],
   "project_docs": {
@@ -298,7 +302,8 @@
       "skills/_shared/protocols/game-store-compliance-2027.md",
       "skills/game-designer/references/game-juice-recipes.md",
       "skills/phaser4-engineer/references/phaser4-perf-kit.md",
-      "skills/threejs-engineer/references/voxel-and-mobile-perf-kit.md"
+      "skills/threejs-engineer/references/voxel-and-mobile-perf-kit.md",
+      "skills/_shared/protocols/commercial-game-factory.md"
     ],
     "exclude": [
       "docs/archive/**",

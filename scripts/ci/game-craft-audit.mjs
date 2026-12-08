@@ -618,6 +618,269 @@ function checkFastlaneHazards(files, findings) {
   }
 }
 
+function checkLevelFactoryTrio(files, findings) {
+  const levelDirFileRe =
+    /(?:^|\/)(?:levels?|stages?|maps?|puzzles?)\/(?:[^/]+\/)*[^/]+\.(?:json|ya?ml|tmx|tmj|ts|js|mjs|cjs)$/i;
+  const numberedLevelFileRe =
+    /(?:^|\/)(?:level|stage|map|puzzle)[-_]?\d+\.(?:json|ya?ml|tmx|tmj|ts|js|mjs|cjs)$/i;
+  const helperExcludeRe = /^(?:index|schema|types|config|manifest|package|tsconfig|readme)\./i;
+  const lockfileExcludeRe = /^(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?)$|\.lock$/i;
+  const toolExcludeRe =
+    /(?:solver|solve[-_]?levels?|generator|generate[-_]?levels?|evaluator|eval(?:uate)?[-_]?difficulty|difficulty[-_]?eval)/i;
+
+  const solverSignalRe =
+    /(?:level[-_:]?solver|deterministic[-_:]?solver|solve[-_:]?levels?|solver\.(?:m?[jt]s|py|sh))/i;
+  const difficultyEvalSignalRe =
+    /(?:difficulty[-_:]?eval(?:uator)?|eval(?:uate)?[-_:]?difficulty|level[-_:]?eval(?:uator)?|pacing[-_:]?eval(?:uator)?)/i;
+
+  const levelFiles = [];
+  for (const item of files) {
+    if (isTestFile(item.relPath)) continue;
+    const base = path.posix.basename(item.relPath);
+    if (helperExcludeRe.test(base) || lockfileExcludeRe.test(base) || toolExcludeRe.test(base)) {
+      continue;
+    }
+    if (levelDirFileRe.test(item.relPath) || numberedLevelFileRe.test(item.relPath)) {
+      levelFiles.push(item);
+    }
+  }
+
+  if (levelFiles.length < 20) return;
+
+  let hasSolver = false;
+  let hasDifficultyEval = false;
+
+  for (const item of files) {
+    if (isTestFile(item.relPath)) continue;
+    if (solverSignalRe.test(item.relPath)) hasSolver = true;
+    if (difficultyEvalSignalRe.test(item.relPath)) hasDifficultyEval = true;
+
+    const base = path.posix.basename(item.relPath);
+    if (base === "package.json") {
+      const raw = readTextSafe(item.fullPath);
+      if (raw) {
+        try {
+          const pkg = JSON.parse(raw);
+          if (pkg && pkg.scripts && typeof pkg.scripts === "object") {
+            for (const [scriptName, scriptCmd] of Object.entries(pkg.scripts)) {
+              const combined = `${scriptName} ${typeof scriptCmd === "string" ? scriptCmd : ""}`;
+              if (solverSignalRe.test(combined)) hasSolver = true;
+              if (difficultyEvalSignalRe.test(combined)) hasDifficultyEval = true;
+            }
+          }
+        } catch {
+          // Ignore invalid package.json
+        }
+      }
+    } else if (CODE_EXTENSIONS.has(item.ext) || item.ext === ".py" || item.ext === ".sh") {
+      if (!hasSolver || !hasDifficultyEval) {
+        const text = readTextSafe(item.fullPath);
+        if (text) {
+          if (solverSignalRe.test(text)) hasSolver = true;
+          if (difficultyEvalSignalRe.test(text)) hasDifficultyEval = true;
+        }
+      }
+    }
+
+    if (hasSolver && hasDifficultyEval) return;
+  }
+
+  const dirs = levelFiles.map((item) => path.posix.dirname(item.relPath));
+  let targetFile = levelFiles[0].relPath;
+  if (!dirs.some((d) => d === ".")) {
+    const splitDirs = dirs.map((d) => d.split("/"));
+    const minLen = Math.min(...splitDirs.map((parts) => parts.length));
+    const common = [];
+    for (let i = 0; i < minLen; i += 1) {
+      const seg = splitDirs[0][i];
+      if (splitDirs.every((parts) => parts[i] === seg)) common.push(seg);
+      else break;
+    }
+    if (common.length > 0) targetFile = common.join("/");
+  }
+
+  const missing = [];
+  if (!hasSolver) missing.push("deterministic solver");
+  if (!hasDifficultyEval) missing.push("automated difficulty evaluator");
+
+  addFinding(
+    findings,
+    "level-factory-trio-missing",
+    "warn",
+    targetFile,
+    1,
+    `Found ${levelFiles.length} level files without Stage 6 Content Factory ${missing.join(" and ")} (required before >= 10 levels).`
+  );
+}
+
+function findJsonValueLine(text, value, startIdx = 0) {
+  if (!value) return { line: 1, nextIndex: startIdx };
+  const idx = text.indexOf(value, startIdx);
+  if (idx !== -1) {
+    return { line: lineNumberAt(text, idx), nextIndex: idx + value.length };
+  }
+  const fallback = text.indexOf(value);
+  if (fallback !== -1) {
+    return { line: lineNumberAt(text, fallback), nextIndex: fallback + value.length };
+  }
+  return { line: 1, nextIndex: startIdx };
+}
+
+function checkSvgStoreArt(files, findings) {
+  const svgStoreAssetRe =
+    /(?:app[-_]?icon|store[-_]?icon|feature[-_]?graphic|key[-_]?art|store[-_]?banner|launcher[-_]?icon|ic_launcher)/i;
+  const storeConfigRe =
+    /(?:^|\/)(?:capacitor\.config\.[^/]+|app\.json|manifest\.json|manifest\.webmanifest|Info\.plist|AndroidManifest\.xml|fastlane\/.+)$/i;
+  const singleLineSvgAssignRe =
+    /\b(?:app[-_]?icon|appIcon|store[-_]?icon|storeIcon|feature[-_]?graphic|featureGraphic|key[-_]?art|keyArt|icon)\b[^\n]*\.svg\b/i;
+  const svgPathValueRe = /\.svg(?:[?#][^\s"']*)?$/i;
+
+  for (const item of files) {
+    if (isTestFile(item.relPath)) continue;
+
+    if (item.ext === ".svg") {
+      if (svgStoreAssetRe.test(item.relPath)) {
+        addFinding(
+          findings,
+          "svg-store-art-disallowed",
+          "warn",
+          item.relPath,
+          1,
+          "SVG asset appears to be used for App Icon or Store Key Art; ship high-craft raster PNG/rendered store art instead."
+        );
+      }
+      continue;
+    }
+
+    if (!storeConfigRe.test(item.relPath)) continue;
+    const text = readTextSafe(item.fullPath);
+    if (!text) continue;
+
+    const reportedLines = new Set();
+    const baseLower = path.posix.basename(item.relPath).toLowerCase();
+
+    if (baseLower === "manifest.json" || baseLower === "manifest.webmanifest" || baseLower === "app.json") {
+      try {
+        const parsed = JSON.parse(text);
+        if (parsed && typeof parsed === "object") {
+          let cursor = 0;
+          const recordJsonSvg = (svgPath, label) => {
+            const loc = findJsonValueLine(text, svgPath, cursor);
+            cursor = loc.nextIndex;
+            if (!reportedLines.has(loc.line)) {
+              reportedLines.add(loc.line);
+              addFinding(
+                findings,
+                "svg-store-art-disallowed",
+                "warn",
+                item.relPath,
+                loc.line,
+                `${label} references SVG '${svgPath}'; store/app icons must use raster PNG/rendered art.`
+              );
+            }
+          };
+
+          if (Array.isArray(parsed.icons)) {
+            for (const entry of parsed.icons) {
+              if (typeof entry === "string" && svgPathValueRe.test(entry)) {
+                recordJsonSvg(entry, "Manifest icons[]");
+              } else if (entry && typeof entry === "object" && typeof entry.src === "string" && svgPathValueRe.test(entry.src)) {
+                recordJsonSvg(entry.src, "Manifest icons[].src");
+              }
+            }
+          }
+
+          if (baseLower === "app.json") {
+            if (typeof parsed.icon === "string" && svgPathValueRe.test(parsed.icon)) {
+              recordJsonSvg(parsed.icon, "app.json icon");
+            }
+            if (parsed.expo && typeof parsed.expo === "object") {
+              if (typeof parsed.expo.icon === "string" && svgPathValueRe.test(parsed.expo.icon)) {
+                recordJsonSvg(parsed.expo.icon, "expo.icon");
+              }
+              if (typeof parsed.expo.android?.icon === "string" && svgPathValueRe.test(parsed.expo.android.icon)) {
+                recordJsonSvg(parsed.expo.android.icon, "expo.android.icon");
+              }
+              if (typeof parsed.expo.ios?.icon === "string" && svgPathValueRe.test(parsed.expo.ios.icon)) {
+                recordJsonSvg(parsed.expo.ios.icon, "expo.ios.icon");
+              }
+            }
+          }
+        }
+      } catch {
+        // Fall through to line scan for malformed JSON
+      }
+    }
+
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i += 1) {
+      const lineNum = i + 1;
+      if (reportedLines.has(lineNum)) continue;
+      if (singleLineSvgAssignRe.test(lines[i])) {
+        reportedLines.add(lineNum);
+        addFinding(
+          findings,
+          "svg-store-art-disallowed",
+          "warn",
+          item.relPath,
+          lineNum,
+          "Store/app icon configuration references an .svg asset; ship raster PNG/rendered store art instead."
+        );
+      }
+    }
+
+    if (baseLower === "info.plist") {
+      const plistIconRe =
+        /<key>CFBundleIcon(?:File|Name|Files)<\/key>\s*(?:<array>[\s\S]*?)?<string>([^<]*\.svg)<\/string>/gi;
+      for (const m of text.matchAll(plistIconRe)) {
+        const lineNum = lineNumberAt(text, m.index || 0);
+        if (!reportedLines.has(lineNum)) {
+          reportedLines.add(lineNum);
+          addFinding(
+            findings,
+            "svg-store-art-disallowed",
+            "warn",
+            item.relPath,
+            lineNum,
+            `Info.plist icon entry references SVG '${m[1]}'; iOS App Icons must be raster PNGs.`
+          );
+        }
+      }
+    }
+  }
+}
+
+function checkIosUisceneManifest(files, findings) {
+  const iosPlistRe = /(?:^|\/)ios\/.*\/Info\.plist$/i;
+  const iosExcludedPlistRe = /(?:^|\/)(?:[^/]*Tests?|UITests?|Pods|DerivedData)(?:\/|$)/i;
+
+  for (const item of files) {
+    if (isTestFile(item.relPath)) continue;
+    if (iosExcludedPlistRe.test(item.relPath)) continue;
+    const isIosPlist = iosPlistRe.test(item.relPath) || item.relPath === "Info.plist";
+    if (!isIosPlist) continue;
+
+    const text = readTextSafe(item.fullPath);
+    if (!text) continue;
+
+    const isAppPlist =
+      /CFBundleIdentifier|CFBundleExecutable/.test(text) ||
+      /(?:^|\/)ios\/App\/App\/Info\.plist$/i.test(item.relPath);
+    if (!isAppPlist) continue;
+
+    if (!/UIApplicationSceneManifest/.test(text)) {
+      addFinding(
+        findings,
+        "ios-uiscene-manifest-missing",
+        "warn",
+        item.relPath,
+        1,
+        "iOS Info.plist omits UIApplicationSceneManifest (required for UIScene lifecycle and iOS 26/27 readiness)."
+      );
+    }
+  }
+}
+
 function checkDashLeaks(files, findings) {
   const dashRe = /[\u2014\u2013]/g;
   for (const item of files) {
@@ -663,6 +926,9 @@ export function auditGameRepo(repoRoot, options = {}) {
   checkAppAdsTxt(absRoot, files, findings);
   const bundleStats = checkBundleBudget(absRoot, { ...options, portal }, findings);
   checkFastlaneHazards(files, findings);
+  checkLevelFactoryTrio(files, findings);
+  checkSvgStoreArt(files, findings);
+  checkIosUisceneManifest(files, findings);
   checkDashLeaks(files, findings);
 
   const failCount = findings.filter((f) => f.severity === "fail").length;

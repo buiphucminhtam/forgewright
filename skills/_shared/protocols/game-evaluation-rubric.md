@@ -7,7 +7,7 @@ version: 1.0.0
 owners: [core, game]
 triggers: [game build, game review, milestone review, playtest, game polish]
 used_by: [game-designer, game-engineer, art-director, game-asset-vfx, animation-engineer, technical-artist, vision-review, ui-designer, qa-engineer, ux-researcher, performance-engineer, game-accessibility-engineer, production-grade]
-related: [game-studio-pipeline, game-test-protocol, mobile-monetization, qa-test-protocol, verification, visual-grounding]
+related: [game-studio-pipeline, game-test-protocol, mobile-monetization, commercial-game-factory, game-store-compliance-2027, qa-test-protocol, verification, visual-grounding]
 supersedes: []
 superseded_by: null
 ---
@@ -91,3 +91,19 @@ Stage: Prototype | Vertical Slice | Alpha | Beta | Soft Launch
 Decision: PASS | ITERATE | PIVOT | KILL
 Blocking items before next gate: <list or none>
 ```
+
+---
+
+## 5. Commercial & Store Featuring Gate Signals (Stage 4 & Stage 8)
+
+When evaluating commercial titles under [commercial-game-factory.md](commercial-game-factory.md) and [game-store-compliance-2027.md](game-store-compliance-2027.md), record these stage-specific gate signals alongside the 8-angle scorecard:
+
+- **Stage 4 (Golden Demo Hard Stop - 1 Home + 1 Golden Demo Level):**
+  - **10-Second Zero-Text-Wall Comprehension:** First-time players grasp goal, controls, and fail state in `<= 10s` without tutorial walls.
+  - **3-Second Scroll-Stopper Clip Clarity:** A muted 3-5s gameplay clip communicates the hook and tactile satisfaction immediately.
+  - **Grayscale Peak-Overlap Legibility:** Actors, hazards, targets, and HUD separate cleanly under grayscale conversion at peak action.
+  - **Original IP Clearance (`4.1(a)`):** Title, subtitle, silhouettes, palette, and core twist clear trademark and Apple `4.1(a)` copycat checks.
+- **Stage 8 (Soft Launch & Store Featuring):**
+  - **Real Cohort Funnel Readiness:** Ship `$0` web validation funnel (`Poki`, `CrazyGames`, `itch.io`, `MS Store PWA`) or Soft Launch telemetry tracking `D1/D7/D30 Retention`, `Level Drop-off Funnel`, `Rewarded Opt-in Rate`, and `ARPDAU` vs `CPI`.
+  - **Anti-Fabrication Metric Rule:** Explicitly label every unmeasured retention (`D1`/`D7`/`D30`), `ARPDAU`, `CPI`, or `LTV` threshold or anchor as `target/hypothesis` until observed in real cohort telemetry.
+  - **Apple & Google Editorial Nomination Readiness:** Verify Section 7 of `game-store-compliance-2027.md` (zero flat SVG store art, `UIScene` / 16 KB ELF, Vitals ceilings, `>= 5` localized markets, and nomination submitted 6-8 weeks pre-launch).

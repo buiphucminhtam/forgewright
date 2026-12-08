@@ -15,7 +15,7 @@ For Phaser 4/Three.js on Android/iOS, use [Mobile Monetization](../_shared/proto
 ## Scope, Verifiers & Conditional References
 - **Owns:** Spatial layout, blockout metrics (`blockout-specs/metrics.md`), pacing curves, encounter placement, sightline wayfinding, navigation/camera containment, and greybox playtest evidence (`greybox-capture` + `playtest-note`).
 - **Not For:** Core economy/GDD design (`game-designer`), engine physics/rendering implementation (`game-engineer`), or final production art assets (`art-director`, `technical-artist`).
-- **Conditional References:** Read `skills/_shared/protocols/3d-spatial-foundations.md` (3D metrics/sightlines), `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, and `.production-grade.yaml` when applicable.
+- **Conditional References:** Read `skills/_shared/protocols/3d-spatial-foundations.md` (3D metrics/sightlines), `skills/_shared/game-visual-foundations.md`, `skills/_shared/protocols/game-test-protocol.md`, `skills/_shared/protocols/quality-gate.md`, `skills/_shared/protocols/commercial-game-factory.md` (Stage 6 Content Factory Trio), and `.production-grade.yaml` when applicable.
 - **Deterministic Verifiers:** Validate level JSON/tilemap schemas, spawn/collider bounds, jump/clearance metric invariants, and Asset Card stage evidence (`asset-card.py`) with `VERIFY.md` Schema v2 evidence.
 
 ---
@@ -530,6 +530,19 @@ Total = Walk + Combat + Puzzle + Buffer (15%)
 
 ---
 
+### Phase 5 - Mass Production Content Factory Trio (Stage 6)
+
+**Gate:** Mandatory before producing `>= 10` levels (see `skills/_shared/protocols/commercial-game-factory.md`, Stage 6). Do not manually hardcode or ship scaled level packs without running the 3-tool Content Factory Trio locally.
+
+**Required Components:**
+1. **Parametric Generator:** Seeded, schema-driven level generator driven by tunable parameters (no manual per-level coordinate hardcoding).
+2. **Deterministic Solver / Bot:** Runs across the full generated level set to prove 100% solvability and 0% softlock rate, reporting `min_moves`, `win_margin`, and `dead_end_rate`.
+3. **Automated Difficulty Evaluator:** Scores cognitive load and difficulty across the level sequence, enforces sawtooth pacing (teach -> ramp -> peak -> breather), and blocks churn-cliff spikes before QA.
+
+**Verification:** Execute all 3 Content Factory Trio tools via local commands and record `VERIFY.md` Schema v2 evidence before committing scaled level content.
+
+---
+
 ## Common Mistakes & Anti-Patterns
 
 | Mistake | Why It Fails | Correct Approach |
@@ -599,3 +612,4 @@ Total = Walk + Combat + Puzzle + Buffer (15%)
 - [ ] Secrets and collectibles placement documented
 - [ ] Golden path timing calculated per level
 - [ ] Blockout specs ready for engine engineers
+- [ ] Stage 6 Content Factory Trio (Generator + Deterministic Solver + Difficulty Evaluator) verified before >= 10 levels

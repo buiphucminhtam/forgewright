@@ -362,3 +362,237 @@ test("skips docs/artifacts AdMob fixtures while catching demo IDs in Xcode Relea
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("warns on >= 20 nested level files without non-test solver and difficulty evaluator (strict fails, default passes)", () => {
+  const files = {
+    "tests/solver.test.ts": "export function deterministicSolver() { return true; }\n",
+    "tests/difficulty-evaluator.test.ts": "export function evaluateDifficulty() { return 1; }\n",
+  };
+  for (let i = 1; i <= 10; i += 1) {
+    const num = String(i).padStart(2, "0");
+    files[`levels/world-1/${num}.json`] = JSON.stringify({ id: i, grid: [1, 2] });
+    files[`levels/world-2/${num}.json`] = JSON.stringify({ id: i + 10, grid: [3, 4] });
+  }
+  const dir = makeTmpRepo(files);
+
+  try {
+    const defaultReport = auditGameRepo(dir);
+    assert.equal(defaultReport.passed, true);
+    assert.equal(defaultReport.failCount, 0);
+    assert.equal(defaultReport.warnCount, 1);
+    const finding = defaultReport.findings.find((f) => f.rule === "level-factory-trio-missing");
+    assert.ok(finding, JSON.stringify(defaultReport.findings, null, 2));
+    assert.equal(finding.severity, "warn");
+    assert.equal(finding.file, "levels");
+
+    const strictReport = auditGameRepo(dir, { strict: true });
+    assert.equal(strictReport.passed, false);
+
+    const cliStrict = spawnSync(
+      process.execPath,
+      [AUDIT_CLI, "--root", dir, "--strict", "--json"],
+      { encoding: "utf8" }
+    );
+    assert.equal(cliStrict.status, 1);
+    const parsed = JSON.parse(cliStrict.stdout);
+    assert.equal(parsed.passed, false);
+    assert.ok(parsed.findings.some((f) => f.rule === "level-factory-trio-missing" && f.severity === "warn"));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("suppresses level-factory-trio-missing when < 20 real levels (excluding helper files) or when verb-first/colon scripts exist", () => {
+  const helperExcludedFiles = {
+    "levels/index.ts": "export const all = [];\n",
+    "levels/schema.json": JSON.stringify({ type: "object" }),
+    "levels/types.ts": "export interface LevelData { id: number; }\n",
+    "levels/config.json": JSON.stringify({ version: 1 }),
+    "levels/manifest.json": JSON.stringify({ count: 19 }),
+    "levels/package.json": JSON.stringify({ name: "levels-pack" }),
+    "levels/tsconfig.json": JSON.stringify({ compilerOptions: {} }),
+    "levels/readme.json": JSON.stringify({ note: "docs" }),
+    "levels/package-lock.json": JSON.stringify({ lockfileVersion: 3 }),
+    "levels/generator.ts": "export function generate() {}\n",
+  };
+  for (let i = 1; i <= 19; i += 1) {
+    helperExcludedFiles[`levels/world-1/${String(i).padStart(2, "0")}.json`] = JSON.stringify({ id: i });
+  }
+  const dirUnderThreshold = makeTmpRepo(helperExcludedFiles);
+
+  const verbFirstFiles = {
+    "scripts/solve-levels.mjs": "export function run() { return true; }\n",
+    "scripts/evaluate-difficulty.py": "def score(): return 0.5\n",
+  };
+  for (let i = 1; i <= 20; i += 1) {
+    verbFirstFiles[`levels/world-1/${String(i).padStart(2, "0")}.json`] = JSON.stringify({ id: i });
+  }
+  const dirVerbFirst = makeTmpRepo(verbFirstFiles);
+
+  const colonScriptFiles = {
+    "package.json": JSON.stringify({
+      name: "puzzle-game",
+      scripts: {
+        "solve:levels": "node tools/bot.mjs",
+        "eval:difficulty": "node tools/curve.mjs",
+      },
+    }),
+  };
+  for (let i = 1; i <= 20; i += 1) {
+    colonScriptFiles[`stages/stage-${i}.json`] = JSON.stringify({ id: i });
+  }
+  const dirColonScripts = makeTmpRepo(colonScriptFiles);
+
+  const partialOnlyFiles = {
+    "scripts/eval-difficulty.ts": "export function score() { return 1; }\n",
+  };
+  for (let i = 1; i <= 20; i += 1) {
+    partialOnlyFiles[`levels/${String(i).padStart(2, "0")}.json`] = JSON.stringify({ id: i });
+  }
+  const dirPartial = makeTmpRepo(partialOnlyFiles);
+
+  try {
+    const rUnder = auditGameRepo(dirUnderThreshold, { strict: true });
+    assert.equal(rUnder.passed, true, JSON.stringify(rUnder.findings, null, 2));
+    assert.equal(rUnder.warnCount, 0);
+
+    const rVerb = auditGameRepo(dirVerbFirst, { strict: true });
+    assert.equal(rVerb.passed, true, JSON.stringify(rVerb.findings, null, 2));
+    assert.equal(rVerb.warnCount, 0);
+
+    const rColon = auditGameRepo(dirColonScripts, { strict: true });
+    assert.equal(rColon.passed, true, JSON.stringify(rColon.findings, null, 2));
+    assert.equal(rColon.warnCount, 0);
+
+    const rPartial = auditGameRepo(dirPartial);
+    assert.equal(rPartial.passed, true);
+    assert.ok(rulesSet(rPartial).has("level-factory-trio-missing"));
+  } finally {
+    fs.rmSync(dirUnderThreshold, { recursive: true, force: true });
+    fs.rmSync(dirVerbFirst, { recursive: true, force: true });
+    fs.rmSync(dirColonScripts, { recursive: true, force: true });
+    fs.rmSync(dirPartial, { recursive: true, force: true });
+  }
+});
+
+test("warns on SVG store/app icon assets and multi-line manifest/expo configs while ignoring ordinary UI SVGs", () => {
+  const badDir = makeTmpRepo({
+    "assets/store/app-icon.svg": "<svg></svg>\n",
+    "assets/store/feature-graphic.svg": "<svg></svg>\n",
+    "capacitor.config.ts": "export default { appId: 'com.test.game', appIcon: './assets/icon.svg' };\n",
+    "public/manifest.webmanifest": JSON.stringify(
+      {
+        name: "Orbital Drop",
+        icons: [
+          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "/icons/icon-512.svg", sizes: "512x512", type: "image/svg+xml" },
+        ],
+      },
+      null,
+      2
+    ),
+    "app.json": JSON.stringify(
+      {
+        expo: {
+          name: "Orbital Drop",
+          icon: "./assets/expo-icon.svg",
+          android: { icon: "./assets/android-icon.svg" },
+          ios: { icon: "./assets/ios-icon.svg" },
+          web: { favicon: "./favicon.svg" },
+        },
+      },
+      null,
+      2
+    ),
+  });
+
+  const cleanDir = makeTmpRepo({
+    "assets/ui/pause.svg": "<svg></svg>\n",
+    "public/favicon.svg": "<svg></svg>\n",
+    "tests/fixtures/app-icon.svg": "<svg></svg>\n",
+    "public/manifest.json": JSON.stringify(
+      {
+        name: "Orbital Drop",
+        icons: [{ src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" }],
+      },
+      null,
+      2
+    ),
+    "app.json": JSON.stringify(
+      {
+        expo: {
+          name: "Orbital Drop",
+          icon: "./assets/icon.png",
+          android: { icon: "./assets/android-icon.png" },
+          ios: { icon: "./assets/ios-icon.png" },
+          web: { favicon: "./favicon.svg" },
+        },
+      },
+      null,
+      2
+    ),
+  });
+
+  try {
+    const defaultBad = auditGameRepo(badDir);
+    assert.equal(defaultBad.passed, true);
+    assert.equal(defaultBad.failCount, 0);
+    const svgFindings = defaultBad.findings.filter((f) => f.rule === "svg-store-art-disallowed");
+    assert.equal(svgFindings.length, 7, JSON.stringify(svgFindings, null, 2));
+    assert.ok(svgFindings.every((f) => f.severity === "warn"));
+
+    const strictBad = auditGameRepo(badDir, { strict: true });
+    assert.equal(strictBad.passed, false);
+
+    const cleanReport = auditGameRepo(cleanDir, { strict: true });
+    assert.equal(cleanReport.passed, true, JSON.stringify(cleanReport.findings, null, 2));
+    assert.equal(cleanReport.warnCount, 0);
+  } finally {
+    fs.rmSync(badDir, { recursive: true, force: true });
+    fs.rmSync(cleanDir, { recursive: true, force: true });
+  }
+});
+
+test("warns on iOS Info.plist missing UIApplicationSceneManifest and passes when present or in test targets", () => {
+  const missingDir = makeTmpRepo({
+    "ios/App/App/Info.plist": [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      "<plist version=\"1.0\"><dict>",
+      "  <key>CFBundleIdentifier</key><string>com.studio.game</string>",
+      "</dict></plist>",
+    ].join("\n"),
+  });
+
+  const validDir = makeTmpRepo({
+    "ios/App/App/Info.plist": [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      "<plist version=\"1.0\"><dict>",
+      "  <key>CFBundleIdentifier</key><string>com.studio.game</string>",
+      "  <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>",
+      "</dict></plist>",
+    ].join("\n"),
+    "ios/App/AppTests/Info.plist": "<plist><dict><key>CFBundleIdentifier</key><string>com.studio.tests</string></dict></plist>\n",
+    "ios/App/AppUITests/Info.plist": "<plist><dict><key>CFBundleIdentifier</key><string>com.studio.uitests</string></dict></plist>\n",
+  });
+
+  try {
+    const defaultReport = auditGameRepo(missingDir);
+    assert.equal(defaultReport.passed, true);
+    assert.equal(defaultReport.failCount, 0);
+    assert.equal(defaultReport.warnCount, 1);
+    const finding = defaultReport.findings.find((f) => f.rule === "ios-uiscene-manifest-missing");
+    assert.ok(finding);
+    assert.equal(finding.severity, "warn");
+    assert.equal(finding.file, "ios/App/App/Info.plist");
+
+    const strictReport = auditGameRepo(missingDir, { strict: true });
+    assert.equal(strictReport.passed, false);
+
+    const validReport = auditGameRepo(validDir, { strict: true });
+    assert.equal(validReport.passed, true, JSON.stringify(validReport.findings, null, 2));
+    assert.equal(validReport.warnCount, 0);
+  } finally {
+    fs.rmSync(missingDir, { recursive: true, force: true });
+    fs.rmSync(validDir, { recursive: true, force: true });
+  }
+});
