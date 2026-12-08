@@ -267,3 +267,98 @@ test("CLI exits 2 on invalid --root, unknown flags, unknown --portal, malformed 
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("ignores metadata-only Fastlane supply and helper-wrapped release_status hashes", () => {
+  const dir = makeTmpRepo({
+    "fastlane/Fastfile": [
+      "lane :listing do",
+      "  upload_to_play_store(",
+      "    skip_upload_apk: true,",
+      "    skip_upload_aab: true,",
+      "    skip_upload_changelogs: true",
+      "  )",
+      "end",
+      "lane :deploy_prod do |options|",
+      "  params = build_rollout_params({",
+      "    track: 'production',",
+      "    release_status: options[:release_status] || 'completed',",
+      "    skip_upload_apk: true",
+      "  }, options)",
+      "  upload_to_play_store(params)",
+      "end",
+    ].join("\n"),
+    "fastlane/Deliverfile": "screenshots_path('./fastlane/screenshots')\n",
+  });
+  try {
+    const report = auditGameRepo(dir, { strict: true });
+    assert.equal(report.passed, true, JSON.stringify(report.findings, null, 2));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("recognizes BiomeResourceRegistry and pure ShaderMaterial factory modules", () => {
+  const dir = makeTmpRepo({
+    "src/biome.ts": [
+      "import * as THREE from 'three';",
+      "export function buildBiome() {",
+      "  const registry = new BiomeResourceRegistry();",
+      "  const q = new THREE.PlaneGeometry(1, 1);",
+      "  return mergeBiomeGeometries([q], true);",
+      "}",
+    ].join("\n"),
+    "src/shaderFactory.ts": [
+      "import * as THREE from 'three';",
+      "export function createHaloMaterial() {",
+      "  return new THREE.ShaderMaterial({ transparent: true });",
+      "}",
+    ].join("\n"),
+  });
+  try {
+    const report = auditGameRepo(dir, { strict: true });
+    assert.equal(report.passed, true, JSON.stringify(report.findings, null, 2));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("skips docs/artifacts AdMob fixtures while catching demo IDs in Xcode Release and Gradle release blocks", () => {
+  const dir = makeTmpRepo({
+    "docs/evidence/v4-checks.json": JSON.stringify({ rejected: "ca-app-pub-3940256099942544/5224354917" }),
+    "artifacts/snapshot.json": JSON.stringify({ internal: "ca-app-pub-3940256099942544/1033173712" }),
+    "ios/App/App.xcodeproj/project.pbxproj": [
+      "504EC3171FED79650016851F /* Debug */ = {",
+      "  isa = XCBuildConfiguration;",
+      "  buildSettings = { ADMOB_IOS_APP_ID = \"ca-app-pub-3940256099942544~1458002511\"; };",
+      "  name = Debug;",
+      "};",
+      "504EC3181FED79650016851F /* Release */ = {",
+      "  isa = XCBuildConfiguration;",
+      "  buildSettings = { ADMOB_IOS_APP_ID = \"ca-app-pub-3940256099942544~1458002511\"; };",
+      "  name = Release;",
+      "};",
+    ].join("\n"),
+    "android/app/build.gradle": [
+      "android {",
+      "  buildTypes {",
+      "    internal { manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713'] }",
+      "    release {",
+      "      minifyEnabled true",
+      "      manifestPlaceholders = [admobAppId: productionAds ? realAppId : 'ca-app-pub-3940256099942544~3347511713']",
+      "    }",
+      "  }",
+      "}",
+    ].join("\n"),
+  });
+  try {
+    const report = auditGameRepo(dir);
+    const admobHits = report.findings.filter((f) => f.rule === "admob-test-id-in-source");
+    assert.equal(admobHits.length, 2, JSON.stringify(admobHits, null, 2));
+    assert.deepEqual(
+      admobHits.map((f) => f.file).sort(),
+      ["android/app/build.gradle", "ios/App/App.xcodeproj/project.pbxproj"]
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

@@ -182,12 +182,23 @@ def _saturate_with_dead_owners(tmp_path: Path) -> list[dict]:
     return holders
 
 
+def _capacity_sensor():
+    """Probe live host memory while isolating dead-owner quarantine tests from transient load pressure."""
+    import host_resources
+
+    live = host_resources.memory_snapshot()
+    assert live.total_bytes > 0, live
+    total = max(live.total_bytes, 16 * host_resources.GIB)
+    avail = min(total, max(live.available_bytes, 6 * host_resources.GIB))
+    return host_resources.MemorySnapshot(
+        total, avail, "normal", "host-capacity-fixture", 0.2
+    )
+
+
 def _hold_heavy_slot_with_dead_owner(tmp_path: Path) -> list[dict]:
     """The reviewer's field case: one dead owner keeps a worker and the heavy
     slot quarantined, while a second worker slot stays free."""
-    import host_resources
-
-    sample = host_resources.memory_snapshot()
+    sample = _capacity_sensor()
     assert sample.worker_limit >= 2, (
         "this host admits one worker only, so a free worker slot beside a "
         f"held heavy slot cannot occur: {sample}"
@@ -290,20 +301,10 @@ def _capacity_admission_class():
     are tested separately by dedicated host telemetry suites).
     """
     import host_admission
-    import host_resources
-
-    def _sensor():
-        live = host_resources.memory_snapshot()
-        assert live.total_bytes > 0, live
-        total = max(live.total_bytes, 16 * host_resources.GIB)
-        avail = min(total, max(live.available_bytes, 6 * host_resources.GIB))
-        return host_resources.MemorySnapshot(
-            total, avail, "normal", "host-capacity-fixture", 0.2
-        )
 
     class CapacityFixtureAdmission(host_admission.HostAdmission):
         def __init__(self, home=None, **kwargs):
-            kwargs.setdefault("sensor", _sensor)
+            kwargs.setdefault("sensor", _capacity_sensor)
             super().__init__(home, **kwargs)
 
     return CapacityFixtureAdmission

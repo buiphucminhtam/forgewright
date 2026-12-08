@@ -217,7 +217,7 @@ function checkHemisphereLight(files, findings) {
 
 function checkGpuDisposeAndHotLoops(files, findings) {
   const gpuAllocRe = /new\s+(?:THREE\.)?(?:BufferGeometry|BoxGeometry|SphereGeometry|PlaneGeometry|CylinderGeometry|WebGLRenderTarget|CanvasTexture|DataTexture|ShaderMaterial)\s*\(/g;
-  const disposerHintRe = /\.dispose\s*\(|ScopedResourceDisposer|VoxelDisposer|cleanupOwnedResources|Phaser\.Scenes\.Events\.SHUTDOWN/;
+  const disposerHintRe = /\.dispose\s*\(|ScopedResourceDisposer|VoxelDisposer|BiomeResourceRegistry|mergeBiomeGeometries|\.disposeAll\s*\(|cleanupOwnedResources|Phaser\.Scenes\.Events\.SHUTDOWN/;
   const loopHeadRe = /(?:(?:^|[\s;])(?:function\s+)?(?:update|tick|animate|renderFrame|onFrame)\s*\([^)]*\)\s*(?::\s*[\w.<>\[\]| ]+)?\s*\{|requestAnimationFrame\s*\(\s*(?:\([^)]*\)|[a-zA-Z_$][\w$]*)\s*=>\s*\{)/gm;
 
   for (const item of files) {
@@ -226,16 +226,22 @@ function checkGpuDisposeAndHotLoops(files, findings) {
     if (!text) continue;
 
     gpuAllocRe.lastIndex = 0;
-    const allocMatch = gpuAllocRe.exec(text);
-    if (allocMatch && !disposerHintRe.test(text)) {
-      addFinding(
-        findings,
-        "gpu-dispose-missing",
-        "fail",
-        item.relPath,
-        lineNumberAt(text, allocMatch.index),
-        "Allocates Three.js geometry/texture/renderTarget without .dispose() or lifecycle disposer."
-      );
+    const allocMatches = [...text.matchAll(gpuAllocRe)];
+    if (allocMatches.length > 0 && !disposerHintRe.test(text)) {
+      const firstUnreturned = allocMatches.find((m) => {
+        const prefix = text.slice(Math.max(0, (m.index || 0) - 24), m.index || 0);
+        return !/\breturn\s+$/.test(prefix);
+      });
+      if (firstUnreturned) {
+        addFinding(
+          findings,
+          "gpu-dispose-missing",
+          "fail",
+          item.relPath,
+          lineNumberAt(text, firstUnreturned.index || 0),
+          "Allocates Three.js geometry/texture/renderTarget without .dispose() or lifecycle disposer."
+        );
+      }
     }
 
     for (const match of text.matchAll(loopHeadRe)) {
@@ -268,6 +274,54 @@ function checkGpuDisposeAndHotLoops(files, findings) {
   }
 }
 
+function checkNativeReleaseBuildAdMobIds(item, text, testAdMobRe, findings) {
+  const base = path.basename(item.relPath);
+  if (item.ext === ".pbxproj") {
+    const configBlockRe = /\b[0-9A-F]{24}\s*\/\*\s*[^*]+\s*\*\/\s*=\s*\{/g;
+    for (const match of text.matchAll(configBlockRe)) {
+      const start = (match.index || 0) + match[0].length - 1;
+      const block = extractBraceBlock(text, start, 12000);
+      if (!/name\s*=\s*"?Release"?\s*;/.test(block)) continue;
+      for (const idMatch of block.matchAll(testAdMobRe)) {
+        addFinding(
+          findings,
+          "admob-test-id-in-source",
+          "fail",
+          item.relPath,
+          lineNumberAt(text, start + (idMatch.index || 0)),
+          `Google demo AdMob ID (${idMatch[0]}) configured in Xcode Release build settings.`
+        );
+      }
+    }
+    return;
+  }
+  if (/^build\.gradle(?:\.kts)?$/i.test(base)) {
+    const releaseHeadRe = /(?:^|\s)release\s*\{/gm;
+    for (const match of text.matchAll(releaseHeadRe)) {
+      const braceIdx = (match.index || 0) + match[0].lastIndexOf("{");
+      const block = extractBraceBlock(text, braceIdx, 12000);
+      if (!/manifestPlaceholders|buildConfigField|resValue|minifyEnabled/.test(block)) continue;
+      for (const idMatch of block.matchAll(testAdMobRe)) {
+        const absIdx = braceIdx + (idMatch.index || 0);
+        const lineEndRaw = text.indexOf("\n", absIdx);
+        const lineEnd = lineEndRaw === -1 ? text.length : lineEndRaw;
+        const lineContent = text.slice(text.lastIndexOf("\n", absIdx) + 1, lineEnd);
+        if (/\.(?:contains|startsWith)\s*\(|===?|!==?|throw\s+new\s+GradleException/i.test(lineContent)) continue;
+        addFinding(
+          findings,
+          "admob-test-id-in-source",
+          "fail",
+          item.relPath,
+          lineNumberAt(text, absIdx),
+          `Google demo AdMob ID (${idMatch[0]}) referenced in Android release buildType.`
+        );
+      }
+    }
+  }
+}
+
+const NON_RUNTIME_AD_PATH_RE = /(?:^|\/)(?:docs|artifacts|release-evidence)(?:\/|$)|(?:^|\/)Assets\/GoogleMobileAds\/Editor\//i;
+
 function checkAdMobIds(files, findings) {
   const testAdMobRe = /ca-app-pub-3940256099942544(?:~|\/)\d+/g;
   const emptyAdEnvRe = /^(?:VITE_|EXPO_PUBLIC_|CAPACITOR_|ADMOB_)[A-Z0-9_]*(?:ADMOB|AD_UNIT|BANNER|INTERSTITIAL|REWARDED)[A-Z0-9_]*=(?:['"]\s*['"])?\s*$/gm;
@@ -276,16 +330,24 @@ function checkAdMobIds(files, findings) {
   const emptyManifestAdRe = /android:name="com\.google\.android\.gms\.ads\.APPLICATION_ID"[^>]*android:value="\s*"/g;
 
   for (const item of files) {
-    if (!TEXT_EXTENSIONS.has(item.ext) && !item.relPath.includes(".env.")) {
+    const isNativeBuildFile = item.ext === ".pbxproj" || /^build\.gradle(?:\.kts)?$/i.test(path.basename(item.relPath));
+    if (!TEXT_EXTENSIONS.has(item.ext) && !item.relPath.includes(".env.") && !isNativeBuildFile) {
       continue;
     }
     if (isTestFile(item.relPath)) continue;
     const text = readTextSafe(item.fullPath);
     if (!text) continue;
 
+    if (isNativeBuildFile) {
+      if (!NON_RUNTIME_AD_PATH_RE.test(item.relPath)) {
+        checkNativeReleaseBuildAdMobIds(item, text, testAdMobRe, findings);
+      }
+      continue;
+    }
+
     const isProdEnv = /\.env\.production(?:\.|$)/i.test(item.relPath);
     const isNativeManifest = /(?:AndroidManifest\.xml|Info\.plist|capacitor\.config\.[jt]s|capacitor\.config\.json)$/i.test(item.relPath);
-    const isAdConfigCode = CODE_EXTENSIONS.has(item.ext) || item.ext === ".json";
+    const isAdConfigCode = (CODE_EXTENSIONS.has(item.ext) || item.ext === ".json") && !NON_RUNTIME_AD_PATH_RE.test(item.relPath);
 
     if (isProdEnv || isNativeManifest || isAdConfigCode) {
       for (const m of text.matchAll(testAdMobRe)) {
@@ -490,7 +552,7 @@ function extractVarHashBlock(text, callBlock, callStart) {
   if (!singleVarMatch) return callBlock;
   const varName = singleVarMatch[1];
   const prefix = text.slice(Math.max(0, callStart - 2500), callStart);
-  const assignRe = new RegExp(`\\b${varName}\\s*=\\s*\\{`, "g");
+  const assignRe = new RegExp(`\\b${varName}\\s*=\\s*(?:[a-zA-Z_][\\w.]*\\s*\\(\\s*)?\\{`, "g");
   let lastMatch = null;
   for (const m of prefix.matchAll(assignRe)) lastMatch = m;
   if (!lastMatch) return callBlock;
@@ -512,6 +574,11 @@ function checkFastlaneHazards(files, findings) {
           ? extractBalancedParens(text, start + m[0].indexOf("("))
           : text.slice(start, text.indexOf("\n\n", start) === -1 ? Math.min(text.length, start + 1200) : text.indexOf("\n\n", start));
         const effectiveBlock = extractVarHashBlock(text, rawBlock, start);
+        const isMetadataOnly =
+          /skip_upload_aab\s*:\s*true/.test(effectiveBlock) &&
+          /skip_upload_apk\s*:\s*true/.test(effectiveBlock) &&
+          !/track_promote_to\s*:/.test(effectiveBlock);
+        if (isMetadataOnly) continue;
         if (!/release_status\s*:/.test(effectiveBlock)) {
           addFinding(
             findings,
