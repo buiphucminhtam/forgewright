@@ -251,23 +251,30 @@ card stores path and hash.
 
 Forgewright remains provider-neutral, but **when the active host runtime exposes
 a native image-generation or image-editing capability** (for example, an
-`image-generator` subagent or built-in image-generation tool), use it directly
-instead of substituting throwaway Canvas/SVG drawings or exporting manual text
-prompt sheets for the user to paste into external web tools. Emit text-only
-prompt kits only when no host image generator is available or the user
-explicitly asks for external manual generation.
+`image-generator` subagent or built-in image-generation tool such as
+`gemini-nano-banana-3`), use it directly instead of substituting throwaway
+Canvas/SVG drawings or exporting manual text prompt sheets for the user to paste
+into external web tools. Emit text-only prompt kits only when no host image
+generator is available or the user explicitly asks for external manual
+generation.
+
+Under `$0` studio spend lock, route raster generation in strict priority order:
+1. Antigravity built-in `image-generator` (`gemini-nano-banana-3`, `$0` incremental spend);
+2. Consumer Gemini app (`$0` subscription);
+3. ChatGPT Web via `browser` subagent as `503`/capacity fallback.
+Direct paid Gemini API calls remain gated behind `OWNER_GATE`.
 
 ### Raster Generation vs Procedural Code
 
 | Asset / visual need | Default execution path | Rules |
 |---|---|---|
-| Key art, splash/gacha illustrations, character portraits, concept thumbnails, model sheets, environment paintovers | **Host-native image generator** (reference-anchored) | Required above `prototype` tier whenever a host image generator is exposed; never fake illustrated hero art with flat SVG/Canvas shapes. |
-| 2D sprites, props, icons, badges, crests, crafted material HUD frames/panels (woodcraft, watercolor, metal, parchment, ceramic), painterly backgrounds/skyboxes, store banners | **Host-native image generator → `postprocess-gen-asset.py`** | Generate isolated sprites/frames on a high-contrast solid backdrop (`#FFFFFF` or `#00FF00` for hollow frames), then run `postprocess-gen-asset.py` before engine import. |
+| Key art, splash/gacha illustrations, character portraits, concept thumbnails, model sheets, environment paintovers, layer-decomposed store screenshot cards | **Host-native image generator (`gemini-nano-banana-3`)** (reference-anchored + `#RRGGBB` Hex-code Style DNA lock) | Required above `prototype` tier whenever a host image generator is exposed; never fake illustrated hero art or store key art with flat SVG/Canvas shapes. Use layer decomposition (background / foreground graphics / typography) for Store Marketing Screenshot Cards. |
+| 2D sprites, props, icons, badges, crests, crafted material HUD frames/panels (woodcraft, watercolor, metal, parchment, ceramic), seamless 2K/4K PBR/Toy-Voxel textures, painterly backgrounds/skyboxes, store banners | **Host-native image generator -> `postprocess-gen-asset.py`** | Request **Native-Alpha PNG** output from `gemini-nano-banana-3` for isolated sprites/icons/HUD frames (`--bg none`), or a high-contrast solid backdrop (`#FFFFFF` or `#00FF00` for hollow frames) when keying is needed; always run `postprocess-gen-asset.py` before engine import. Use masked object editing for local revisions up to 8K without regenerating the whole scene. |
 | Hitboxes, dynamic particles, slash trails/ribbons, real-time bloom/glow, procedural shaders, responsive layout containers, tile/grid math, parametric 3D mechanics | **Engine code / shaders** | Keep runtime simulation, responsive layout, and interactive states deterministic in code. |
 
 ### Reference-Anchored Generation (Anti-Drift)
 
-- Once a `style-frame` passes, pass it as the `STYLE` reference image into every
+- Once a `style-frame` passes, pass it as the `STYLE` reference image (alongside explicit `#RRGGBB` Style DNA Hex codes) into every
   subsequent image-generation/edit call in the same family rather than
   generating blind from text alone.
 - Once a character `model-sheet` passes, pass it as the `SUBJECT` reference
@@ -278,16 +285,40 @@ explicitly asks for external manual generation.
   workers bind real post-processed assets instead of authoring temporary
   Canvas/SVG stand-ins.
 
+### Master Concept -> Multi-Layer Decomposition (Zero-Drift Asset Extraction)
+
+- **Default production sequence for `gemini-nano-banana-3`:** ALWAYS lock a
+  cohesive full-screen **Master Concept** (9:16 gameplay / home / store card)
+  first, then feed that approved Master Concept back into `gemini-nano-banana-3`
+  image-to-image / layer-decomposition passes to isolate production-ready
+  layers with **100% identical lighting, material finish, specular highlights,
+  and palette** (zero style drift):
+  1. **Backdrop / Environment Layer:** Clean sky/studio/world plate with HUD,
+     board, and characters cleanly removed.
+  2. **Empty Playfield / Board / Pedestal Layer:** Clean interactive stage
+     plate extracted verbatim from the concept.
+  3. **Isolated UI Kit Layer:** Buttons, HUD pills, boosters, frames, and icons
+     extracted on native alpha or pure `#FFFFFF` studio background.
+  4. **Isolated Character / Prop / Block Layers:** Alpha-ready cutouts matching
+     the exact concept shading, ready for `postprocess-gen-asset.py`.
+
 ### Game-Ready Post-Processing Bridge
 
-Raw generator images typically ship with opaque backgrounds, unbled zero-alpha
-edges, uneven margins, or stray alpha channels on store banners. Process and
-check every generated raster with `scripts/art-direction/postprocess-gen-asset.py`
-before wiring it into the engine or advancing its Asset Card:
+Raw generator images may arrive with native alpha (zero-alpha black fringes,
+loose margins) or opaque/chroma backgrounds, and store banners may contain stray
+alpha channels. Process and check every generated raster with
+`scripts/art-direction/postprocess-gen-asset.py` before wiring it into the
+engine or advancing its Asset Card:
 
 ```bash
-# Transparent sprite / icon / crafted UI frame (exterior flood-fill preserves interior highlights;
-# adds RGB edge-bleed to prevent bilinear halos, tight trim, safe padding, and pivot framing)
+# Native-Alpha PNG sprite / icon from gemini-nano-banana-3 (skips background removal;
+# enforces RGB edge-bleed to prevent bilinear halos, tight trim, safe padding, and pivot framing)
+python3 scripts/art-direction/postprocess-gen-asset.py process art/raw/knight-alpha.png \
+  -o assets/sprites/knight.png --preset sprite --bg none --size 512x512 --pivot bottom-center \
+  --bleed-px 4 --json-out art/knight/postprocess-receipt.json
+
+# Solid-backdrop sprite / icon (exterior flood-fill preserves interior highlights;
+# adds RGB edge-bleed, tight trim, safe padding, and pivot framing)
 python3 scripts/art-direction/postprocess-gen-asset.py process art/raw/knight.png \
   -o assets/sprites/knight.png --preset sprite --size 512x512 --pivot bottom-center \
   --bleed-px 4 --json-out art/knight/postprocess-receipt.json

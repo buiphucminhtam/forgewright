@@ -347,6 +347,11 @@ def test_zero_em_or_en_dashes_in_new_commercial_factory_surfaces() -> None:
             COMMERCIAL_FACTORY
         ),
         "tests/unit_tests/test_commercial_game_factory.py": _read(Path(__file__)),
+        "skills/_shared/protocols/game-store-compliance-2027.md#Section6": _between(
+            _read(STORE_COMPLIANCE),
+            "## 6. Regional & 2026-2027 Mandatory Compliance Checks",
+            "## 7. Store Featuring Readiness & Original IP Guard",
+        ),
         "skills/_shared/protocols/game-store-compliance-2027.md#Section7": _between(
             _read(STORE_COMPLIANCE),
             "## 7. Store Featuring Readiness & Original IP Guard",
@@ -365,3 +370,35 @@ def test_zero_em_or_en_dashes_in_new_commercial_factory_surfaces() -> None:
     for label, text in surfaces.items():
         for dash in FORBIDDEN_DASHES:
             assert dash not in text, f"forbidden dash {dash!r} found in {label}"
+
+
+def test_permanent_google_play_vietnam_exclusion_clause() -> None:
+    compliance_section6 = _between(
+        _read(STORE_COMPLIANCE),
+        "## 6. Regional & 2026-2027 Mandatory Compliance Checks",
+        "## 7. Store Featuring Readiness & Original IP Guard",
+    )
+    for token in (
+        "2026-12-09",
+        "VN",
+        "Production -> Countries/regions",
+        "Publishing overview",
+        "Send changes for review",
+        "all live and future",
+        "Decree 147/2024/ND-CP",
+    ):
+        assert token in compliance_section6
+
+    factory_section8_4 = _between(
+        _read(COMMERCIAL_FACTORY),
+        "### 8.4 Store Featuring Loop",
+    )
+    for token in (
+        "2026-12-09",
+        "VN",
+        "Production -> Countries/regions",
+        "Publishing overview",
+        "all live and future",
+        "game-store-compliance-2027.md",
+    ):
+        assert token in factory_section8_4

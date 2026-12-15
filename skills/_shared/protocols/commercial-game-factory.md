@@ -81,8 +81,13 @@ Lock both marketability and store review safety before full systems design:
 2. **Original IP Clearance (Apple Guideline `4.1(a)` Guard):** Audit and lock:
    - **Title & Subtitle:** Distinct from existing franchise or top-charting clone titles; zero trademarked terms.
    - **Character & Actor Silhouettes:** Original shapes, proportions, and animations recognizable in grayscale.
-   - **Color Palette & World Motifs:** Distinct Style DNA that avoids derivative re-skins.
+   - **Color Palette & World Motifs:** Distinct Style DNA (locked with explicit `#RRGGBB` Hex-code color management and a master reference sheet via `gemini-nano-banana-3` under `$0` routing) that avoids derivative re-skins.
    - **Signature Mechanic Twist:** At least one tactile or systemic differentiator documented in the GDD/ProductDelta.
+3. **Proven Hybrid-Gameplay Fusion & Ergonomic Harmony (Studio Standing Direction):**
+   - Favor fusing **2 proven, top-charting mechanics** into one cohesive hybrid gameplay loop that carries the standout hooks of hit genres while remaining logically unified, intuitive, and zero-annoyance to control (e.g., Wood Block 8x8 placement x Pixel Flow! 3D Voxel Monster/Castle destruction with near-top-down 74-deg board aiming, anti-softlock resource conversion, and theme-matched Nano Banana 3 UI kit).
+   - Never mash incompatible gestures or camera angles together; validate harmony during Stage 4 Golden Demo playtests before scaling.
+   - **Pre-Literate Zero-Text Accessibility:** Separate Store Age Rating (which may be `16+` / General Audience, non-COPPA) from in-game accessibility: a young child who cannot read MUST be able to grasp and play the entire core loop through icon-first UI, ghost/telegraph visual cues, sound/motion feedback, and zero tutorial text walls.
+   - Design the core hybrid hook to serve BOTH **Store Editorial Featuring readiness** (distinctive craft, `>= 99.7%` crash-free, `< 0.15%` ANR, 60 FPS, `target/hypothesis` D1 `>= 35%` / D7 `>= 12%`, `>= 4.3` rating, >50% CVR store assets) AND **profitable paid-ads unit economics (`LTV > CPI`)** via a 3-second muted video-ad visual hook, hybrid IAP + mediation bidding monetization, and clear LTV:CPI (`>= 1.5x` micro-test, `>= 3.0x` scale `target/hypothesis`) targets.
 
 ---
 
@@ -90,13 +95,17 @@ Lock both marketability and store review safety before full systems design:
 
 Follow [game-art-production-pipeline.md](game-art-production-pipeline.md) to lock Style DNA and asset quality cards, while enforcing strict Stage-4 scope discipline:
 
-1. **Style DNA Lock First:** Approve palette, lighting/contrast rules, silhouette proportions, and UI frame language via Concept Packet + Art Director gate before producing bulk sprites or 3D meshes.
+1. **Style DNA Lock First:** Approve palette (`#RRGGBB` Hex-code lock), lighting/contrast rules, silhouette proportions, and UI frame language via Concept Packet + Art Director gate before producing bulk sprites or 3D meshes.
 2. **Stage-4 Core Assets Only:** Produce only the assets required for **1 Home Screen + 1 Golden Demo Level**:
    - Player and primary interactive actors/pieces;
    - Core playfield/tile set and background frame;
    - Minimal HUD (score/goal, move/timer, pause/retry);
    - Primary touch, contact, and win/lose VFX + SFX cues.
-3. **Store Craft Prohibition:** NEVER use flat SVG files or low-craft geometric vector placeholders for App Icons, Feature Graphics, or Store Key Art. All store-facing raster art must be generated or painted against the approved Style DNA and visually inspected before attaching to a build.
+3. **Nano Banana 3 Concept & Asset Pipeline (`gemini-nano-banana-3`, `$0` Routing):**
+   - Route raster generation strictly in `$0` order: (1) Antigravity built-in `image-generator` (`gemini-nano-banana-3`), (2) consumer Gemini app, (3) ChatGPT Web via `browser` subagent on `503`/capacity errors. Direct paid Gemini API remains blocked behind `OWNER_GATE`.
+   - Use **Master Concept -> Multi-Layer Decomposition** as the default `gemini-nano-banana-3` production workflow: lock 1 cohesive full-screen gameplay/home Master Concept first, then pass it back into `gemini-nano-banana-3` to cleanly split & extract isolated production layers (**clean backdrop/sky**, **empty playfield/board**, **isolated UI kit/buttons/icons**, and **character/prop cutouts**) so the live game matches the approved concept `100%` with zero style drift.
+   - Use **Native-Alpha PNG** output for 2D UI/HUD/item icons and character sprites (then run `postprocess-gen-asset.py` for RGB edge-bleed, tight trim, padding, and pivot framing), **Layer Decomposition** (background / foreground graphics / typography split) for `>50%` CVR 3-shot Store Marketing Screenshot Cards (`Hook -> Dopamine Payoff -> Content/Offline Depth`), **Seamless 2K/4K Textures** for PBR/Toy-Voxel surfaces, and **Masked Object Edit** for targeted iteration without full-frame drift.
+4. **Store Craft Prohibition:** NEVER use flat SVG files or low-craft geometric vector placeholders for App Icons, Feature Graphics, or Store Key Art. All store-facing raster art must be generated or painted against the approved Style DNA and visually inspected before attaching to a build.
 
 ---
 
@@ -212,4 +221,6 @@ Track the 5 core commercial health metrics in real cohort telemetry (label all u
 Execute Section 7 (**Store Featuring Readiness & Original IP Guard**) of [game-store-compliance-2027.md](game-store-compliance-2027.md) in parallel with release prep:
 - Submit Apple App Store Featuring Nomination **6-8 weeks pre-launch**;
 - Satisfy Apple and Google Play editorial native boosters (`UIScene`, Game Center / Play Games Services, Core Haptics, Adaptive/Dark/Tinted icons, In-App Events / Promotional Content);
-- Hold Android Vitals strictly below Editorial ceilings (`Crash < 0.5%`, `ANR < 0.47%`) and ship `>= 5` localized target markets.
+- Hold Android Vitals strictly below Editorial ceilings (`Crash < 0.5%`, `ANR < 0.47%`) and ship `>= 5` localized target markets;
+- **Permanent Google Play `VN` Production Exclusion:** Every Google Play `production` launch, promotion, or geo expansion MUST maintain permanent **Vietnam (`VN`) exclusion** in `Production -> Countries/regions` per [game-store-compliance-2027.md](game-store-compliance-2027.md) Section 6 (effective `2026-12-09`, all live and future titles) and submit any pending country removal change in `Publishing overview`.
+- **Internal-First -> Immediate Production Release Sequence (Excluding `wood-block-puzzle-jewel`):** Effective `2026-12-12` for all existing and new non-wood games, ALWAYS upload the emulator-verified signed release artifact to **Internal Testing FIRST** (Google Play `internal` track / iOS TestFlight Internal) so the owner can download and test anytime, and then **immediately promote/submit straight to Production** in the same release flow without waiting for owner testing (checking active Play rollout status first). `wood-block-puzzle-jewel` Android stays strictly `internal`-only.
